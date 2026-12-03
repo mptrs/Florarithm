@@ -566,6 +566,12 @@ export function skipHardening(plantCode: string): Promise<PlantEvent> {
   return logEvent({ type: 'settle', kind: 'harden', step: 'skip', plantCode })
 }
 
+/** Out of pon before its weeks are up — back into soil, say, at a repot that
+ *  was not into semi-hydro. Undone by deleting the entry from the history. */
+export function stopPon(plantCode: string): Promise<PlantEvent> {
+  return logEvent({ type: 'settle', kind: 'pon', step: 'skip', plantCode })
+}
+
 /**
  * The lid was off today. Once a day, like emptying a cachepot: a second press
  * is the row's own undo, which takes this entry back out with `removeEvent`.
@@ -660,7 +666,9 @@ export function describeEvent(event: PlantEvent): string {
     case 'drain':
       return 'Pot emptied'
     case 'settle':
-      if (event.step === 'skip') return 'Already used to the air'
+      if (event.step === 'skip') {
+        return event.kind === 'pon' ? 'Into pon stopped' : 'Already used to the air'
+      }
       if (event.step === 'longer') return `${SETTLE_NAMES[event.kind]}: two weeks longer`
       return SETTLE_NAMES[event.kind]
     case 'aired':

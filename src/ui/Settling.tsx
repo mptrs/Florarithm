@@ -29,6 +29,7 @@ import {
   settleLonger,
   skipHardening,
   startSettling,
+  stopPon,
   useStore,
 } from '~/data/store'
 import { addDays, formatDayMonth } from '~/lib/date'
@@ -230,7 +231,10 @@ function PonCard({ item }: { item: IntoPon }) {
               ? item.waterings.map((event) => formatDayMonth(event.date)).join(' · ')
               : `since ${formatDayMonth(item.start.date)}`}
           </span>
-          <Longer item={item} kind="pon" />
+          <div className="flex shrink-0 items-center gap-4">
+            <QuietLink onClick={() => void stop(item)}>Stop</QuietLink>
+            <Longer item={item} kind="pon" />
+          </div>
         </div>
       </Card>
     </section>
@@ -283,6 +287,12 @@ function Longer({ item, kind }: { item: IntoPon | Quarantine; kind: 'pon' | 'qua
     )
   }
   return <QuietLink onClick={() => void longer(item, kind)}>2 weeks longer</QuietLink>
+}
+
+/** The weeks of pon end now: the card goes, so the toast says why. */
+async function stop(item: IntoPon): Promise<void> {
+  await stopPon(item.plant.code)
+  showToast('Into pon stopped')
 }
 
 /** Two weeks more, said back with the new last day: the card only changes a

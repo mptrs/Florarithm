@@ -423,6 +423,10 @@ test('off soil into semi-hydro, the weeks of water from the top are ticked for y
 
   await page.goto(`#p=${code}`)
   await expect(main(page).getByText('Water from the top')).toBeVisible()
+
+  // Back out of pon before the weeks are up: Stop ends them.
+  await main(page).getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(main(page).getByText('Water from the top')).toBeHidden()
 })
 
 test('genus, species and cultivar are offered back off the collection', async ({ page }) => {

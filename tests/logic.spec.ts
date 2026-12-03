@@ -1302,6 +1302,25 @@ test.describe('settling in', () => {
     expect(milestonesOf(longer, 'A').map((line) => line.title)).not.toContain('Settled into pon')
   })
 
+  test('into pon ends early: stopped by hand, or repotted out of semi-hydro', () => {
+    const started = settle('A', 'pon', 'start', daysAgo(10))
+    const repot = (toSystem: string, date: string): PlantEvent =>
+      ({ id: id(), type: 'repot', plantCode: 'A', date, fromSize: 12, toSize: 12, mediumId: null, reason: '', toSystem }) as PlantEvent
+
+    const stopped = stateOf([plant('A')], [started, settle('A', 'pon', 'skip', daysAgo(1))])
+    expect(intoPonOf(stopped, stopped.plants[0]!)).toBeNull()
+
+    const backToSoil = stateOf([plant('A')], [repot('semi-hydro', started.date), started, repot('soil', daysAgo(1))])
+    expect(intoPonOf(backToSoil, backToSoil.plants[0]!)).toBeNull()
+
+    // The repot that began it does not end it, nor does a later one into a bigger pon pot.
+    const stillPon = stateOf([plant('A')], [repot('semi-hydro', started.date), started, repot('semi-hydro', daysAgo(1))])
+    expect(intoPonOf(stillPon, stillPon.plants[0]!)).not.toBeNull()
+
+    const oldBackToSoil = stateOf([plant('A')], [settle('A', 'pon', 'start', daysAgo(50)), repot('soil', daysAgo(20))])
+    expect(milestonesOf(oldBackToSoil, 'A').map((line) => line.title)).not.toContain('Settled into pon')
+  })
+
   test('quarantine is the place: it counts from arriving, says when, and ends by moving', () => {
     const arrived = (back: number) => ({ type: null, from: '', date: daysAgo(back), price: null })
     const up = plant('UP', { locationId: 'attic', origin: arrived(30) })
