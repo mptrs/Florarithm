@@ -567,7 +567,7 @@ export function skipHardening(plantCode: string): Promise<PlantEvent> {
 }
 
 /** Out of pon before its weeks are up — back into soil, say, at a repot that
- *  was not into semi-hydro. Undone by deleting the entry from the history. */
+ *  was not into passive hydro. Undone by deleting the entry from the history. */
 export function stopPon(plantCode: string): Promise<PlantEvent> {
   return logEvent({ type: 'settle', kind: 'pon', step: 'skip', plantCode })
 }

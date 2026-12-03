@@ -626,10 +626,10 @@ function RepotForm({
         onChange={(next) => {
           if (!next) return
           setSystem(next)
-          // Off soil into semi-hydro is the move into pon, so the weeks of
+          // Off soil into passive hydro is the move into pon, so the weeks of
           // water from the top are ticked for you — and unticked if the
           // system goes back. The box is still yours to change after.
-          if (!editing) setIntoPon(plant.system === 'soil' && next === 'semi-hydro')
+          if (!editing) setIntoPon(plant.system === 'soil' && next === 'passive-hydro')
         }}
       />
 
@@ -671,7 +671,7 @@ function RepotForm({
         placeholder="Roots through the bottom"
       />
 
-      {/* Ticked by the system going from soil to semi-hydro; otherwise off,
+      {/* Ticked by the system going from soil to passive hydro; otherwise off,
           because the medium is a name typed by hand and the app cannot tell
           that "Pon" means pon. Only on a new repot — correcting an old one is
           not the day it moved. */}

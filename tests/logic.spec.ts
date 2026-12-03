@@ -200,6 +200,17 @@ test.describe('reading version 2', () => {
     expect(migrateEvent(current)).toBe(current)
   })
 
+  test('semi-hydro, the old name, comes in as passive hydro on plants and repots', () => {
+    const plant = { code: 'MON-0001', name: 'Bert', genus: 'Monstera', species: '', cultivar: '', variegation: '', cross: '', system: 'semi-hydro', origin: { type: null, from: '', date: null, price: null } } as never
+    expect(migratePlant(plant).system).toBe('passive-hydro')
+
+    const repot = { id: 'e9', plantCode: 'MON-0001', date: '2026-08-01T12:00:00.000Z', type: 'repot', fromSize: 12, toSize: 14, mediumId: null, reason: '', fromSystem: 'soil', toSystem: 'semi-hydro' } as never
+    expect(migrateEvent(repot)).toMatchObject({ fromSystem: 'soil', toSystem: 'passive-hydro' })
+
+    const current = { ...(repot as object), toSystem: 'passive-hydro' } as never
+    expect(migrateEvent(current)).toBe(current)
+  })
+
   test('only the fertilizer list is dropped', () => {
     const vocab = [
       { id: '1', kind: 'location', name: 'Hallway' },
@@ -612,7 +623,7 @@ test.describe('milestones', () => {
       cultivar: '',
       variegation: '',
       locationId: null,
-      system: 'semi-hydro',
+      system: 'passive-hydro',
       potSize: 19,
       mediumId: null,
       origin: { type: 'nursery', from: '', date: ago(5, 1), price: null },
@@ -1030,7 +1041,7 @@ test.describe('cachepots to empty', () => {
     const plants = [
       plant('SOIL'),
       plant('HYDRO', { system: 'hydro' }),
-      plant('SEMI', { system: 'semi-hydro' }),
+      plant('SEMI', { system: 'passive-hydro' }),
       plant('DORMANT', { status: 'dormant' }),
       plant('WISH', { wish: true }),
     ]
@@ -1302,7 +1313,7 @@ test.describe('settling in', () => {
     expect(milestonesOf(longer, 'A').map((line) => line.title)).not.toContain('Settled into pon')
   })
 
-  test('into pon ends early: stopped by hand, or repotted out of semi-hydro', () => {
+  test('into pon ends early: stopped by hand, or repotted out of passive hydro', () => {
     const started = settle('A', 'pon', 'start', daysAgo(10))
     const repot = (toSystem: string, date: string): PlantEvent =>
       ({ id: id(), type: 'repot', plantCode: 'A', date, fromSize: 12, toSize: 12, mediumId: null, reason: '', toSystem }) as PlantEvent
@@ -1310,11 +1321,11 @@ test.describe('settling in', () => {
     const stopped = stateOf([plant('A')], [started, settle('A', 'pon', 'skip', daysAgo(1))])
     expect(intoPonOf(stopped, stopped.plants[0]!)).toBeNull()
 
-    const backToSoil = stateOf([plant('A')], [repot('semi-hydro', started.date), started, repot('soil', daysAgo(1))])
+    const backToSoil = stateOf([plant('A')], [repot('passive-hydro', started.date), started, repot('soil', daysAgo(1))])
     expect(intoPonOf(backToSoil, backToSoil.plants[0]!)).toBeNull()
 
     // The repot that began it does not end it, nor does a later one into a bigger pon pot.
-    const stillPon = stateOf([plant('A')], [repot('semi-hydro', started.date), started, repot('semi-hydro', daysAgo(1))])
+    const stillPon = stateOf([plant('A')], [repot('passive-hydro', started.date), started, repot('passive-hydro', daysAgo(1))])
     expect(intoPonOf(stillPon, stillPon.plants[0]!)).not.toBeNull()
 
     const oldBackToSoil = stateOf([plant('A')], [settle('A', 'pon', 'start', daysAgo(50)), repot('soil', daysAgo(20))])

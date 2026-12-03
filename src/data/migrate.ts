@@ -14,13 +14,24 @@
  * database at boot, an imported backup, a pull from the remote — goes through
  * `migratePlant`, so no screen ever has to ask whether a field is there.
  *
+ * Passive hydro was stored as `semi-hydro` until December 2026, on a plant and
+ * on both ends of a repot; it is renamed on the way in — see `migrateSystem`.
+ *
  * Text is tidied the same way: spaces before or after a typed value are never
  * part of it, so every record comes in with them gone — see `tidyPlant`.
  *
  * Migration is a pure function of one record. Nothing here writes.
  */
 
-import type { Plant, PlantEvent, VocabItem } from './types'
+import type { Plant, PlantEvent, System, VocabItem } from './types'
+
+/** The old name of passive hydro, still in the sync repository and backups. */
+const LEGACY_PASSIVE = 'semi-hydro'
+
+/** A system as stored, under the name it has now. */
+export function migrateSystem<T extends string | undefined>(system: T): T | System {
+  return system === LEGACY_PASSIVE ? 'passive-hydro' : system
+}
 
 /**
  * Everything a stored plant might be missing, filled in on read and written
@@ -50,7 +61,12 @@ export function migratePlant(plant: Plant): Plant {
       ? { ...withCross, origin: { ...withCross.origin, type: null } }
       : withCross
 
-  return tidyPlant(withOrigin)
+  const withSystem =
+    (withOrigin.system as string) === LEGACY_PASSIVE
+      ? { ...withOrigin, system: migrateSystem(withOrigin.system) as System }
+      : withOrigin
+
+  return tidyPlant(withSystem)
 }
 
 /**
@@ -117,6 +133,15 @@ type LegacyWater = {
  */
 export function migrateEvent(stored: PlantEvent): PlantEvent {
   const event = tidyEvent(stored)
+  if (event.type === 'repot') {
+    const legacy = event as { fromSystem?: string; toSystem?: string }
+    if (legacy.fromSystem !== LEGACY_PASSIVE && legacy.toSystem !== LEGACY_PASSIVE) return event
+    return {
+      ...event,
+      fromSystem: migrateSystem(legacy.fromSystem) as System | undefined,
+      toSystem: migrateSystem(legacy.toSystem) as System | undefined,
+    }
+  }
   if (event.type !== 'water') return event
 
   const legacy = event as PlantEvent & LegacyWater

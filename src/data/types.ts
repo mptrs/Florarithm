@@ -13,8 +13,10 @@
 
 export type Id = string
 
-export type System = 'hydro' | 'semi-hydro' | 'soil'
-export const SYSTEMS: readonly System[] = ['hydro', 'semi-hydro', 'soil']
+/** Passive hydro was stored as `semi-hydro` until December 2026; `migrate.ts`
+ *  renames it on the way in. */
+export type System = 'hydro' | 'passive-hydro' | 'soil'
+export const SYSTEMS: readonly System[] = ['hydro', 'passive-hydro', 'soil']
 
 /**
  * The trade terms a label actually carries.

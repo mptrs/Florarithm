@@ -124,7 +124,7 @@ export function fromRoman(value: string): number | null {
 
 const LABELS: Record<string, string> = {
   hydro: 'Hydro',
-  'semi-hydro': 'Semi-hydro',
+  'passive-hydro': 'Passive hydro',
   soil: 'Soil',
   active: 'Active',
   dormant: 'Dormant',

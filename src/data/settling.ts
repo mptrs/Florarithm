@@ -12,7 +12,7 @@
  * - **Into pon**, after the move from soil: six weeks of water from the top
  *   every third day, the reservoir left empty. Lechuza's own advice is twelve;
  *   six with "two weeks longer" is what is actually done here. It ends early
- *   when the plant is repotted out of semi-hydro again, or when you say stop.
+ *   when the plant is repotted out of passive hydro again, or when you say stop.
  * - **Quarantine**, for as long as a plant stands in a place marked as one. It
  *   says on Today when the weeks are up, and ends when the plant is moved.
  *
@@ -199,7 +199,7 @@ function leftPon(events: readonly PlantEvent[], start: SettleEvent): boolean {
     (event): event is RepotEvent =>
       event.type === 'repot' &&
       event.toSystem !== undefined &&
-      event.toSystem !== 'semi-hydro' &&
+      event.toSystem !== 'passive-hydro' &&
       event.date > start.date,
   )
 }
