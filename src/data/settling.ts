@@ -11,7 +11,8 @@
  *   after the plant arrived without one, Today asks.
  * - **Into pon**, after the move from soil: six weeks of water from the top
  *   every third day, the reservoir left empty. Lechuza's own advice is twelve;
- *   six with "two weeks longer" is what is actually done here.
+ *   six with "two weeks longer" is what is actually done here. It ends early
+ *   when the plant is repotted out of passive hydro again, or when you say stop.
  * - **Quarantine**, for as long as a plant stands in a place marked as one. It
  *   says on Today when the weeks are up, and ends when the plant is moved.
  *
@@ -30,6 +31,7 @@ import type {
   SettleEvent,
   SettleKind,
   VocabItem,
+  RepotEvent,
   WaterEvent,
 } from './types'
 
@@ -187,10 +189,26 @@ export function hardeningOf(state: State, plant: Plant): Hardening | null {
   }
 }
 
+/**
+ * Whether the plant went back out of pon after the weeks began: a later repot
+ * into soil or full hydro ends them, with nothing more to press. The repot that
+ * started them carries the same date, so only one after it counts.
+ */
+function leftPon(events: readonly PlantEvent[], start: SettleEvent): boolean {
+  return events.some(
+    (event): event is RepotEvent =>
+      event.type === 'repot' &&
+      event.toSystem !== undefined &&
+      event.toSystem !== 'passive-hydro' &&
+      event.date > start.date,
+  )
+}
+
 export function intoPonOf(state: State, plant: Plant): IntoPon | null {
   if (plant.wish || plant.status !== 'active') return null
   const { anchor, extra } = current(state, plant.code, 'pon')
   if (!anchor || anchor.step !== 'start') return null
+  if (leftPon(eventsFor(state, plant.code), anchor)) return null
 
   const length = PON_DAYS + extra
   const day = daysSince(anchor.date)
@@ -310,6 +328,7 @@ export function settledMilestones(
     const ofKind = settle.filter((event) => event.kind === kind)
     const anchor = ofKind.find((event) => event.step !== 'longer')
     if (!anchor || anchor.step !== 'start') continue
+    if (kind === 'pon' && leftPon(events, anchor)) continue
 
     const extra =
       kind === 'pon'

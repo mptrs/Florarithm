@@ -397,7 +397,7 @@ test('a repot can move the plant into another system', async ({ page }) => {
   await expect(page.getByRole('dialog').getByRole('radio', { name: 'Soil' })).toBeChecked()
 })
 
-test('off soil into semi-hydro, the weeks of water from the top are ticked for you', async ({
+test('off soil into passive hydro, the weeks of water from the top are ticked for you', async ({
   page,
 }) => {
   const code = await addPlant(page, 'Philodendron gloriosum', 'Glory')
@@ -410,19 +410,23 @@ test('off soil into semi-hydro, the weeks of water from the top are ticked for y
   await expect(intoPon).toHaveAttribute('aria-checked', 'false')
   await page.getByRole('button', { name: 'Log repot' }).click()
 
-  // Then off soil into semi-hydro: ticked, and unticked again if it goes back.
+  // Then off soil into passive hydro: ticked, and unticked again if it goes back.
   await page.goto(`#p=${code}`)
   await openLogSheet(page)
   await page.getByRole('button', { name: 'Repot', exact: true }).click()
-  await page.getByRole('radio', { name: 'Semi-hydro' }).click()
+  await page.getByRole('radio', { name: 'Passive hydro' }).click()
   await expect(intoPon).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('radio', { name: 'Soil' }).click()
   await expect(intoPon).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('radio', { name: 'Semi-hydro' }).click()
+  await page.getByRole('radio', { name: 'Passive hydro' }).click()
   await page.getByRole('button', { name: 'Log repot' }).click()
 
   await page.goto(`#p=${code}`)
   await expect(main(page).getByText('Water from the top')).toBeVisible()
+
+  // Back out of pon before the weeks are up: Stop ends them.
+  await main(page).getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(main(page).getByText('Water from the top')).toBeHidden()
 })
 
 test('genus, species and cultivar are offered back off the collection', async ({ page }) => {

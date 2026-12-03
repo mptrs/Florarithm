@@ -10,12 +10,12 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type CollectionFilter = 'all' | 'hydro' | 'semi-hydro' | 'soil' | 'wishlist' | 'archive'
+export type CollectionFilter = 'all' | 'hydro' | 'passive-hydro' | 'soil' | 'wishlist' | 'archive'
 
 export const COLLECTION_FILTERS: readonly CollectionFilter[] = [
   'all',
   'hydro',
-  'semi-hydro',
+  'passive-hydro',
   'soil',
   'wishlist',
   'archive',
@@ -73,7 +73,10 @@ export function parseRoute(hash: string): Route {
   switch (head) {
     case 'collection': {
       if (rest[0] === 'milestones') return { name: 'milestones' }
-      const candidate = rest[0] as CollectionFilter | undefined
+      // Passive hydro was called semi-hydro; a link from then still lands.
+      const candidate = (rest[0] === 'semi-hydro' ? 'passive-hydro' : rest[0]) as
+        | CollectionFilter
+        | undefined
       const filter = candidate && COLLECTION_FILTERS.includes(candidate) ? candidate : 'all'
       return { name: 'collection', filter }
     }
