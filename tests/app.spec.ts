@@ -687,6 +687,11 @@ test('the collection cuts itself into genera, and sweeps up the tail', async ({ 
   await expectPlaceShown(page, /Fluweel/, 'Living room')
 })
 
+/** The line under the water that today's waterings fold into. */
+function wateredLine(page: Page) {
+  return main(page).getByRole('button', { name: /^Watered today/ })
+}
+
 /** Picks a room on Today, from the list under the room's name. */
 async function pickRoom(page: Page, room: string) {
   await main(page).getByRole('button', { name: /^Room: / }).click()
@@ -760,16 +765,19 @@ test('a plant watered today shows a mark instead of a nought', async ({ page }) 
   await page.goto(`#p=${code}`)
   await water(page)
 
-  // Watered at the plant, the figure on Today says so in the same mark.
+  // Watered at the plant, it has left the columns, and carries the same mark
+  // under "Watered today".
   await page.goto('#today')
+  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 1')
+  await expect(figure).toHaveCount(0)
+  await wateredLine(page).click()
   await expect(figure).toHaveAttribute('aria-pressed', 'true')
   await expect(figure).not.toContainText('days')
 })
 
 /**
- * The round from the list: the figure is the button, a second press takes it
- * back, the rows hold still while you work down them, and a room picked goes
- * in one.
+ * The round from the list: the figure is the button, the row moves to "Watered
+ * today", a press there takes it back, and a room picked goes in one.
  */
 test('watering from Today is a press on the figure, and another takes it back', async ({
   page,
@@ -782,23 +790,28 @@ test('watering from Today is a press on the figure, and another takes it back', 
   const figures = main(page).getByRole('button', { name: /: watered today$/ })
   const gruyere = main(page).getByRole('button', { name: 'Gruy\u00e8re: watered today' })
 
-  // None logged, so all three are due and tie, and stand by name.
-  await expect(figures.first()).toHaveAccessibleName('Gruy\u00e8re: watered today')
+  // None logged, so all three are due and tie: the bedroom first, then the
+  // living room by name.
+  await expect(figures.nth(1)).toHaveAccessibleName('Gruy\u00e8re: watered today')
 
   await gruyere.click()
+  // Ticked where it stands first, then gone to the line.
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
-  // Watered, it would sink to the foot; while the screen is up it stays put.
-  await expect(figures.first()).toHaveAccessibleName('Gruy\u00e8re: watered today')
+  await expect(gruyere).toHaveCount(0)
+  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 1')
 
-  // It is a real entry, and the next visit opens with it at the foot of the
-  // column it was in.
+  // It is a real entry, and the next visit opens with it under the line.
   await page.reload()
+  await expect(wateredLine(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(gruyere).toHaveCount(0)
+  await wateredLine(page).click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
-  await expect(figures.last()).toHaveAccessibleName('Gruy\u00e8re: watered today')
 
-  // Pressed again, it is taken back.
+  // Pressed again, it is taken back, to the place it had.
   await gruyere.click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'false')
+  await expect(figures.nth(1)).toHaveAccessibleName('Gruy\u00e8re: watered today')
+  await expect(wateredLine(page)).toHaveCount(0)
 
   // Every room is not one press; a room picked, with more than one owed, is.
   await expect(main(page).getByRole('button', { name: /^Water \d/ })).toHaveCount(0)
@@ -806,6 +819,9 @@ test('watering from Today is a press on the figure, and another takes it back', 
   const all = main(page).getByRole('button', { name: 'Water 2' })
   await expect(all).toHaveCount(1)
   await all.click()
+  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 2')
+  await expect(main(page).getByText('All done')).toBeVisible()
+  await wateredLine(page).click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
   await expect(main(page).getByRole('button', { name: 'Zebra: watered today' })).toHaveAttribute(
     'aria-pressed',
@@ -817,6 +833,21 @@ test('watering from Today is a press on the figure, and another takes it back', 
   await expect(main(page).getByRole('button', { name: 'Nore: watered today' })).toHaveAttribute(
     'aria-pressed',
     'false',
+  )
+})
+
+test('a column of Today keeps the plants of a room together', async ({ page }) => {
+  await addPlant(page, 'Monstera deliciosa', 'Brie', 'Living room')
+  await addPlant(page, 'Hoya carnosa', 'Comté', 'Bedroom')
+  await addPlant(page, 'Alocasia zebrina', 'Zebra', 'Living room')
+  await addPlant(page, 'Hoya linearis', 'Nore', 'Bedroom')
+  await page.goto('#today')
+
+  // By name alone the two rooms would be shuffled through each other.
+  const figures = main(page).getByRole('button', { name: /: watered today$/ })
+  await expect(figures).toHaveCount(4)
+  expect(await figures.evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')))).toEqual(
+    ['Comté', 'Nore', 'Brie', 'Zebra'].map((name) => `${name}: watered today`),
   )
 })
 

@@ -24,9 +24,11 @@
  *
  * The row leads with what the plant is, the species, because that is what you
  * know it by; the name you gave it follows small, with the room it stands in.
- * The rooms are a filter rather than a grouping: you water a room at a time,
- * so a room picked shows that room alone, with what is owed in it in one
- * press. There are a dozen of them, so the filter is one control that says
+ * Within each column of the water the rooms stand together, in the order the
+ * filter lists them and by need inside a room: going over the whole board, you
+ * tick off a room at a time. The filter narrows to one: a room picked shows
+ * that room alone, with what is owed in it in one press. There are a dozen of
+ * them, so the filter is one control that says
  * the room it is on rather than a row of chips that said all of them at
  * once. The room picked stays picked while the app is open — you go into a
  * plant from it and come back to the same round — and the app opens again on
@@ -44,11 +46,12 @@
  * see `WetEvent`. In Later the row shows the drops, and pressing it takes the
  * check back.
  *
- * A plant watered today keeps the column it was in this morning — its place
- * is read from the watering before today's — and sinks to the foot of it.
- * While you are on the screen the rows hold the order and the column they
- * opened in, so a plant you have just watered does not slide the next one
- * under your pointer.
+ * A plant watered today leaves its column for "Watered today", one line under
+ * the water that opens as Later does on a phone: out of the way, and still there to take back a
+ * slip. It stays put for a moment with its tick and then travels to the line,
+ * so nothing goes at once — see `wateredMotion`. Taken back, it returns to the
+ * column and the place it had: both are read from the watering before today's,
+ * and held in the order the screen opened in.
  */
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
@@ -70,6 +73,7 @@ import { daysSince, isoToInputValue, todayInputValue } from '~/lib/date'
 import { formatSpecies, plural } from '~/lib/format'
 import { useTodayAfter } from '~/lib/todayAfter'
 import { useToday } from '~/lib/today'
+import { useLeaving, WATERED_LINE } from '~/lib/wateredMotion'
 import { useHeld as useKept } from '~/lib/remembered'
 import { navigate, routes } from '~/lib/router'
 import { cn } from '~/lib/cn'
@@ -115,9 +119,7 @@ type Standing = {
   column: Column
   /** For Later: days until it is at its usual gap. */
   until: number
-  /** Watered today. Read for the order the screen opens in, which puts it at
-   *  the foot of its column; after that `useHeld` keeps every row where it
-   *  opened, so a press does not move it. */
+  /** Watered today: it keeps its column here, whatever the screen shows. */
   wateredToday: boolean
   /** Found still wet today: in Later at once, whatever column it opened in. */
   wetToday: boolean
@@ -172,15 +174,22 @@ function standing(state: State, plant: Plant, fallback: number): Standing {
   return { ...base, need, column, until }
 }
 
-/** The order a column opens in: what was watered before you came to the foot,
- *  then the water by need and Later by the days it has to go, a name breaking
- *  a tie. Need is compared rather than subtracted: two never-watered plants
- *  are both infinitely far along, and infinity minus itself is not a number.
- *  Only ever two plants of one column are compared that matter — the columns
- *  are cut out of this one order. */
-function byNeed(a: Standing, b: Standing): number {
-  if (a.wateredToday !== b.wateredToday) return a.wateredToday ? 1 : -1
-  if (a.column === 'later' && b.column === 'later' && a.until !== b.until) return a.until - b.until
+/** Rooms by name, the plants without one last. */
+function byRoom(a: string, b: string): number {
+  if (a === b) return 0
+  return a === NO_PLACE ? 1 : b === NO_PLACE ? -1 : a.localeCompare(b)
+}
+
+/** The order a column opens in: the water room by room and by need within one, Later by the days it
+ *  has to go, a name breaking a tie. Need is compared rather than subtracted:
+ *  two never-watered plants are both infinitely far along, and infinity minus
+ *  itself is not a number. The columns are cut out of this one order, so
+ *  Later is kept apart from the water: the two are not sorted alike. */
+function inOrder(a: Standing, b: Standing): number {
+  const later = a.column === 'later'
+  if (later !== (b.column === 'later')) return later ? 1 : -1
+  const first = later ? a.until - b.until : byRoom(a.room, b.room)
+  if (first !== 0) return first
   if (a.need !== b.need) return a.need > b.need ? -1 : 1
   return a.plant.name.localeCompare(b.plant.name)
 }
@@ -195,21 +204,36 @@ export function TodayScreen() {
   const [showLater, setShowLater] = useState(false)
 
   const plants = todayList(state)
-  const held = useHeld(plants.map((plant) => standing(state, plant, fallback)).sort(byNeed))
+  // The waterings whose rows have left for "Watered today": all of today's as
+  // the screen opens, and each one after it once it has made the journey.
+  const [gone, setGone] = useState(
+    () => new Set(plants.flatMap((plant) => wateringToday(state, plant.code)?.id ?? [])),
+  )
+  const leftFor = (entry: string) => setGone((was) => new Set(was).add(entry))
+  const held = useHeld(plants.map((plant) => standing(state, plant, fallback)).sort(inOrder))
   const watered = (each: Standing) => wateringToday(state, each.plant.code) !== null
   const owed = (each: Standing) =>
     (each.column === 'late' || each.column === 'due') && !watered(each)
 
-  const rooms = [...new Set(held.map((each) => each.room))].sort((a, b) =>
-    a === NO_PLACE ? 1 : b === NO_PLACE ? -1 : a.localeCompare(b),
-  )
+  const rooms = [...new Set(held.map((each) => each.room))].sort(byRoom)
   // A room that has emptied — its last plant moved or archived — lets go.
   const picked = room !== null && rooms.includes(room) ? room : null
   const shown = picked === null ? held : held.filter((each) => each.room === picked)
-  const inColumn = (column: Column) => shown.filter((each) => each.column === column)
+  const isGone = (each: Standing) => {
+    const entry = wateringToday(state, each.plant.code)
+    return entry !== null && gone.has(entry.id)
+  }
+  const inColumn = (column: Column) => shown.filter((each) => each.column === column && !isGone(each))
+  const done = shown
+    .filter(isGone)
+    .sort((a, b) => byRoom(a.room, b.room) || a.plant.name.localeCompare(b.plant.name))
+  // Counted from the press, so the line is there for the row to travel to.
+  const wateredCount = shown.filter(watered).length
   const later = inColumn('later')
   const left = shown.filter(owed)
   const anyOwed = OWED.some(({ column }) => inColumn(column).length > 0)
+  const finished = (column: Column) =>
+    inColumn(column).length === 0 && done.some((each) => each.column === column)
 
   return (
     <div className="flex flex-col gap-6">
@@ -314,7 +338,7 @@ export function TodayScreen() {
                     key={column}
                     className={cn(
                       'min-w-0',
-                      members.length === 0 && 'hidden md:block',
+                      members.length === 0 && !finished(column) && 'hidden md:block',
                       // Two columns: Due runs the height of both rows, so
                       // Tomorrow starts right under Late rather than under
                       // the foot of a long Due.
@@ -323,18 +347,29 @@ export function TodayScreen() {
                   >
                     <ColumnHead title={title} count={members.length} className={tone} />
                     {members.map((each) => (
-                      <TodayRow key={each.plant.code} standing={each} withRoom={picked === null} fallback={fallback} />
+                      <TodayRow
+                        key={each.plant.code}
+                        standing={each}
+                        withRoom={picked === null}
+                        fallback={fallback}
+                        onGone={leftFor}
+                      />
                     ))}
+                    {finished(column) ? (
+                      <p className="px-3 py-3 font-display text-ink-muted italic">All done</p>
+                    ) : null}
                   </section>
                 )
               })}
             </div>
 
-            {!anyOwed ? (
+            {!anyOwed && wateredCount === 0 ? (
               <p className="text-[0.9375rem] text-ink-muted md:hidden">
                 Nothing is near its usual gap today.
               </p>
             ) : null}
+
+            {wateredCount > 0 ? <WateredToday count={wateredCount} done={done} /> : null}
 
             <section className="min-w-0">
               {later.length > 0 ? (
@@ -351,7 +386,7 @@ export function TodayScreen() {
               <ColumnHead title="Later" count={later.length} className="hidden text-ink-muted xl:flex" />
               <div className={cn(showLater ? 'block' : 'hidden', 'md:columns-2 md:gap-8 xl:block xl:columns-3 2xl:columns-4')}>
                 {later.map((each) => (
-                  <LaterRow key={each.plant.code} standing={each} />
+                  <LaterRow key={each.plant.code} standing={each} onGone={leftFor} />
                 ))}
               </div>
             </section>
@@ -359,6 +394,39 @@ export function TodayScreen() {
         </section>
       )}
     </div>
+  )
+}
+
+/**
+ * Today's waterings, folded into one line under the water: not in the way of
+ * what is left, and one press from taking a slip back. Shut each time the
+ * screen opens.
+ */
+function WateredToday({ count, done }: { count: number; done: Standing[] }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+
+  return (
+    <section className="min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((was) => !was)}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        {...{ [WATERED_LINE]: true }}
+        className="flex min-h-touch w-full items-center gap-2 border-b border-line text-[0.8125rem] text-ink-muted hover:text-ink"
+      >
+        <Icon name={open ? 'chevronDown' : 'chevronRight'} size={15} className="shrink-0" />
+        {`Watered today \u00b7 ${count}`}
+      </button>
+      {open ? (
+        <div id={id} className="md:columns-2 md:gap-8 xl:columns-3">
+          {done.map((each) => (
+            <LaterRow key={each.plant.code} standing={each} />
+          ))}
+        </div>
+      ) : null}
+    </section>
   )
 }
 
@@ -589,7 +657,7 @@ function useWaterPress(plant: Plant) {
   // Always fed, as on the plant's page.
   const water = () => void logEvent({ type: 'water', plantCode: plant.code, fertilized: true })
 
-  return { watered: today !== null, water, takeBack }
+  return { watered: today !== null, entry: today?.id ?? null, water, takeBack }
 }
 
 /** Dragging a row right: the soil is still wet, so not today. */
@@ -613,12 +681,17 @@ function TodayRow({
   standing: { plant, room, days, rhythm, column },
   withRoom,
   fallback,
+  onGone,
 }: {
   standing: Standing
   withRoom: boolean
   fallback: number
+  onGone: (entry: string) => void
 }) {
-  const { watered, water, takeBack } = useWaterPress(plant)
+  const { watered, entry, water, takeBack } = useWaterPress(plant)
+  // A row still in its column has not left yet.
+  const row = useRef<HTMLDivElement>(null)
+  useLeaving(row, entry, false, onGone)
   // Watered today, there is nothing left to say about the soil.
   const wet = watered ? undefined : stillWet(plant, recheckAfter(rhythm ?? fallback))
   const species = speciesOf(plant)
@@ -629,41 +702,46 @@ function TodayRow({
   const place = withRoom ? room : null
 
   return (
-    <SwipeRow start={wet} surface="paper" className="group">
-      <RowLink
-        href={routes.plant(plant.code)}
-        trailing={
-          <>
-            <RowActions start={wet} />
-            <WaterFigure
-              name={plant.name}
-              days={days}
-              rhythm={rhythm}
-              tone={column === 'later' ? 'soon' : column}
-              watered={watered}
-              onWater={water}
-              onTakeBack={takeBack}
-            />
-          </>
-        }
-      >
-        <PlantThumb plant={plant} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Two lines before it is cut: a column of the board is narrow, and a
-              cultivar is often what tells two of a species apart. */}
-          <span className="line-clamp-2 font-display text-[1.0625rem] leading-[1.375rem]">
-            <SpeciesName species={species} name={plant.name} />
-          </span>
-          {nickname || place ? (
-            <span className="truncate text-[0.8125rem] leading-[1.0625rem] text-ink-muted">
-              {nickname ? <span className="font-display text-[0.9375rem]">{nickname}</span> : null}
-              {nickname && place ? ' · ' : null}
-              {place}
-            </span>
-          ) : null}
+    <div ref={row}>
+      <SwipeRow start={wet} surface="paper" className="group">
+        {/* Tinted for the moment between the tick and the journey. */}
+        <div className={cn('transition-colors duration-200', watered && 'bg-leaf-tint')}>
+          <RowLink
+            href={routes.plant(plant.code)}
+            trailing={
+              <>
+                <RowActions start={wet} />
+                <WaterFigure
+                  name={plant.name}
+                  days={days}
+                  rhythm={rhythm}
+                  tone={column === 'later' ? 'soon' : column}
+                  watered={watered}
+                  onWater={water}
+                  onTakeBack={takeBack}
+                />
+              </>
+            }
+          >
+            <PlantThumb plant={plant} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              {/* Two lines before it is cut: a column of the board is narrow, and a
+                  cultivar is often what tells two of a species apart. */}
+              <span className="line-clamp-2 font-display text-[1.0625rem] leading-[1.375rem]">
+                <SpeciesName species={species} name={plant.name} />
+              </span>
+              {nickname || place ? (
+                <span className="truncate text-[0.8125rem] leading-[1.0625rem] text-ink-muted">
+                  {nickname ? <span className="font-display text-[0.9375rem]">{nickname}</span> : null}
+                  {nickname && place ? ' · ' : null}
+                  {place}
+                </span>
+              ) : null}
+            </div>
+          </RowLink>
         </div>
-      </RowLink>
-    </SwipeRow>
+      </SwipeRow>
+    </div>
   )
 }
 
@@ -674,15 +752,27 @@ function TodayRow({
  * because the rest of its room was is ticked here like any other. It writes
  * data, so it keeps the reach floor however quiet it looks.
  */
-function LaterRow({ standing: { plant, until, wetToday: wet } }: { standing: Standing }) {
-  const { watered, water, takeBack } = useWaterPress(plant)
+function LaterRow({
+  standing: { plant, until, wetToday: wet },
+  onGone,
+}: {
+  standing: Standing
+  /** Absent in "Watered today", where there is nowhere further to go. */
+  onGone?: (entry: string) => void
+}) {
+  const { watered, entry, water, takeBack } = useWaterPress(plant)
+  const row = useRef<HTMLDivElement>(null)
+  useLeaving(row, entry, onGone === undefined, (id) => onGone?.(id))
   const state = useStore()
   // Found still moist today: the drops say why it is here, and a press takes
   // the check back, the way a second press takes back a watering.
   const check = wet ? wetToday(state, plant.code) : null
 
   return (
-    <div className="warm flex break-inside-avoid items-center border-b border-line hover:bg-sunk">
+    <div
+      ref={row}
+      className="warm flex break-inside-avoid items-center border-b border-line hover:bg-sunk"
+    >
       <a
         href={routes.plant(plant.code)}
         className="flex min-h-touch min-w-0 flex-1 items-center py-2 pl-3 font-display text-[0.9375rem] leading-5 text-ink-muted"
@@ -730,9 +820,8 @@ function LaterRow({ standing: { plant, until, wetToday: wet } }: { standing: Sta
  * The order and the column the screen opened with, held for as long as it is
  * up.
  *
- * Watering moves a plant to the foot of its column, and can nudge its rhythm
- * over a line; doing either while you are working down the list puts the next
- * row under the pointer that just pressed. A plant that turns up mid-visit — a
+ * Watering can nudge a plant's rhythm over a line, and one taken back should
+ * return to the place it left. A plant that turns up mid-visit — a
  * sync, a plant added on another tab — joins at the end. Leaving the screen
  * lets go, so the next visit opens in the real order.
  */
@@ -749,7 +838,7 @@ function useHeld(standings: readonly Standing[]): Standing[] {
 }
 
 /**
- * Still wet is the one press that moves a row. It says the plant is not owed,
+ * Still wet is the one press that changes a row's column. It says the plant is not owed,
  * so the row goes to Later rather than staying in Late looking owed; and
  * taking it back sends the row to wherever its days now put it, even when it
  * opened in Later because of that same check.
