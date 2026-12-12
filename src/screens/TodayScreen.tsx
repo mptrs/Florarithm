@@ -204,12 +204,19 @@ export function TodayScreen() {
   const [showLater, setShowLater] = useState(false)
 
   const plants = todayList(state)
-  // The waterings whose rows have left for "Watered today": all of today's as
-  // the screen opens, and each one after it once it has made the journey.
-  const [gone, setGone] = useState(
-    () => new Set(plants.flatMap((plant) => wateringToday(state, plant.code)?.id ?? [])),
-  )
-  const leftFor = (entry: string) => setGone((was) => new Set(was).add(entry))
+  // The plants watered by a press here whose rows are still on their way to
+  // "Watered today". Every other watering of today is there already as the
+  // screen opens: a refresh, or the store still loading after one, moves
+  // nothing.
+  const [travelling, setTravelling] = useState<ReadonlySet<string>>(() => new Set())
+  const sendOff = (codes: string[]) =>
+    setTravelling((was) => new Set([...was, ...codes]))
+  const arrived = (code: string) =>
+    setTravelling((was) => {
+      const now = new Set(was)
+      now.delete(code)
+      return now
+    })
   const held = useHeld(plants.map((plant) => standing(state, plant, fallback)).sort(inOrder))
   const watered = (each: Standing) => wateringToday(state, each.plant.code) !== null
   const owed = (each: Standing) =>
@@ -219,15 +226,13 @@ export function TodayScreen() {
   // A room that has emptied — its last plant moved or archived — lets go.
   const picked = room !== null && rooms.includes(room) ? room : null
   const shown = picked === null ? held : held.filter((each) => each.room === picked)
-  const isGone = (each: Standing) => {
-    const entry = wateringToday(state, each.plant.code)
-    return entry !== null && gone.has(entry.id)
-  }
+  const isGone = (each: Standing) => watered(each) && !travelling.has(each.plant.code)
   const inColumn = (column: Column) => shown.filter((each) => each.column === column && !isGone(each))
   const done = shown
     .filter(isGone)
     .sort((a, b) => byRoom(a.room, b.room) || a.plant.name.localeCompare(b.plant.name))
-  // Counted from the press, so the line is there for the row to travel to.
+  // The line is there from the press, so the row has somewhere to travel to;
+  // its number only counts the rows that have arrived.
   const wateredCount = shown.filter(watered).length
   const later = inColumn('later')
   const left = shown.filter(owed)
@@ -280,7 +285,11 @@ export function TodayScreen() {
                   variant="water-quiet"
                   icon="droplet"
                   title={`Water the ${left.length} late and due in ${picked}`}
-                  onClick={() => void waterPlants(left.map((each) => each.plant.code))}
+                  onClick={() => {
+                    const codes = left.map((each) => each.plant.code)
+                    sendOff(codes)
+                    void waterPlants(codes)
+                  }}
                 >
                   {`Water ${left.length}`}
                 </Button>
@@ -352,7 +361,8 @@ export function TodayScreen() {
                         standing={each}
                         withRoom={picked === null}
                         fallback={fallback}
-                        onGone={leftFor}
+                        onWater={() => sendOff([each.plant.code])}
+                        onGone={() => arrived(each.plant.code)}
                       />
                     ))}
                     {finished(column) ? (
@@ -369,7 +379,7 @@ export function TodayScreen() {
               </p>
             ) : null}
 
-            {wateredCount > 0 ? <WateredToday count={wateredCount} done={done} /> : null}
+            {wateredCount > 0 ? <WateredToday done={done} /> : null}
 
             <section className="min-w-0">
               {later.length > 0 ? (
@@ -386,7 +396,12 @@ export function TodayScreen() {
               <ColumnHead title="Later" count={later.length} className="hidden text-ink-muted xl:flex" />
               <div className={cn(showLater ? 'block' : 'hidden', 'md:columns-2 md:gap-8 xl:block xl:columns-3 2xl:columns-4')}>
                 {later.map((each) => (
-                  <LaterRow key={each.plant.code} standing={each} onGone={leftFor} />
+                  <LaterRow
+                    key={each.plant.code}
+                    standing={each}
+                    onWater={() => sendOff([each.plant.code])}
+                    onGone={() => arrived(each.plant.code)}
+                  />
                 ))}
               </div>
             </section>
@@ -402,7 +417,7 @@ export function TodayScreen() {
  * what is left, and one press from taking a slip back. Shut each time the
  * screen opens.
  */
-function WateredToday({ count, done }: { count: number; done: Standing[] }) {
+function WateredToday({ done }: { done: Standing[] }) {
   const [open, setOpen] = useState(false)
   const id = useId()
 
@@ -417,7 +432,8 @@ function WateredToday({ count, done }: { count: number; done: Standing[] }) {
         className="flex min-h-touch w-full items-center gap-2 border-b border-line text-[0.8125rem] text-ink-muted hover:text-ink"
       >
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={15} className="shrink-0" />
-        {`Watered today \u00b7 ${count}`}
+        {/* The first row is still on its way: no nought to tick over to one. */}
+        {done.length > 0 ? `Watered today \u00b7 ${done.length}` : 'Watered today'}
       </button>
       {open ? (
         <div id={id} className="md:columns-2 md:gap-8 xl:columns-3">
@@ -642,7 +658,7 @@ function SpeciesName({ species, name }: { species: Species | null; name: string 
 }
 
 /** The press on a row: water, or take the day's watering back. */
-function useWaterPress(plant: Plant) {
+function useWaterPress(plant: Plant, onWater?: () => void) {
   const state = useStore()
   const today = wateringToday(state, plant.code)
 
@@ -655,7 +671,10 @@ function useWaterPress(plant: Plant) {
     else void removeEvent(today.id)
   }
   // Always fed, as on the plant's page.
-  const water = () => void logEvent({ type: 'water', plantCode: plant.code, fertilized: true })
+  const water = () => {
+    onWater?.()
+    void logEvent({ type: 'water', plantCode: plant.code, fertilized: true })
+  }
 
   return { watered: today !== null, entry: today?.id ?? null, water, takeBack }
 }
@@ -681,14 +700,17 @@ function TodayRow({
   standing: { plant, room, days, rhythm, column },
   withRoom,
   fallback,
+  onWater,
   onGone,
 }: {
   standing: Standing
   withRoom: boolean
   fallback: number
-  onGone: (entry: string) => void
+  /** Pressed here, so the row travels; any other watering is simply there. */
+  onWater: () => void
+  onGone: () => void
 }) {
-  const { watered, entry, water, takeBack } = useWaterPress(plant)
+  const { watered, entry, water, takeBack } = useWaterPress(plant, onWater)
   // A row still in its column has not left yet.
   const row = useRef<HTMLDivElement>(null)
   useLeaving(row, entry, false, onGone)
@@ -754,15 +776,17 @@ function TodayRow({
  */
 function LaterRow({
   standing: { plant, until, wetToday: wet },
+  onWater,
   onGone,
 }: {
   standing: Standing
-  /** Absent in "Watered today", where there is nowhere further to go. */
-  onGone?: (entry: string) => void
+  /** Both absent in "Watered today", where there is nowhere further to go. */
+  onWater?: () => void
+  onGone?: () => void
 }) {
-  const { watered, entry, water, takeBack } = useWaterPress(plant)
+  const { watered, entry, water, takeBack } = useWaterPress(plant, onWater)
   const row = useRef<HTMLDivElement>(null)
-  useLeaving(row, entry, onGone === undefined, (id) => onGone?.(id))
+  useLeaving(row, entry, onGone === undefined, () => onGone?.())
   const state = useStore()
   // Found still moist today: the drops say why it is here, and a press takes
   // the check back, the way a second press takes back a watering.

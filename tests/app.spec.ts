@@ -795,15 +795,20 @@ test('watering from Today is a press on the figure, and another takes it back', 
   await expect(figures.nth(1)).toHaveAccessibleName('Gruy\u00e8re: watered today')
 
   await gruyere.click()
-  // Ticked where it stands first, then gone to the line.
+  // Ticked where it stands first, then gone to the line, which only counts it
+  // once it has arrived.
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
+  await expect(wateredLine(page)).toHaveText('Watered today')
   await expect(gruyere).toHaveCount(0)
   await expect(wateredLine(page)).toHaveText('Watered today \u00b7 1')
 
   // It is a real entry, and the next visit opens with it under the line.
   await page.reload()
   await expect(wateredLine(page)).toHaveAttribute('aria-expanded', 'false')
-  await expect(gruyere).toHaveCount(0)
+  // Already there as the screen opens, not travelling there again: asked once,
+  // without waiting for it to leave.
+  expect(await gruyere.count()).toBe(0)
+  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 1')
   await wateredLine(page).click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
 
