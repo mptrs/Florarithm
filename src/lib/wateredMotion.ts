@@ -74,13 +74,13 @@ export function useLeaving(
   row: RefObject<HTMLElement | null>,
   entry: string | null,
   gone: boolean,
-  onGone: (entry: string) => void,
+  onGone: () => void,
 ): void {
   useLayoutEffect(() => {
     if (entry === null || gone) return
     let callOff: (() => void) | undefined
     const timer = setTimeout(() => {
-      if (row.current) callOff = leave(row.current, () => onGone(entry))
+      if (row.current) callOff = leave(row.current, onGone)
     }, LINGER)
     return () => {
       clearTimeout(timer)
