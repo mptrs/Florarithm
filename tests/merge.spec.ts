@@ -12,6 +12,7 @@ import {
   getFile,
   listDir,
   commitFiles,
+  forgetAllPushes,
 } from '../src/data/githubClient'
 import { mergeEvents, mergePlants, mergeSnapshots, mergeVocab } from '../src/data/merge'
 import {
@@ -246,6 +247,7 @@ test.describe('the GitHub Contents API client', () => {
 
   test.beforeEach(() => {
     originalFetch = global.fetch
+    forgetAllPushes()
   })
   test.afterEach(() => {
     global.fetch = originalFetch

@@ -222,38 +222,104 @@ export type FileToCommit = { path: string; text: string } | { path: string; byte
 type Ref = { object: { sha: string } }
 
 /**
- * What this device last put on the end of the branch: the commit it made, and
- * the head it made that commit on top of.
+ * Every commit this device put on the end of the branch, keyed by the head it
+ * was built on top of.
  *
  * Reading a ref back is not read-your-writes. GitHub serves ref reads from
- * replicas, and for a second or two after a push one of them can still hand
- * back the *previous* head. Sync then builds its next commit on a parent that
- * is already a commit behind, and the branch update is refused as "not a fast
- * forward" — a 422 on an ordinary edit, on a collection only one device is
- * writing to. Waiting and re-reading does not help, because every re-read can
+ * replicas, and for a few seconds after a push one of them can still hand back
+ * an *earlier* head — not always just the one before: two rounds close
+ * together (an edit's sync, then "Sync now" straight after it) leave a lagging
+ * replica two pushes behind. Sync then builds its next commit on a parent that
+ * is already behind, and the branch update is refused as "not a fast forward"
+ * — a 422 on an ordinary edit, on a collection only one device is writing to.
+ * Waiting and re-reading does not reliably help, because every re-read can
  * come from the same lagging replica.
  *
- * So the fix is not to wait: it is to notice. If the ref read hands back the
- * exact commit we built on last time, we are looking at a stale replica of a
- * branch we ourselves moved, and we already know where it actually points.
+ * So the fix is not to wait: it is to notice. A branch only ever moves
+ * forward, so if the replica reports a commit we built on, the real head is
+ * at least the commit we built on top of it — and from there, whatever we
+ * built on top of *that*. Following that chain is never older than what the
+ * replica said; it is only ever the same or newer.
+ *
+ * Kept in `localStorage` as well as memory, because a reload a few seconds
+ * after a push is exactly when the replica is still behind.
  */
-const lastPush = new Map<string, { parent: string | null; commit: string }>()
+type PushChain = Map<string, string>
+
+const PUSH_CHAIN_KEY = 'githubPushChain:'
+/** Far more than any replica lags by; enough to keep the record small. */
+const PUSH_CHAIN_LIMIT = 20
+/** A repository with no commits yet has no head; its first commit is built on
+ *  nothing, and this stands for that nothing as a key. */
+const NO_HEAD = ''
+
+const pushChains = new Map<string, PushChain>()
 
 function branchKey(config: GitHubConfig, branch: string): string {
   return `${config.owner}/${config.repo}#${branch}`
+}
+
+function chainFor(key: string): PushChain {
+  let chain = pushChains.get(key)
+  if (chain) return chain
+
+  chain = new Map()
+  try {
+    const stored = localStorage.getItem(PUSH_CHAIN_KEY + key)
+    if (stored) chain = new Map(JSON.parse(stored) as [string, string][])
+  } catch {
+    // Unreadable or unavailable: start without it, as a fresh page would.
+  }
+  pushChains.set(key, chain)
+  return chain
+}
+
+function saveChain(key: string, chain: PushChain): void {
+  try {
+    localStorage.setItem(PUSH_CHAIN_KEY + key, JSON.stringify([...chain]))
+  } catch {
+    // Memory still has it; only a reload would forget.
+  }
+}
+
+function rememberPush(key: string, parent: string | null, commit: string): void {
+  const chain = chainFor(key)
+  chain.set(parent ?? NO_HEAD, commit)
+  // Maps keep insertion order, so the oldest pushes are first to go.
+  while (chain.size > PUSH_CHAIN_LIMIT) chain.delete(chain.keys().next().value as string)
+  saveChain(key, chain)
+}
+
+function forgetPushes(key: string): void {
+  pushChains.delete(key)
+  try {
+    localStorage.removeItem(PUSH_CHAIN_KEY + key)
+  } catch {
+    // Nothing to forget, then.
+  }
+}
+
+/** Forget every push this device remembers. For tests, whose fake GitHub
+ *  hands out the same few shas over and over — real shas never repeat. */
+export function forgetAllPushes(): void {
+  for (const key of [...pushChains.keys()]) forgetPushes(key)
 }
 
 /** The branch head, or `null` for a repository with no commits at all —
  *  which GitHub reports as a 409 rather than a 404. */
 async function getHead(config: GitHubConfig, branch: string): Promise<string | null> {
   const reported = await readHead(config, branch)
-  const ours = lastPush.get(branchKey(config, branch))
+  const chain = chainFor(branchKey(config, branch))
 
-  // Either the replica has caught up (it reports our commit, or something
-  // newer that another device pushed), or it is still showing the parent we
-  // built that commit on — the one case where we know better than it does.
-  if (ours && reported === ours.parent) return ours.commit
-  return reported
+  // From whatever the replica reports, walk forward through our own pushes.
+  // The step limit is only a guard against a record that somehow loops.
+  let head = reported
+  for (let step = 0; step < PUSH_CHAIN_LIMIT; step++) {
+    const next = chain.get(head ?? NO_HEAD)
+    if (!next) break
+    head = next
+  }
+  return head
 }
 
 async function readHead(config: GitHubConfig, branch: string): Promise<string | null> {
@@ -350,7 +416,7 @@ export async function commitFiles(
         })
 
     if (response.ok) {
-      lastPush.set(branchKey(config, branch), { parent: head, commit: commit.sha })
+      rememberPush(branchKey(config, branch), head, commit.sha)
       return
     }
 
@@ -364,12 +430,14 @@ export async function commitFiles(
       response.status === 422 && /fast.?forward|already exists/i.test(detail)
 
     if (!worthRebuilding || attempt === COMMIT_ATTEMPTS) {
+      // Kept through the retries — following our own pushes is never older
+      // than the replica — but not past a round that failed outright. If the
+      // branch was moved *back* by hand, the record is what is wrong, and the
+      // next round should go by what GitHub says.
+      if (worthRebuilding) forgetPushes(branchKey(config, branch))
       throw new GitHubApiError('Updating the branch failed', response.status, detail)
     }
 
-    // Whatever we believed about this branch was wrong, or we would not be
-    // here — drop it and read the ref for real on the next attempt.
-    lastPush.delete(branchKey(config, branch))
     // Seconds, not milliseconds. Whatever moved the branch — a replica still
     // catching up, or genuinely another device — is not going to have
     // finished within a couple of hundred milliseconds.
