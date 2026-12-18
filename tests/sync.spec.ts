@@ -64,7 +64,7 @@ function json(body: unknown) {
 function interceptGitHub(
   page: Page,
   contents: Record<string, string> = {},
-  options: { lagRef?: boolean } = {},
+  options: { lagRef?: boolean | number } = {},
 ) {
   // `commits` counts commit objects created, which a refused round still
   // makes; `pushes` counts the branch actually moving, which is the only
@@ -78,10 +78,12 @@ function interceptGitHub(
   const blobs = new Map<string, string>()
   const parents = new Map<string, string | null>()
   let head: string | null = null
-  // What a lagging replica would still be showing: the head as it was before
-  // the most recent push. `lagRef` serves that once per push, the way GitHub
-  // does for a second or two after a branch moves.
-  let staleHead: string | null = null
+  // Every head the branch has had, oldest first. A lagging replica serves one
+  // of the earlier ones: `lagRef` is how many pushes behind it is (`true` is
+  // one), for the first few reads after each push — the way GitHub does for a
+  // second or two after a branch moves.
+  const heads: (string | null)[] = [null]
+  const lagBy = options.lagRef === true ? 1 : options.lagRef || 0
   let refReadsSincePush = 0
 
   const route = async (r: Route) => {
@@ -95,9 +97,9 @@ function interceptGitHub(
     } else if (path === '/git/ref/heads/main') {
       // Long enough to outlast the rebuild attempts: a lag of one read is
       // something the retries already absorb, and is not the failure.
-      const lagging = options.lagRef && refReadsSincePush < 3
+      const lagging = lagBy > 0 && refReadsSincePush < 3
       refReadsSincePush += 1
-      const reported = lagging ? staleHead : head
+      const reported = lagging ? (heads[Math.max(0, heads.length - 1 - lagBy)] ?? null) : head
       // A repository with no commits answers 409, not 404.
       if (!reported) await r.fulfill({ status: 409, body: '{}' })
       else await r.fulfill(json({ object: { sha: reported } }))
@@ -126,8 +128,8 @@ function interceptGitHub(
         await r.fulfill({ status: 422, body: JSON.stringify({ message: 'Update is not a fast forward' }) })
         return
       }
-      staleHead = head
       head = sha
+      heads.push(sha)
       state.pushes += 1
       refReadsSincePush = 0
       await r.fulfill(json({ ref: 'refs/heads/main' }))
@@ -348,6 +350,64 @@ test('a branch this device just moved syncs again even while GitHub still report
   await page.getByRole('button', { name: 'Sync now' }).click()
 
   await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(2)
+  await expect(page.getByText(/refused the request/)).toHaveCount(0)
+  expect(state.written.get('plants.json')).toContain('Gruyère')
+})
+
+/** Add a plant through the form, the smallest edit that gives sync work. */
+async function addPlant(page: Page, name: string): Promise<void> {
+  await page.goto('#new')
+  await page.getByLabel('Genus').fill('Monstera')
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByRole('button', { name: 'Add to the collection' }).click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+}
+
+test('rounds close together sync even while GitHub reports a head two pushes old', async ({
+  page,
+}) => {
+  // An edit's sync and then "Sync now" straight after it: two pushes inside
+  // the window where a replica still lags, so it can be two behind, not one.
+  // Remembering only the last push recognised one behind and nothing more.
+  const { state, install } = interceptGitHub(page, {}, { lagRef: 2 })
+  await install()
+
+  await configureSync(page)
+  await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(1)
+
+  await addPlant(page, 'Gruyère')
+  await page.goto('#settings')
+  await page.getByRole('button', { name: 'Sync now' }).click()
+  await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(2)
+
+  await addPlant(page, 'Emmental')
+  await page.goto('#settings')
+  await page.getByRole('button', { name: 'Sync now' }).click()
+  await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(3)
+
+  await expect(page.getByText(/refused the request/)).toHaveCount(0)
+  expect(state.written.get('plants.json')).toContain('Emmental')
+})
+
+test('a reload right after a push does not forget where the branch went', async ({ page }) => {
+  // The record of our own pushes used to live in memory only, so the first
+  // round after a reload believed the lagging replica and was refused.
+  const { state, install } = interceptGitHub(page, {}, { lagRef: true })
+  await install()
+
+  await configureSync(page)
+  await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(1)
+
+  // Opening the app syncs at once, while the replica still shows the head
+  // from before that last push — the round that used to be refused.
+  await page.reload()
+  await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(2)
+
+  await addPlant(page, 'Gruyère')
+  await page.goto('#settings')
+  await page.getByRole('button', { name: 'Sync now' }).click()
+
+  await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(3)
   await expect(page.getByText(/refused the request/)).toHaveCount(0)
   expect(state.written.get('plants.json')).toContain('Gruyère')
 })
