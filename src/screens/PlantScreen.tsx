@@ -1274,7 +1274,7 @@ function EntryRow({
     <SwipeRow
       start={start}
       end={end}
-      className={cn('group', last ? '' : 'border-b border-line')}
+      className={last ? '' : 'border-b border-line'}
     >
       <div className="flex items-center gap-3 px-4 py-3">
         {event.photo ? (
@@ -1290,18 +1290,14 @@ function EntryRow({
             </div>
           ) : null}
         </div>
-        {/* The date sits in the flow, flush against the row's own edge — the
-            actions take no space of their own, so nothing ever pushes it in
-            from there. They only exist on hover, overlaid on the same spot,
-            fading in as the date eases out under them. While they show, the
-            slot widens to their width (two 44px buttons + gap) so the text
-            truncates before them instead of running underneath. */}
-        <div className="relative flex shrink-0 items-center justify-end transition-[min-width] duration-200 ease-grow md:group-hover:min-w-[5.75rem]">
-          <div className="grid grid-cols-[1fr] overflow-hidden transition-[grid-template-columns] duration-200 ease-grow md:group-hover:grid-cols-[0fr]">
-            <span className="min-w-0 overflow-hidden whitespace-nowrap font-mono text-micro text-ink-faint opacity-100 transition-opacity duration-150 md:group-hover:opacity-0">
-              {formatDayMonth(event.date)}
-            </span>
-          </div>
+        {/* The date keeps its place under a pointer. Only when a keyboard
+            reaches the actions do they take the spot, overlaid so the row
+            stays its height, and the slot widens to the two of them (44px
+            each, and the gap) so the text truncates before them. */}
+        <div className="group/when relative flex shrink-0 items-center justify-end md:has-[:focus-visible]:min-w-[5.75rem]">
+          <span className="whitespace-nowrap font-mono text-micro text-ink-faint md:group-has-[:focus-visible]/when:invisible">
+            {formatDayMonth(event.date)}
+          </span>
           <div className="absolute inset-y-0 right-0 flex items-center">
             <RowActions start={start} end={end} />
           </div>

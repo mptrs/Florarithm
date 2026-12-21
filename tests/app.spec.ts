@@ -287,6 +287,28 @@ test('a history entry is removed by dragging it out of the way', async ({ page }
   await expect(page.getByText('Nothing logged yet')).toBeVisible()
 })
 
+test('a row that has not been dragged has nothing hidden to press', async ({ page }) => {
+  const code = await addPlant(page, 'Hoya carnosa', 'Was')
+  await page.goto(`#p=${code}`)
+  await water(page)
+  await openHistory(page)
+
+  // All along the end of the row, where an unseen Delete used to take the click.
+  const row = main(page).locator('div.relative.bg-surface').filter({ hasText: 'Water' }).first()
+  await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  const box = await row.boundingBox()
+  if (!box) throw new Error('no row to press')
+  for (const inset of [20, 38, 60, 84]) {
+    await page.mouse.click(box.x + box.width - inset, box.y + box.height / 2)
+  }
+  await expect(page.getByText('1 entry')).toBeVisible()
+
+  // A keyboard still gets there without a drag.
+  if ((page.viewportSize()?.width ?? 0) < 768) return
+  await page.getByRole('button', { name: /^Delete water/ }).press('Enter')
+  await expect(page.getByText('Nothing logged yet')).toBeVisible()
+})
+
 test('deleting a plant forever tombstones it rather than erasing it outright', async ({ page }) => {
   const code = await addPlant(page, 'Hoya carnosa', 'Weg')
   await page.goto(`#p=${code}`)
@@ -1271,9 +1293,9 @@ test('editing a note has no way back to the actions', async ({ page }) => {
   await openHistory(page)
   const edit = page.getByRole('button', { name: /^Change note of/ })
   // A phone reaches it by dragging the row; this checks the sheet, not the
-  // gesture, so it takes the desktop's hover button.
+  // gesture, so it takes the desktop's keyboard button.
   if ((page.viewportSize()?.width ?? 0) < 768) return
-  await edit.click({ force: true })
+  await edit.press('Enter')
 
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Edit note' })).toBeVisible()
