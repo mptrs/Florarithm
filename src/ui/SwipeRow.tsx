@@ -271,19 +271,27 @@ export function SwipeRow({
 
 /**
  * The same actions for a keyboard: unseen until one of them is tabbed to, and
- * never on hover — a pointer drags the row. Out of the way while the row is
- * dragged open. From `md`, where there is a keyboard to tab with.
+ * never on hover — a pointer drags the row. Until then they have no width and
+ * take no press: an unseen button that still answered a click deleted entries
+ * nobody had dragged. Out of the way while the row is dragged open. From `md`,
+ * where there is a keyboard to tab with.
  */
 export function RowActions({ start, end }: { start?: SwipeAction; end?: SwipeAction }) {
   return (
-    <div className="hidden items-center gap-1 group-data-[open=true]/swipe:invisible md:flex">
+    <div
+      className={cn(
+        'hidden items-center gap-1 group-data-[open=true]/swipe:invisible md:flex',
+        'pointer-events-none w-0 overflow-clip',
+        'has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:w-auto has-[:focus-visible]:overflow-visible',
+      )}
+    >
       {start ? (
         <button
           type="button"
           onClick={start.onPress}
           aria-label={start.ariaLabel}
           title={start.label}
-          className="flex size-touch items-center justify-center rounded-lg text-ink-muted opacity-0 transition duration-200 ease-grow focus-visible:opacity-100 hover:bg-sunk hover:text-ink"
+          className="flex size-touch shrink-0 items-center justify-center rounded-lg text-ink-muted opacity-0 transition duration-200 ease-grow focus-visible:opacity-100 hover:bg-sunk hover:text-ink"
         >
           <Icon name={start.icon} size={18} />
         </button>
@@ -294,7 +302,7 @@ export function RowActions({ start, end }: { start?: SwipeAction; end?: SwipeAct
           onClick={end.onPress}
           aria-label={end.ariaLabel}
           title={end.label}
-          className="flex size-touch items-center justify-center rounded-lg text-ember opacity-0 transition duration-200 ease-grow focus-visible:opacity-100 hover:bg-ember-tint"
+          className="flex size-touch shrink-0 items-center justify-center rounded-lg text-ember opacity-0 transition duration-200 ease-grow focus-visible:opacity-100 hover:bg-ember-tint"
         >
           <Icon name={end.icon} size={18} />
         </button>
