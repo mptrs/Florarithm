@@ -1078,6 +1078,15 @@ test('a dormant plant stays on the shelf, asleep rather than archived', async ({
   await expect(main(page).getByRole('link', { name: /Winter/ })).toBeHidden()
 })
 
+test('Settings says which version is running', async ({ page }) => {
+  await page.goto('#settings')
+  await expect(page.getByText(/^(Version \d+\.\d+\.\d+|Local build) · What changed$/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'What changed' })).toHaveAttribute(
+    'href',
+    /\/releases$/,
+  )
+})
+
 test('a new screen starts at its top, not where the last one was left', async ({ page }) => {
   await addPlant(page, 'Monstera deliciosa', 'Gruy\u00e8re', 'Living room')
 

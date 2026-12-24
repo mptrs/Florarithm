@@ -66,6 +66,19 @@ npm test           # Playwright: logic, then the app on WebKit and Chromium
 
 Pushing to `main` runs the tests and, if they pass, deploys to GitHub Pages.
 
+### Releases
+
+Every deploy is a release. The workflow raises the version itself, from the
+last release and what was merged since (`scripts/next-version.sh`):
+
+- **patch**: the branch starts with `fix/`, `docs/` or `chore/`.
+- **minor**: any other branch.
+- **major**: the pull request has the label `major`. For when data or backups
+  from before no longer carry over by themselves.
+
+After the deploy it makes the tag and a GitHub release, with the merged pull
+requests as its notes. The running version is shown at the foot of Settings.
+
 ## How it is put together
 
 ```

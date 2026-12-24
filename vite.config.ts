@@ -8,6 +8,9 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: '/Florarithm/',
   plugins: [react(), tailwindcss()],
+  // Read by src/lib/version.ts. Only a deploy has a version: the workflow works
+  // it out with scripts/next-version.sh, and everything else is a local build.
+  define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? '') },
   resolve: {
     // fileURLToPath rather than `.pathname`: the project path can contain a
     // space, and a raw pathname hands back %20.
