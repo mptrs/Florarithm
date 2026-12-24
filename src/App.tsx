@@ -13,6 +13,7 @@ import { SettingsScreen } from '~/screens/SettingsScreen'
 import { TodayScreen } from '~/screens/TodayScreen'
 import { WishlistScreen } from '~/screens/WishlistScreen'
 import { Banner } from '~/ui/Banner'
+import { ErrorBoundary } from '~/ui/ErrorBoundary'
 
 export function App() {
   const route = useRoute()
@@ -34,7 +35,9 @@ export function App() {
           normal window, reloading usually fixes it.
         </Banner>
       ) : (
-        <Screen route={route} />
+        <ErrorBoundary place={hashOf(route)}>
+          <Screen route={route} />
+        </ErrorBoundary>
       )}
     </AppShell>
   )
@@ -95,6 +98,14 @@ function hashOf(route: Route): string {
 }
 
 function ScreenFor({ route }: { route: Route }) {
+  const { status } = useStore()
+
+  // Not read yet is not the same as empty: these would say "nothing here yet,
+  // add your first plant" to somebody with a hundred of them. It takes a
+  // moment, so there is nothing in its place.
+  const lists = route.name === 'today' || route.name === 'collection' || route.name === 'milestones'
+  if (status === 'loading' && lists) return null
+
   switch (route.name) {
     case 'today':
       return <TodayScreen />

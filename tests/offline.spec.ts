@@ -58,3 +58,38 @@ test('the worker serves the whole app from cache with the network down', async (
 
   await context.setOffline(false)
 })
+
+test('a network that is there but answers nothing does not hold the app up', async ({
+  page,
+  context,
+}) => {
+  await page.goto('#today')
+  await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, {
+    timeout: 15_000,
+  })
+
+  // Never fulfilled: a train tunnel, or hotel wifi before the login page.
+  await context.route('**/Florarithm/**', (route) => {
+    if (!route.request().serviceWorker()) return route.fallback()
+  })
+
+  const status = await page.evaluate(async () => {
+    const response = await fetch(new URL('./', location.href))
+    return response.status
+  })
+  expect(status).toBe(200)
+})
+
+test('a file the last deploy took away still comes out of the cache', async ({ page, context }) => {
+  await page.goto('#today')
+  await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, {
+    timeout: 15_000,
+  })
+  await context.route('**/assets/*.js', (route) =>
+    route.request().serviceWorker() ? route.fulfill({ status: 404 }) : route.fallback(),
+  )
+  const status = await page.evaluate(
+    async () => (await fetch(document.querySelector<HTMLScriptElement>('script[src]')!.src)).status,
+  )
+  expect(status).toBe(200)
+})

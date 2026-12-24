@@ -11,7 +11,7 @@
  * this module has no notion of "remote" versus "local," only "a" and "b".
  */
 
-import type { Plant, PlantEvent, VocabItem } from './types'
+import type { Plant, PlantEvent, Sachets, VocabItem } from './types'
 import type { Snapshot } from './db'
 
 export type MergeResult<T> = { merged: T[]; changed: boolean }
@@ -115,4 +115,18 @@ export function mergeSnapshots(
     snapshot: { plants: plants.merged, events: events.merged, vocab: vocab.merged },
     changed: plants.changed || events.changed || vocab.changed,
   }
+}
+
+/** The sachets hanging, and when the last ones came down if none do. */
+export type SachetsRecord = { sachets: Sachets | null; sachetsDownAt: string | null }
+
+/**
+ * Whichever was written last. Taking them down is a write like any other, so
+ * it carries a stamp of its own: without one, a copy that says they hang would
+ * always win from "none", and they came back on the next sync. `a` stands when
+ * neither side has a stamp or both say the same moment.
+ */
+export function mergeSachets(a: SachetsRecord, b: SachetsRecord): SachetsRecord {
+  const stamp = (side: SachetsRecord) => side.sachets?.updatedAt ?? side.sachetsDownAt ?? ''
+  return stamp(b) > stamp(a) ? { sachets: b.sachets, sachetsDownAt: b.sachetsDownAt } : a
 }

@@ -12,7 +12,7 @@ import { useSyncExternalStore } from 'react'
 import { cn } from '~/lib/cn'
 import { Icon } from './Icon'
 
-type Toast = { id: string; message: string }
+type Toast = { id: string; message: string; tone: 'done' | 'warning' }
 
 let toasts: readonly Toast[] = []
 const listeners = new Set<() => void>()
@@ -26,15 +26,16 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** Up on screen for a couple of seconds, then gone — nothing to dismiss. */
-export function showToast(message: string): void {
+/** Up on screen for a couple of seconds, then gone — nothing to dismiss. A
+ *  warning stays longer: it is news, where the rest only confirms. */
+export function showToast(message: string, tone: Toast['tone'] = 'done'): void {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  toasts = [...toasts, { id, message }]
+  toasts = [...toasts, { id, message, tone }]
   emit()
   setTimeout(() => {
     toasts = toasts.filter((toast) => toast.id !== id)
     emit()
-  }, 2600)
+  }, tone === 'warning' ? 7000 : 2600)
 }
 
 export function ToastHost() {
@@ -53,13 +54,13 @@ export function ToastHost() {
       {current.map((toast) => (
         <div
           key={toast.id}
-          role="status"
+          role={toast.tone === 'warning' ? 'alert' : 'status'}
           className={cn(
             'flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-[0.875rem] font-medium text-paper shadow-lg',
             'animate-toast-in',
           )}
         >
-          <Icon name="check" size={16} />
+          <Icon name={toast.tone === 'warning' ? 'alert' : 'check'} size={16} className="shrink-0" />
           {toast.message}
         </div>
       ))}

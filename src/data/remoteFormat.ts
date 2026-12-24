@@ -8,6 +8,7 @@
  * silently accepts a malformed remote file corrupts both devices at once.
  */
 
+import { checkEvents, checkPlants, checkVocab, isDate } from './check'
 import { migrateEvents, migratePlant, migrateVocab } from './migrate'
 import {
   BACKUP_FORMAT,
@@ -26,16 +27,24 @@ export type RemoteMeta = {
   /** The sachets hanging, or `null` when none do — which is also what a
    *  repository written before they existed says, by saying nothing. */
   sachets: Sachets | null
+  /** When the last ones came down, so that it outlives an older copy. Absent
+   *  from a repository written before it existed. */
+  sachetsDownAt: string | null
 }
 
 export class RemoteParseError extends Error {}
 
-export function buildMetaFile(vocab: readonly VocabItem[], sachets: Sachets | null): string {
-  const meta: RemoteMeta = {
+export function buildMetaFile(
+  vocab: readonly VocabItem[],
+  sachets: Sachets | null,
+  sachetsDownAt: string | null = null,
+): string {
+  const meta: Omit<RemoteMeta, 'sachetsDownAt'> & { sachetsDownAt?: string } = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     vocab: [...vocab],
     sachets,
+    ...(sachetsDownAt ? { sachetsDownAt } : {}),
   }
   return JSON.stringify(meta, null, 2)
 }
@@ -62,9 +71,10 @@ export function parseRemoteMeta(text: string): RemoteMeta {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     vocab: migrateVocab(
-      candidate.vocab.map((item) => ({ ...item, updatedAt: item.updatedAt ?? item.createdAt })),
+      checkVocab(candidate.vocab, (problem) => new RemoteParseError(`meta.json: ${problem}`)).map((item) => ({ ...item, updatedAt: item.updatedAt ?? item.createdAt })),
     ),
     sachets: parseSachets(candidate.sachets),
+    sachetsDownAt: isDate(candidate.sachetsDownAt) ? candidate.sachetsDownAt : null,
   }
 }
 
@@ -98,7 +108,7 @@ export function parsePlantsFile(text: string): Plant[] {
   if (!Array.isArray(parsed)) throw new RemoteParseError('plants.json is not a list.')
   // The repository may have been written by an older build of this same app,
   // which is the one case where a plant arrives with a field simply missing.
-  return (parsed as Plant[]).map(migratePlant)
+  return checkPlants(parsed, (problem) => new RemoteParseError(`plants.json: ${problem}`)).map(migratePlant)
 }
 
 export function buildEventsFile(events: readonly PlantEvent[]): string {
@@ -108,7 +118,7 @@ export function buildEventsFile(events: readonly PlantEvent[]): string {
 export function parseEventsFile(text: string, path: string): PlantEvent[] {
   const parsed = parseJson(text, path)
   if (!Array.isArray(parsed)) throw new RemoteParseError(`${path} is not a list.`)
-  return migrateEvents(parsed as PlantEvent[])
+  return migrateEvents(checkEvents(parsed, (problem) => new RemoteParseError(`${path}: ${problem}`)))
 }
 
 function parseJson(text: string, path: string): unknown {

@@ -582,9 +582,9 @@ function Hero({
           </button>
 
           {place && place !== '—' ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-floating px-4 py-2 text-[0.875rem] font-semibold text-ink shadow-md">
-              <Icon name="place" size={16} className="text-leaf" />
-              {place}
+            <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-floating px-4 py-2 text-[0.875rem] font-semibold text-ink shadow-md">
+              <Icon name="place" size={16} className="shrink-0 text-leaf" />
+              <span className="truncate">{place}</span>
             </span>
           ) : null}
 
@@ -1044,7 +1044,7 @@ function RecordRow({ icon, children }: { icon: IconName; children: ReactNode }) 
   return (
     <div className="flex min-h-touch items-center gap-3 py-3">
       <Icon name={icon} size={19} className="shrink-0 text-ink-faint" />
-      <span className="text-[0.9375rem] leading-5">{children}</span>
+      <span className="min-w-0 text-[0.9375rem] leading-5">{children}</span>
     </div>
   )
 }

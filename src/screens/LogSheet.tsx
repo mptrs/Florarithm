@@ -37,7 +37,7 @@ import { newId } from '~/lib/id'
 import { Button } from '~/ui/Button'
 import { Icon, type IconName } from '~/ui/Icon'
 import { DateChip, DatePicker } from '~/ui/DatePicker'
-import { label, parseDecimal } from '~/lib/format'
+import { label, parseAmount } from '~/lib/format'
 import { LineCheck, LineInput, LineOptions, LineTextArea } from '~/ui/lines'
 import { SuggestField, usageGroups } from '~/ui/suggest'
 import { Sheet } from '~/ui/Sheet'
@@ -588,7 +588,7 @@ function RepotForm({
   const save = oneAtATime(saving, async () => {
     const mediumId = await ensureVocabItem('medium', medium)
     const fields = {
-      toSize: parseDecimal(toSize),
+      toSize: parseAmount(toSize),
       mediumId: mediumId ?? plant.mediumId,
       toSystem: system,
       reason: reason.trim(),

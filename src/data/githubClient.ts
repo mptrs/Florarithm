@@ -116,6 +116,34 @@ async function isTransient(response: Response): Promise<boolean> {
   return response.status === 403 && (await isRateLimited(response))
 }
 
+/** How long one request may take, its answer included. A phone that changes
+ *  networks can leave one hanging for good, and a round that never ends keeps
+ *  every later one from starting. Longer when sending: that can be a photo. */
+const READ_TIMEOUT_MS = 30_000
+const WRITE_TIMEOUT_MS = 90_000
+
+/**
+ * `fetch`, with the answer read in full before it is handed on — so a
+ * connection that drops halfway through is the network error it is.
+ *
+ * `no-store` because GitHub marks its answers as good for a minute, and the
+ * browser believes it: the head of the branch and the files in it came out of
+ * the browser's own cache as they were before the last push.
+ */
+async function fetchWhole(url: string, init: RequestInit): Promise<Response> {
+  const response = await fetch(url, {
+    ...init,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(init.method ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS),
+  })
+  const body = await response.arrayBuffer()
+  return new Response(body.byteLength > 0 ? body : null, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  })
+}
+
 /** `path` is relative to `/repos/{owner}/{repo}` — `''` for the repo itself,
  *  `contents/plants.json` for a file. */
 async function request(config: GitHubConfig, path: string, init?: Call): Promise<Response> {
@@ -125,7 +153,7 @@ async function request(config: GitHubConfig, path: string, init?: Call): Promise
   for (let attempt = 1; ; attempt++) {
     let response: Response
     try {
-      response = await fetch(url, { ...init, headers: headers(config, init?.headers) })
+      response = await fetchWhole(url, { ...init, headers: headers(config, init?.headers) })
     } catch (cause) {
       throw new GitHubNetworkError('Could not reach GitHub.', { cause })
     }
@@ -190,7 +218,7 @@ export async function getDefaultBranch(config: GitHubConfig): Promise<string> {
   return body.default_branch
 }
 
-type ContentsResponse = { content: string; sha: string; type: string }
+type ContentsResponse = { content: string; sha: string; type: string; encoding?: string }
 type ContentsListEntry = { name: string; sha: string; type: string }
 
 export async function getFile(config: GitHubConfig, path: string): Promise<RemoteFile | null> {
@@ -199,7 +227,20 @@ export async function getFile(config: GitHubConfig, path: string): Promise<Remot
   if (!response.ok) throw new GitHubApiError(`GET ${path} failed`, response.status)
 
   const body = (await response.json()) as ContentsResponse
-  return { content: base64ToUtf8(body.content), sha: body.sha }
+  return { content: base64ToUtf8(await base64Of(config, body)), sha: body.sha }
+}
+
+/** Over 1 MB the Contents API leaves the content out and says so with an
+ *  `encoding` of `none`. The same file is then read as a blob, which goes up
+ *  to 100 MB. */
+async function base64Of(config: GitHubConfig, body: ContentsResponse): Promise<string> {
+  if (body.encoding !== 'none') return body.content
+
+  const response = await request(config, `git/blobs/${body.sha}`)
+  if (!response.ok) {
+    throw new GitHubApiError('GET blob failed', response.status, await detailOf(response))
+  }
+  return ((await response.json()) as { content: string }).content
 }
 
 /**
@@ -226,7 +267,9 @@ type Ref = { object: { sha: string } }
  * was built on top of.
  *
  * Reading a ref back is not read-your-writes. GitHub serves ref reads from
- * replicas, and for a few seconds after a push one of them can still hand back
+ * replicas — and marks its answers as good for a minute, which the browser's
+ * cache took at its word until `fetchWhole` told it not to — so for a while
+ * after a push a read can still hand back
  * an *earlier* head — not always just the one before: two rounds close
  * together (an edit's sync, then "Sync now" straight after it) leave a lagging
  * replica two pushes behind. Sync then builds its next commit on a parent that
@@ -451,8 +494,7 @@ export async function commitFiles(
  * Separate from `getFile` rather than a flag on it, because the difference is
  * not a flag: `getFile` decodes to a string, and a JPEG put through a UTF-8
  * decoder comes back corrupted rather than wrong-looking. This goes through
- * the Contents API's ordinary JSON body, which is why photographs are kept
- * under the 1 MB that endpoint will encode.
+ * the Contents API's ordinary JSON body, or a blob when it is over 1 MB.
  */
 export async function getBinaryFile(
   config: GitHubConfig,
@@ -463,7 +505,7 @@ export async function getBinaryFile(
   if (!response.ok) throw new GitHubApiError(`GET ${path} failed`, response.status)
 
   const body = (await response.json()) as ContentsResponse
-  return { bytes: base64ToBytes(body.content), sha: body.sha }
+  return { bytes: base64ToBytes(await base64Of(config, body)), sha: body.sha }
 }
 
 /** `null` for "the directory doesn't exist yet" — the normal shape of a

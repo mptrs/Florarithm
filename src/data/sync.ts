@@ -2,10 +2,9 @@
  * Sync — the private repo is the second device.
  *
  * `store.ts` has no idea this file exists: sync watches the store the same
- * way a React component does (`subscribe`) and applies a merge result through
- * the same `replaceEverything` a backup import already uses. That keeps the
- * dependency direction store.ts already relies on intact, and means a merge
- * and a restored backup are, deliberately, the same code path.
+ * way a React component does (`subscribe`) and hands it a merge to apply
+ * (`applyMerge`). That keeps the dependency direction store.ts already relies
+ * on intact, and leaves the store in charge of whose turn it is to write.
  *
  * A sync round trip always fetches the full remote picture and diffs before
  * writing back — no sha cache, no manifest of "what changed since last time."
@@ -26,16 +25,10 @@
 import { useSyncExternalStore } from 'react'
 import { nowISO } from '~/lib/date'
 import * as db from './db'
-import type { Snapshot } from './db'
-import type { PlantEvent, Sachets } from './types'
+import type { PlantEvent } from './types'
 import { acceptDownloadedPhoto } from './photos'
-import {
-  applySachetsFromRemote,
-  getState,
-  replaceEverything,
-  subscribe as subscribeStore,
-} from './store'
-import { mergeSnapshots } from './merge'
+import { applyMerge, getState, subscribe as subscribeStore } from './store'
+import { mergeSachets, mergeSnapshots } from './merge'
 import {
   GitHubApiError,
   GitHubAuthError,
@@ -78,6 +71,8 @@ export type SyncStatus =
 
 const CONFIG_KEY = 'syncConfig'
 const STATE_KEY = 'syncState'
+/** The repository the photographs marked as synced are in. */
+const PHOTOS_REPO_KEY = 'photosRepo'
 const DEBOUNCE_MS = 8000 // comfortably past undo.tsx's 6s VISIBLE_MS
 
 type Phase = 'idle' | 'syncing' | 'offline' | 'error'
@@ -140,9 +135,11 @@ export function getSyncConfig(): SyncConfig | null {
   return config
 }
 
+/** Only what the status line says after a reload, so failing to write it down
+ *  must not take a round, or the line itself, down with it. */
 async function persist(): Promise<void> {
   const state: PersistedState = { lastSyncedAt, pendingCount }
-  await db.writeMeta(STATE_KEY, state)
+  await db.writeMeta(STATE_KEY, state).catch(() => undefined)
 }
 
 /** Called once, from `App.tsx`'s boot effect. Guarded against StrictMode's
@@ -151,7 +148,8 @@ export function initSync(): void {
   if (initialized) return
   initialized = true
 
-  void bootstrap()
+  // An unreadable database is the app's to report, and it does.
+  bootstrap().catch(() => undefined)
 
   window.addEventListener('online', () => scheduleSync(0))
   subscribeStore(onStoreChange)
@@ -178,6 +176,9 @@ function onStoreChange(): void {
   // a person made — it must not count as "a change waiting to sync."
   const isInitialHydration = previousStoreStatus !== 'ready' && status === 'ready'
   previousStoreStatus = status
+
+  // A round that came before the collection was read did nothing.
+  if (isInitialHydration) scheduleSync(0)
 
   if (applyingRemote || isInitialHydration || status !== 'ready') return
 
@@ -281,6 +282,10 @@ async function performSync(): Promise<void> {
   if (!config) return
   const active = config
 
+  // Nothing read yet, or a database that would not open: either way an empty
+  // collection here means nothing, and must not be merged as if it did.
+  if (getState().status !== 'ready') return
+
   phase = 'syncing'
   emit()
 
@@ -289,13 +294,14 @@ async function performSync(): Promise<void> {
   const pendingAtStart = pendingCount
 
   try {
-    await syncOnce(active)
+    const more = await syncOnce(active)
     phase = 'idle'
     lastSyncedAt = nowISO()
     pendingCount = Math.max(0, pendingCount - pendingAtStart)
     errorMessage = ''
     retryAttempt = 0
     cooldownUntil = 0
+    if (more) scheduleSync(DEBOUNCE_MS)
   } catch (error) {
     if (error instanceof GitHubAuthError) {
       phase = 'error'
@@ -325,8 +331,8 @@ async function performSync(): Promise<void> {
     }
   }
 
-  await persist()
   emit()
+  await persist()
 }
 
 /** A status code on its own tells a person nothing they can act on, and the
@@ -341,15 +347,20 @@ function apiErrorMessage(error: GitHubApiError): string {
   return `GitHub refused the request (${error.status}).`
 }
 
-/** The later of two writes, and the local one when neither has a stamp to
- *  compare — a device that has never hung any has nothing to lose. */
-function newerSachets(local: Sachets | null, remote: Sachets | null): Sachets | null {
-  if (!remote) return local
-  if (!local) return remote
-  return remote.updatedAt > local.updatedAt ? remote : local
+/** A photograph marked synced is in the repository it was synced to. Pointed at
+ *  another one, they all have to go up again. */
+async function requeuePhotosForNewRepo({ owner, repo }: SyncConfig): Promise<void> {
+  const current = `${owner}/${repo}`
+  const known = await db.readMeta<string>(PHOTOS_REPO_KEY)
+  if (known === current) return
+  if (known) await db.markAllPhotosUnsynced()
+  await db.writeMeta(PHOTOS_REPO_KEY, current)
 }
 
-async function syncOnce(active: SyncConfig): Promise<void> {
+/** @returns whether there are photographs left for a next round. */
+async function syncOnce(active: SyncConfig): Promise<boolean> {
+  await requeuePhotosForNewRepo(active)
+
   // Resolved once per round and passed to every write: a `PUT contents` with
   // no explicit branch resolves against the repo's default ref, which does
   // not exist yet on a repo with zero commits — that PUT 404s even though
@@ -382,40 +393,31 @@ async function syncOnce(active: SyncConfig): Promise<void> {
     if (file) remoteEvents.push(...parseEventsFile(file.content, monthFilePath(key)))
   }
 
-  // Read only now, after every fetch: the merge below replaces the whole local
-  // collection, so a snapshot taken before the network wait would write back
-  // over anything logged while it was out.
-  const local = getState()
-  const localSnapshot: Snapshot = {
-    plants: [...local.plants],
-    events: [...local.events],
-    vocab: [...local.vocab],
-  }
-  const remoteSnapshot: Snapshot = { plants: remotePlants, events: remoteEvents, vocab: remoteVocab }
-
-  const { snapshot: merged, changed } = mergeSnapshots(localSnapshot, remoteSnapshot)
-
-  // One record rather than a keyed list, so the whole merge is "whichever was
-  // written last", the same rule `mergeByKeyLWW` applies to a plant. Taking
-  // them down is a write like any other and wins by the same stamp, which is
-  // why the record it produces is `null` and not a missing field.
-  const sachets = newerSachets(local.sachets, remoteMeta?.sachets ?? null)
-
-  if (changed || sachets !== local.sachets) {
+  // Merged with the collection as it is now, after every fetch, and with no
+  // other write in between — see `applyMerge`. Our own change to the store is
+  // not a change waiting to be synced.
+  const merged = await applyMerge((local) => {
     applyingRemote = true
-    try {
-      if (changed) await replaceEverything(merged)
-      if (sachets !== local.sachets) await applySachetsFromRemote(sachets)
-    } finally {
-      applyingRemote = false
+    const { snapshot } = mergeSnapshots(
+      { plants: [...local.plants], events: [...local.events], vocab: [...local.vocab] },
+      { plants: remotePlants, events: remoteEvents, vocab: remoteVocab },
+    )
+    return {
+      ...snapshot,
+      ...mergeSachets(
+        { sachets: local.sachets, sachetsDownAt: local.sachetsDownAt },
+        { sachets: remoteMeta?.sachets ?? null, sachetsDownAt: remoteMeta?.sachetsDownAt ?? null },
+      ),
     }
-  }
+  }).finally(() => {
+    applyingRemote = false
+  })
 
   // Everything this round changes, gathered before anything is written. One
   // commit lands the lot — see `commitFiles` for why that is the whole point.
   const writes: FileToCommit[] = []
 
-  addIfChanged(writes, 'meta.json', remoteMetaFile, buildMetaFile(merged.vocab, sachets))
+  addIfChanged(writes, 'meta.json', remoteMetaFile, buildMetaFile(merged.vocab, merged.sachets, merged.sachetsDownAt))
   addIfChanged(writes, 'plants.json', remotePlantsFile, buildPlantsFile(merged.plants))
 
   const mergedMonths = groupEventsByMonth(merged.events)
@@ -440,7 +442,8 @@ async function syncOnce(active: SyncConfig): Promise<void> {
   // never made it up would never be offered again.
   for (const photo of uploaded) await db.markPhotoSynced(photo.eventId)
 
-  await downloadPhotos(active, merged.events)
+  const downloaded = await downloadPhotos(active, merged.events)
+  return uploaded.length === UPLOAD_BUDGET || downloaded === DOWNLOAD_BUDGET
 }
 
 function addIfChanged(
@@ -493,15 +496,23 @@ const DOWNLOAD_BUDGET = 25
 async function downloadPhotos(
   active: SyncConfig,
   events: readonly PlantEvent[],
-): Promise<void> {
+): Promise<number> {
   const held = new Set(await db.photoIds())
-  const wanted = events.filter((event) => event.photo && !event.deleted && !held.has(event.id))
+  // The ones that were not there last time go to the back, or a handful that
+  // never arrive would use up every round and hold back all the rest.
+  const wanted = events
+    .filter((event) => event.photo && !event.deleted && !held.has(event.id))
+    .sort((a, b) => Number(notThereYet.has(a.id)) - Number(notThereYet.has(b.id)))
 
+  let downloaded = 0
   for (const event of wanted.slice(0, DOWNLOAD_BUDGET)) {
     const file = await getBinaryFile(active, photoFilePath(event))
     // Absent means the other device logged the entry but has not pushed the
     // photograph yet. Nothing is wrong; it will be there on a later round.
-    if (!file) continue
+    if (!file || file.bytes.byteLength === 0) {
+      notThereYet.add(event.id)
+      continue
+    }
 
     await acceptDownloadedPhoto({
       eventId: event.id,
@@ -510,5 +521,10 @@ async function downloadPhotos(
       width: event.photo?.width ?? 0,
       height: event.photo?.height ?? 0,
     })
+    downloaded += 1
   }
+  return downloaded
 }
+
+/** Photographs asked for since the app opened that the repo did not have. */
+const notThereYet = new Set<string>()

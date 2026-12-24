@@ -20,7 +20,13 @@
  * at the foot of the plant page, on its own.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { usePhoto } from "~/data/photos";
 import {
   ancestorsOf,
@@ -65,7 +71,7 @@ import {
   formatSpecies,
   label,
   normalizeCross,
-  parseDecimal,
+  parseAmount,
   plural,
   priceInputValue,
 } from "~/lib/format";
@@ -167,7 +173,7 @@ function WhatItIsFields({
   withName,
 }: {
   what: WhatItIs;
-  onChange: (next: WhatItIs) => void;
+  onChange: Dispatch<SetStateAction<WhatItIs>>;
   /** The plant being edited: never offered as its own copy, and free to keep
    *  its own name. */
   self?: string;
@@ -176,7 +182,8 @@ function WhatItIsFields({
   withName: boolean;
 }) {
   const state = useStore();
-  const set = (patch: Partial<WhatItIs>) => onChange({ ...what, ...patch });
+  const set = (patch: Partial<WhatItIs>) => 
+    onChange((current) => ({ ...current, ...patch }));
   const { species, cross } = splitEpithet(what.epithet);
   const isCross = cross !== "";
   const known = knownNames(state.plants, what.genus, species);
@@ -798,7 +805,7 @@ export function LivesSheet({
         ...draftOf(plant),
         locationId,
         system,
-        potSize: parseDecimal(pot),
+        potSize: parseAmount(pot),
         mediumId,
       });
       showToast("Saved");
@@ -910,7 +917,7 @@ export function CameFromSheet({
           type: how ?? (legacy ? null : plant.origin.type),
           from: from.trim(),
           date: dateKnown ? inputValueToISO(date) : null,
-          price: parseDecimal(price),
+          price: parseAmount(price),
         },
         // Only ever written as true: a plant not from tissue culture says so
         // by not carrying the field, as every older record does.
@@ -1258,7 +1265,7 @@ export function HaveSheet({
           type: how,
           from: from.trim(),
           date: arrived,
-          price: parseDecimal(price),
+          price: parseAmount(price),
         },
         wish: false,
         // The note moves into the log below rather than staying in a field

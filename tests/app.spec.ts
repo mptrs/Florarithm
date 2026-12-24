@@ -1700,3 +1700,68 @@ test.describe('names from outside', () => {
     await expect(page.getByRole('button', { name: 'Rename 2 plants' })).toBeDisabled()
   })
 })
+
+test('a record a screen trips over leaves a way out, not a blank page', async ({ page }) => {
+  const code = await addPlant(page, 'Monstera deliciosa', 'Gruyère')
+
+  // Not something the app writes, or lets in any more: put there by hand.
+  await page.evaluate(async (plantCode) => {
+    const database = await new Promise<IDBDatabase>((resolve) => {
+      const request = indexedDB.open('florarithm')
+      request.onsuccess = () => resolve(request.result)
+    })
+    const transaction = database.transaction('events', 'readwrite')
+    transaction.objectStore('events').put({ id: 'bad', type: 'leaf', plantCode, date: 'soon' })
+    await new Promise((resolve) => (transaction.oncomplete = resolve))
+    database.close()
+  }, code)
+  await page.reload()
+
+  await expect(page.getByText('This screen could not be drawn.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Export everything' })).toBeVisible()
+
+  // The rest of the app still works.
+  await page.goto('#settings')
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+})
+
+test('a write that fails says so', async ({ page }) => {
+  const code = await addPlant(page, 'Monstera deliciosa', 'Gruyère')
+  await page.goto(`#p=${code}`)
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('full', 'QuotaExceededError')
+    }
+  })
+  await water(page)
+  await expect(page.getByRole('alert')).toContainText('out of storage')
+})
+
+test('a word with nowhere to break does not push the plant page sideways', async ({ page }) => {
+  const word = 'Rhaphidophorawithoutasinglespaceanywhereinthisremarkablylongname'
+  const code = await addPlant(page, `${word} ${word}`, 'Gruyère', word)
+  await page.goto(`#p=${code}`)
+  await expect(page.getByRole('heading', { name: 'Gruyère' })).toBeVisible()
+  const over = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(over).toBeLessThanOrEqual(0)
+})
+
+test('Today never says it is empty while the collection is still being read', async ({ page }) => {
+  await addPlant(page, 'Monstera deliciosa', 'Gruyère')
+  // Every text the page shows from its first moment, not only the last one.
+  await page.addInitScript(() => {
+    const seen: string[] = []
+    Object.assign(window, { seen })
+    new MutationObserver(() => seen.push(document.body?.innerText ?? '')).observe(document, {
+      childList: true,
+      subtree: true,
+    })
+  })
+  await page.goto('#today')
+  await page.reload()
+  await expect(main(page).getByRole('link', { name: /Gruyère/ })).toBeVisible()
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen.join())
+  expect(seen).not.toContain('Nothing here yet')
+})

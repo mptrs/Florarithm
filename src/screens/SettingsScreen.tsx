@@ -106,12 +106,16 @@ function TodaySection() {
 function parseOwnerRepo(value: string): { owner: string; repo: string } | null {
   const cleaned = value
     .trim()
-    .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+    .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')
     .replace(/\.git$/i, '')
     .replace(/^\/+|\/+$/g, '')
 
   const [owner, repo, ...rest] = cleaned.split('/')
-  return owner && repo && rest.length === 0 ? { owner, repo } : null
+  // Only what GitHub allows in a name: the two go straight into the address
+  // the token is sent to.
+  const named = (part: string | undefined): part is string =>
+    part !== undefined && /^[\w.-]+$/.test(part) && !/^\.+$/.test(part)
+  return named(owner) && named(repo) && rest.length === 0 ? { owner, repo } : null
 }
 
 /** `github_pat_·······7Qa` — enough to recognise it, never enough to use it. */
@@ -582,11 +586,17 @@ function useSpellings(genera: readonly GenusName[]): Spellings {
 
     void (async () => {
       const found = new Map<string, string>()
-      for (let i = 0; i < names.length && current; i += 2) {
+      // A few failures and it is down or blocked, and asking about every
+      // other name will not change that.
+      let failed = 0
+      for (let i = 0; i < names.length && current && failed < 4; i += 2) {
         await Promise.all(
           names.slice(i, i + 2).map(async (name) => {
             const [genus = '', species = ''] = name.split(' ')
-            const spelling = await respell(genus, species).catch(() => null)
+            const spelling = await respell(genus, species).catch(() => {
+              failed += 1
+              return null
+            })
             if (!spelling) return
             // A species is only flagged for its own epithet: a genus spelled
             // wrong is flagged on the genus, once, not again on every species.
@@ -643,11 +653,15 @@ function BackupSection() {
     try {
       const backup = await readBackupFile(file)
 
+      // Counted without what was deleted, which the file still carries.
+      const live = (list: readonly { deleted?: boolean }[]) =>
+        list.filter((record) => !record.deleted).length
+
       const confirmed = await confirm({
         title: 'Replace everything on this device?',
         message:
-          `In the file: ${backup.plants.length} plants, ${backup.events.length} events.\n` +
-          `Here now: ${state.plants.length} plants, ${state.events.length} events.\n\n` +
+          `In the file: ${live(backup.plants)} plants, ${live(backup.events)} events.\n` +
+          `Here now: ${live(state.plants)} plants, ${live(state.events)} events.\n\n` +
           `This cannot be undone.`,
         confirmLabel: 'Replace',
         danger: true,

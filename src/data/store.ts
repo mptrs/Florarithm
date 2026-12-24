@@ -45,10 +45,14 @@ export type State = {
   lastBackupAt: string | null
   /** The sachets hanging right now, or `null` when none do. */
   sachets: Sachets | null
+  /** When the last ones came down without new ones going up. Kept so that
+   *  taking them down can win from an older copy that says they still hang. */
+  sachetsDownAt: string | null
 }
 
 const LAST_BACKUP_KEY = 'lastBackupAt'
 const SACHETS_KEY = 'sachets'
+const SACHETS_DOWN_KEY = 'sachetsDownAt'
 
 let state: State = {
   status: 'loading',
@@ -57,6 +61,7 @@ let state: State = {
   vocab: [],
   lastBackupAt: null,
   sachets: null,
+  sachetsDownAt: null,
 }
 
 const listeners = new Set<() => void>()
@@ -94,10 +99,11 @@ export async function load(): Promise<void> {
   loadStarted = true
 
   try {
-    const [snapshot, lastBackupAt, sachets] = await Promise.all([
+    const [snapshot, lastBackupAt, sachets, sachetsDownAt] = await Promise.all([
       db.readAll(),
       db.readMeta<string>(LAST_BACKUP_KEY),
       db.readMeta<Sachets>(SACHETS_KEY),
+      db.readMeta<string>(SACHETS_DOWN_KEY),
     ])
 
     const plants = snapshot.plants.map(migratePlant)
@@ -128,6 +134,7 @@ export async function load(): Promise<void> {
       vocab,
       lastBackupAt: lastBackupAt ?? null,
       sachets: sachets ?? null,
+      sachetsDownAt: sachetsDownAt ?? null,
       status: 'ready',
     })
   } catch {
@@ -138,22 +145,26 @@ export async function load(): Promise<void> {
 // --- one at a time ----------------------------------------------------------
 
 /**
- * Writes that decide what to write by looking at what is already there — does
- * this plant have a watering today, is this place on the list yet — run one
- * at a time. What they write only shows up once it has landed on disk, so two
- * of them started together both looked before either had, found nothing, and
- * each wrote its own: a double tap on the drop logged two waterings, and a
- * place added twice was two places.
+ * Every write to the collection runs one at a time. Each looks at what is
+ * already there — does this plant have a watering today, what does the rest of
+ * this record say — and what it writes only shows up once it has landed on
+ * disk. Two started together both looked before either had: a double tap on
+ * the drop logged two waterings, a place added twice was two places, and an
+ * entry logged while a sync was writing its merge was written over by it.
  *
  * Nothing queued here may wait on something else queued here, or neither
- * would ever run.
+ * would ever run. So the exported functions queue, and the ones they are built
+ * from (`writeEvent`, `changeEvent`, `patchPlant`, `patchVocabItem`) do not.
  */
 let writing: Promise<unknown> = Promise.resolve()
 
 function serially<T>(write: () => Promise<T>): Promise<T> {
   const next = writing.then(write)
   writing = next.catch(() => undefined)
-  return next
+  // A promise of its own: the `catch` above counts as somebody having dealt
+  // with `next`, and a write that failed with no one waiting on it would then
+  // go by in silence — see the listener in `main.tsx`.
+  return next.then((value) => value)
 }
 
 // --- plants -----------------------------------------------------------------
@@ -180,7 +191,11 @@ export type PlantDraft = {
   wishNote: string
 }
 
-export async function savePlant(typed: PlantDraft): Promise<Plant> {
+export function savePlant(typed: PlantDraft): Promise<Plant> {
+  return serially(() => writePlant(typed))
+}
+
+async function writePlant(typed: PlantDraft): Promise<Plant> {
   // Trimmed here, not only in the form: whatever calls this, no record goes
   // to disk with spaces around what was typed.
   const draft = tidyPlant(typed)
@@ -227,7 +242,7 @@ export async function savePlant(typed: PlantDraft): Promise<Plant> {
     plant.locationId !== existing?.locationId &&
     isQuarantinePlace(plant.locationId)
   ) {
-    await logEvent({
+    await writeEvent({
       type: 'settle',
       kind: 'quarantine',
       step: 'start',
@@ -244,7 +259,11 @@ export async function savePlant(typed: PlantDraft): Promise<Plant> {
  * Usually writes the one wish that moved — see `wishOrder.ts` for when it
  * numbers them all. Not undoable: moving it back is the same gesture.
  */
-export async function moveWish(code: string, toIndex: number): Promise<void> {
+export function moveWish(code: string, toIndex: number): Promise<void> {
+  return serially(() => writeWishOrder(code, toIndex))
+}
+
+async function writeWishOrder(code: string, toIndex: number): Promise<void> {
   const ranks = ranksForMove(wishlist(state), code, toIndex)
   if (ranks.size === 0) return
 
@@ -270,7 +289,14 @@ function isQuarantinePlace(id: Id): boolean {
  * "never got here yet," and the other device hands it straight back. Not
  * undoable, so the screen asks first.
  */
-export async function deletePlantForever(code: string): Promise<void> {
+export function deletePlantForever(code: string): Promise<void> {
+  return serially(() => tombstonePlant(code))
+}
+
+async function tombstonePlant(code: string): Promise<void> {
+  const existing = findPlant(code)
+  if (!existing) return
+
   const timestamp = nowISO()
   const events = await db.eventsForPlant(code)
 
@@ -279,7 +305,7 @@ export async function deletePlantForever(code: string): Promise<void> {
     .map((event) => ({ ...event, deleted: true }) as PlantEvent)
   await Promise.all(tombstonedEvents.map((event) => db.putEvent(event)))
 
-  const plant = { ...findPlant(code), deleted: true, updatedAt: timestamp } as Plant
+  const plant: Plant = { ...existing, deleted: true, updatedAt: timestamp }
   await db.putPlant(plant)
 
   // The bytes go for real; the events keep their tombstones. See `dropPhotos`.
@@ -304,7 +330,14 @@ export async function deletePlantForever(code: string): Promise<void> {
  *
  * Hands back how many plants changed.
  */
-export async function renameName(
+export function renameName(
+  target: { genus: string; species?: string },
+  to: string,
+): Promise<number> {
+  return serially(() => respellPlants(target, to))
+}
+
+async function respellPlants(
   target: { genus: string; species?: string },
   to: string,
 ): Promise<number> {
@@ -345,7 +378,7 @@ async function patchPlant(code: string, patch: Partial<Plant>): Promise<Plant | 
 /** Which photograph stands for the plant. `null` goes back to the default,
  *  which is whichever is newest — see `Plant.photoEventId`. */
 export async function choosePhoto(code: string, eventId: Id | null): Promise<void> {
-  await patchPlant(code, { photoEventId: eventId })
+  await serially(() => patchPlant(code, { photoEventId: eventId }))
 }
 
 function findPlant(code: string): Plant | undefined {
@@ -427,7 +460,7 @@ async function writeEvent(draft: EventDraft): Promise<PlantEvent> {
         patch.photo = event.photo
       }
 
-      if (Object.keys(patch).length > 0) await updateEvent(standing.id, patch)
+      if (Object.keys(patch).length > 0) await changeEvent(standing.id, patch)
       return state.events.find((current) => current.id === standing.id) ?? standing
     }
   }
@@ -457,7 +490,11 @@ async function writeEvent(draft: EventDraft): Promise<PlantEvent> {
  * thing you changed, and the form you changed it in is still on screen. The
  * record keeps its id and its place, so a merge sees one row, not two.
  */
-export async function updateEvent(id: string, patch: Partial<PlantEvent>): Promise<void> {
+export function updateEvent(id: string, patch: Partial<PlantEvent>): Promise<void> {
+  return serially(() => changeEvent(id, patch))
+}
+
+async function changeEvent(id: string, patch: Partial<PlantEvent>): Promise<void> {
   const event = state.events.find((candidate) => candidate.id === id)
   if (!event || event.deleted) return
 
@@ -492,7 +529,11 @@ function latestRepotOf(plantCode: string): PlantEvent | undefined {
 
 /** A deletion is a tombstone, never a removal: an append-only log that forgets
  *  a row will have it handed straight back by the next merge. */
-export async function removeEvent(id: string): Promise<void> {
+export function removeEvent(id: string): Promise<void> {
+  return serially(() => tombstoneEvent(id))
+}
+
+async function tombstoneEvent(id: string): Promise<void> {
   const event = state.events.find((candidate) => candidate.id === id)
   if (!event || event.deleted) return
 
@@ -538,8 +579,10 @@ export async function emptyPots(plantCodes: readonly string[]): Promise<void> {
       date,
     }))
 
-    await Promise.all(written.map((event) => db.putEvent(event)))
-    commit({ events: [...state.events, ...written] })
+    await serially(async () => {
+      await Promise.all(written.map((event) => db.putEvent(event)))
+      commit({ events: [...state.events, ...written] })
+    })
   } finally {
     for (const code of codes) emptying.delete(code)
   }
@@ -602,8 +645,10 @@ export async function airPlants(plantCodes: readonly string[]): Promise<void> {
       plantCode,
       date,
     }))
-    await Promise.all(written.map((event) => db.putEvent(event)))
-    commit({ events: [...state.events, ...written] })
+    await serially(async () => {
+      await Promise.all(written.map((event) => db.putEvent(event)))
+      commit({ events: [...state.events, ...written] })
+    })
   } finally {
     for (const code of codes) airing.delete(code)
   }
@@ -634,7 +679,11 @@ export function foundWet(plantCode: string): Promise<PlantEvent | null> {
  * There is one: marking a place clears whichever was marked before, so two
  * attics can never disagree about how long a newcomer stays.
  */
-export async function setQuarantinePlace(id: Id | null, weeks: number): Promise<void> {
+export function setQuarantinePlace(id: Id | null, weeks: number): Promise<void> {
+  return serially(() => markQuarantinePlace(id, weeks))
+}
+
+async function markQuarantinePlace(id: Id | null, weeks: number): Promise<void> {
   for (const item of state.vocab) {
     if (item.kind !== 'location') continue
     const next = item.id === id ? weeks : null
@@ -712,13 +761,13 @@ async function findOrAddVocabItem(kind: VocabKind, name: string): Promise<Id | n
 }
 
 export async function renameVocabItem(id: Id, name: string): Promise<void> {
-  await patchVocabItem(id, { name: name.trim() })
+  await serially(() => patchVocabItem(id, { name: name.trim() }))
 }
 
 /** Archived, never deleted, so a plant or an event from years back keeps
  *  resolving to something readable. */
 export async function setVocabArchived(id: Id, archived: boolean): Promise<void> {
-  await patchVocabItem(id, { archived })
+  await serially(() => patchVocabItem(id, { archived }))
 }
 
 async function patchVocabItem(id: Id, patch: Partial<VocabItem>): Promise<void> {
@@ -732,9 +781,51 @@ async function patchVocabItem(id: Id, patch: Partial<VocabItem>): Promise<void> 
 
 // --- backup -----------------------------------------------------------------
 
-export async function replaceEverything(snapshot: db.Snapshot): Promise<void> {
-  await db.replaceAll(snapshot)
-  commit(snapshot)
+export function replaceEverything(snapshot: db.Snapshot): Promise<void> {
+  return serially(async () => {
+    await db.replaceAll(snapshot)
+    commit(snapshot)
+  })
+}
+
+// --- merging ----------------------------------------------------------------
+
+/** What a merge makes of the collection as it stands. */
+export type Merged = db.Snapshot & Pick<State, 'sachets' | 'sachetsDownAt'>
+
+/**
+ * Take in what `merge` makes of the collection, for `sync.ts`.
+ *
+ * It is handed the state at the moment its turn comes, not the state when the
+ * round began, and no other write runs until it has landed — so something
+ * logged in the middle of a sync is either in the merge or comes after it.
+ * Only the records the merge changed are written.
+ */
+export function applyMerge(merge: (current: State) => Merged): Promise<Merged> {
+  return serially(async () => {
+    const before = state
+    const merged = merge(before)
+
+    const changed = {
+      plants: changedIn(merged.plants, before.plants),
+      events: changedIn(merged.events, before.events),
+      vocab: changedIn(merged.vocab, before.vocab),
+    }
+    const records = changed.plants.length + changed.events.length + changed.vocab.length
+    const sachets =
+      merged.sachets !== before.sachets || merged.sachetsDownAt !== before.sachetsDownAt
+    if (records === 0 && !sachets) return merged
+
+    if (records > 0) await db.putAll(changed)
+    if (sachets) await writeSachets(merged.sachets, merged.sachetsDownAt)
+    commit(merged)
+    return merged
+  })
+}
+
+function changedIn<T>(merged: readonly T[], before: readonly T[]): T[] {
+  const known = new Set(before)
+  return merged.filter((record) => !known.has(record))
 }
 
 // --- sachets ----------------------------------------------------------------
@@ -746,18 +837,19 @@ export async function replaceEverything(snapshot: db.Snapshot): Promise<void> {
  * `null` takes them down entirely, which is also how the reminder is switched
  * off — a written record and a silent screen would be two truths.
  */
-export async function hangSachets(sachets: { week: number; hungOn: string } | null): Promise<void> {
-  const next = sachets === null ? null : { ...sachets, updatedAt: nowISO() }
-  await db.writeMeta(SACHETS_KEY, next)
-  commit({ sachets: next })
+export function hangSachets(sachets: { week: number; hungOn: string } | null): Promise<void> {
+  return serially(async () => {
+    const timestamp = nowISO()
+    const next = sachets === null ? null : { ...sachets, updatedAt: timestamp }
+    const downAt = sachets === null ? timestamp : null
+    await writeSachets(next, downAt)
+    commit({ sachets: next, sachetsDownAt: downAt })
+  })
 }
 
-/** What arrived from the repository, already decided to be the newer of the
- *  two. Separate from `hangSachets` because it must not restamp `updatedAt` —
- *  that stamp is what the other device's copy is compared against. */
-export async function applySachetsFromRemote(sachets: Sachets | null): Promise<void> {
+async function writeSachets(sachets: Sachets | null, downAt: string | null): Promise<void> {
   await db.writeMeta(SACHETS_KEY, sachets)
-  commit({ sachets })
+  await db.writeMeta(SACHETS_DOWN_KEY, downAt)
 }
 
 export async function markBackedUp(): Promise<void> {

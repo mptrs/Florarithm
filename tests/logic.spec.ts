@@ -310,6 +310,10 @@ test.describe('hybrids', () => {
       cross: 'papillilaminum × crystallinum',
       cultivar: '',
       variegation: '',
+      wishNote: '',
+      origin: { type: null, from: '', date: null, price: null },
+      createdAt: '2026-09-01T10:00:00.000Z',
+      updatedAt: '2026-09-01T10:00:00.000Z',
     } as unknown as Plant
     expect(migratePlant(current)).toBe(current)
   })
@@ -450,6 +454,7 @@ test.describe("the plant's picture", () => {
     events,
     vocab: [],
     sachets: null,
+    sachetsDownAt: null,
     lastBackupAt: null,
   })
 
@@ -515,6 +520,7 @@ test.describe('the family', () => {
     events: [],
     vocab: [],
     sachets: null,
+    sachetsDownAt: null,
     lastBackupAt: null,
   })
 
@@ -646,6 +652,7 @@ test.describe('milestones', () => {
     vocab: [],
     lastBackupAt: null,
     sachets: null,
+    sachetsDownAt: null,
   })
 
   test('the chronicle runs oldest first and carries the wait it was told', () => {
@@ -813,6 +820,7 @@ test.describe('the collection\u2019s milestones', () => {
     vocab: [],
     lastBackupAt: null,
     sachets: null,
+    sachetsDownAt: null,
   })
 
   const titles = (state: State) => collectionMilestones(state).map((item) => item.title)
@@ -1023,6 +1031,7 @@ test.describe('cachepots to empty', () => {
     events,
     vocab: [],
     sachets: null,
+    sachetsDownAt: null,
     lastBackupAt: null,
   })
 
@@ -1233,6 +1242,7 @@ test.describe('settling in', () => {
     events,
     vocab,
     sachets: null,
+    sachetsDownAt: null,
     lastBackupAt: null,
   })
 
@@ -1409,6 +1419,7 @@ test.describe('cachepots and the lid', () => {
       })),
       vocab: [],
       sachets: null,
+      sachetsDownAt: null,
       lastBackupAt: null,
     }
     expect(potsToEmpty(state).map((pot) => pot.plant.code)).toEqual(['PLAIN'])
@@ -1464,5 +1475,29 @@ test.describe('the wishlist order', () => {
       const ranks = list.map((plant) => plant.wishRank!)
       expect(new Set(ranks).size).toBe(ranks.length)
     }
+  })
+})
+
+test.describe('a damaged backup', () => {
+  const file = (patch: object) =>
+    JSON.stringify({ format: 'florarithm', version: 3, plants: [], events: [], vocab: [], ...patch })
+
+  test('is refused whole, and says which record', () => {
+    expect(() => parseBackup(file({ plants: [null] }))).toThrow(/plant 1 of 1/)
+    expect(() =>
+      parseBackup(file({ events: [{ id: 'a', plantCode: 'X', type: 'water', date: 'yesterday' }] })),
+    ).toThrow(/entry 1 of 1/)
+    expect(() => parseBackup(file({ vocab: [{ id: 'a' }] }))).toThrow(/list item 1 of 1/)
+  })
+
+  test('a plant that only misses fields is filled in', () => {
+    const [plant] = parseBackup(file({ plants: [{ code: 'MON-1234', origin: { date: 'x' } }] })).plants
+    expect(plant).toMatchObject({
+      name: 'MON-1234',
+      cultivar: '',
+      wishNote: '',
+      origin: { type: null, from: '', date: null, price: null },
+    })
+    expect(Date.parse(plant!.createdAt)).toBe(0)
   })
 })
