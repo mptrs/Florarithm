@@ -30,6 +30,7 @@ import { cn } from '~/lib/cn'
 import { daysSince, formatDate } from '~/lib/date'
 import { formatSpecies, label, plural } from '~/lib/format'
 import { respell } from '~/lib/taxa'
+import { APP_VERSION, RELEASES_URL } from '~/lib/version'
 import { TODAY_AFTER_OPTIONS, useTodayAfter, type TodayAfter } from '~/lib/todayAfter'
 import { Banner } from '~/ui/Banner'
 import { Button, IconButton } from '~/ui/Button'
@@ -51,7 +52,20 @@ export function SettingsScreen() {
       <SachetsSection />
       <ListsSection />
       <BackupSection />
+      <VersionLine />
     </div>
+  )
+}
+
+/** Which build is running, at the foot where nobody meets it by accident. */
+function VersionLine() {
+  return (
+    <p className="text-[0.8125rem] leading-5 text-ink-muted">
+      {APP_VERSION ? `Version ${APP_VERSION}` : 'Local build'} ·{' '}
+      <a href={RELEASES_URL} target="_blank" rel="noreferrer" className="text-leaf underline">
+        What changed
+      </a>
+    </p>
   )
 }
 
