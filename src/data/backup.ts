@@ -10,6 +10,7 @@
  */
 
 import { nowISO } from '~/lib/date'
+import { checkEvents, checkPlants, checkVocab } from './check'
 import { migrateEvents, migratePlant, migrateVocab } from './migrate'
 import { parseSachets } from './remoteFormat'
 import {
@@ -81,6 +82,9 @@ function download(json: string, filename: string): void {
 
 export class BackupParseError extends Error {}
 
+const damaged = (problem: string) =>
+  new BackupParseError(`That backup cannot be read: ${problem} Nothing was replaced.`)
+
 /**
  * Read a file back, refusing anything that is not recognisably ours. Importing
  * replaces the whole collection, so this is the wrong moment to be lenient.
@@ -121,11 +125,11 @@ export function parseBackup(text: string): Backup {
     exportedAt: candidate.exportedAt ?? nowISO(),
     // A plant from an older export is missing whichever fields were added
     // after it was written; the same patch the database gets at boot.
-    plants: candidate.plants.map(migratePlant),
+    plants: checkPlants(candidate.plants, damaged).map(migratePlant),
     // A version 2 file still names a fertilizer brand on every watering; it
     // comes in as a plain yes/no, and the list it pointed at is dropped.
-    events: migrateEvents(candidate.events),
-    vocab: migrateVocab(candidate.vocab.map(withVocabUpdatedAt)),
+    events: migrateEvents(checkEvents(candidate.events, damaged)),
+    vocab: migrateVocab(checkVocab(candidate.vocab, damaged).map(withVocabUpdatedAt)),
     // Older files have none, and a malformed record reads as none — see
     // `parseSachets`, which is the same leniency the repository gets.
     sachets: parseSachets(candidate.sachets),

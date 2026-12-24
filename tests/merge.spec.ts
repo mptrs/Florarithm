@@ -14,7 +14,7 @@ import {
   commitFiles,
   forgetAllPushes,
 } from '../src/data/githubClient'
-import { mergeEvents, mergePlants, mergeSnapshots, mergeVocab } from '../src/data/merge'
+import { mergeEvents, mergePlants, mergeSachets, mergeSnapshots, mergeVocab } from '../src/data/merge'
 import {
   buildEventsFile,
   buildMetaFile,
@@ -405,5 +405,69 @@ test.describe('the GitHub Contents API client', () => {
     global.fetch = (async () =>
       new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 })) as typeof fetch
     expect(await getDefaultBranch(config)).toBe('main')
+  })
+})
+
+// --- hardening --------------------------------------------------------------
+
+test.describe('taking the sachets down', () => {
+  const hanging = { week: 40, hungOn: '2026-10-01T10:00:00.000Z', updatedAt: '2026-10-01T10:00:00.000Z' }
+
+  test('wins from an older copy that says they still hang, from either side', () => {
+    const down = { sachets: null, sachetsDownAt: '2026-10-05T10:00:00.000Z' }
+    const up = { sachets: hanging, sachetsDownAt: null }
+    expect(mergeSachets(down, up)).toEqual(down)
+    expect(mergeSachets(up, down)).toEqual(down)
+  })
+
+  test('loses from a batch hung after it, and "never had any" loses from both', () => {
+    const down = { sachets: null, sachetsDownAt: '2026-09-05T10:00:00.000Z' }
+    const never = { sachets: null, sachetsDownAt: null }
+    const up = { sachets: hanging, sachetsDownAt: null }
+    expect(mergeSachets(down, up)).toEqual(up)
+    expect(mergeSachets(never, up)).toEqual(up)
+    expect(mergeSachets(never, down)).toEqual(down)
+  })
+
+  test('survives the trip through meta.json', () => {
+    const at = '2026-10-05T10:00:00.000Z'
+    expect(parseRemoteMeta(buildMetaFile([], null, at)).sachetsDownAt).toBe(at)
+    expect(parseRemoteMeta(buildMetaFile([], null)).sachetsDownAt).toBeNull()
+  })
+})
+
+test('a remote file with an entry that has no date is refused by name', () => {
+  const text = JSON.stringify([{ id: 'a', plantCode: 'MON-1', type: 'leaf', date: 'soon' }])
+  expect(() => parseEventsFile(text, 'events/2026-09.json')).toThrow(/events\/2026-09\.json: entry 1 of 1/)
+})
+
+test.describe('reading from GitHub', () => {
+  const realFetch = globalThis.fetch
+  test.afterEach(() => {
+    globalThis.fetch = realFetch
+  })
+  const config = { owner: 'o', repo: 'r', token: 't' }
+
+  test('a file over 1 MB, which comes without content, is read as a blob', async () => {
+    globalThis.fetch = (async (url: string) =>
+      new Response(
+        JSON.stringify(
+          String(url).includes('/git/blobs/big')
+            ? { content: utf8ToBase64('[1]') }
+            : { content: '', encoding: 'none', sha: 'big' },
+        ),
+      )) as typeof fetch
+    expect(await getFile(config, 'plants.json')).toEqual({ content: '[1]', sha: 'big' })
+  })
+
+  test('never answers out of the browser cache, and never waits forever', async () => {
+    let init: RequestInit | undefined
+    globalThis.fetch = (async (_: string, given: RequestInit) => {
+      init = given
+      return new Response(JSON.stringify({ content: utf8ToBase64('[]'), sha: 's' }))
+    }) as typeof fetch
+    await getFile(config, 'plants.json')
+    expect(init?.cache).toBe('no-store')
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
   })
 })

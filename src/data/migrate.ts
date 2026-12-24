@@ -23,6 +23,7 @@
  * Migration is a pure function of one record. Nothing here writes.
  */
 
+import { isDate } from './check'
 import type { Plant, PlantEvent, System, VocabItem } from './types'
 
 /** The old name of passive hydro, still in the sync repository and backups. */
@@ -38,7 +39,7 @@ export function migrateSystem<T extends string | undefined>(system: T): T | Syst
  * straight back, so the collection never needs a dedicated migration step.
  */
 export function migratePlant(plant: Plant): Plant {
-  const withSpecies = migrateLegacySpecies(plant)
+  const withSpecies = migrateLegacySpecies(fillPlant(plant))
   // Both added after the fact, and absent means only "never typed" — so an
   // empty string is the whole migration, and the backup format stays at 3. A
   // plant written before the field existed reads back exactly as it was, and
@@ -67,6 +68,37 @@ export function migratePlant(plant: Plant): Plant {
       : withOrigin
 
   return tidyPlant(withSystem)
+}
+
+/**
+ * The fields every screen reads without asking, filled in where a record has
+ * none. Nothing the app writes misses them; a file edited by hand can, and one
+ * plant without an `origin` was enough to stop every list from drawing. Hands
+ * back the very same record when it was whole.
+ */
+function fillPlant(plant: Plant): Plant {
+  const loose = plant as Partial<Plant>
+  const patch: Partial<Plant> = {}
+
+  for (const key of ['name', 'cultivar', 'wishNote'] as const) {
+    if (typeof loose[key] !== 'string') patch[key] = key === 'name' ? plant.code : ''
+  }
+  // The start of time for both: with nothing known, any other copy is newer.
+  if (!isDate(loose.createdAt)) patch.createdAt = new Date(0).toISOString()
+  if (!isDate(loose.updatedAt)) patch.updatedAt = patch.createdAt ?? plant.createdAt
+
+  const origin = (loose.origin ?? {}) as Partial<Plant['origin']>
+  const badDate = origin.date != null && !isDate(origin.date)
+  if (!loose.origin || typeof origin.from !== 'string' || badDate) {
+    patch.origin = {
+      type: origin.type ?? null,
+      from: typeof origin.from === 'string' ? origin.from : '',
+      date: badDate ? null : (origin.date ?? null),
+      price: origin.price ?? null,
+    }
+  }
+
+  return Object.keys(patch).length === 0 ? plant : { ...plant, ...patch }
 }
 
 /**

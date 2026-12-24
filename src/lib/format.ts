@@ -27,6 +27,12 @@ export function parseDecimal(input: string): number | null {
   return Number.isFinite(value) ? value : null
 }
 
+/** `parseDecimal` for a price or a pot, neither of which is ever below zero. */
+export function parseAmount(input: string): number | null {
+  const value = parseDecimal(input)
+  return value !== null && value >= 0 ? value : null
+}
+
 /** A stored price put back into the form the way it is written here, with a
  *  decimal comma and both cents: `12.5` comes back as `12,50`. */
 export function priceInputValue(value: number | null): string {

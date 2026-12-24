@@ -317,6 +317,9 @@
 
   body {
     @apply bg-paper text-ink font-ui text-body antialiased;
+    /* Names, places and notes are typed, not chosen: a word too long for its
+       line breaks rather than pushing the page sideways. */
+    overflow-wrap: break-word;
   }
 
   /* Numbers that sit under each other must line up, everywhere. */

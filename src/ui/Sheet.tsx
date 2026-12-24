@@ -29,8 +29,20 @@ type SheetProps = {
   children: ReactNode
 }
 
+/** The sheets that are up, the one on top last. Escape is for that one only. */
+const stack: symbol[] = []
+
 export function Sheet({ open, onClose, title, onBack, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null)
+
+  // Read through a ref, so the effect below runs when the sheet opens and not
+  // whenever the screen behind it draws again. A parent hands over a new
+  // function each time, and every write to the store — a sync landing, say —
+  // took the focus out of the field being typed in and lost what was typed.
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return
@@ -38,8 +50,12 @@ export function Sheet({ open, onClose, title, onBack, children }: SheetProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       // A list open inside the sheet closes first: Escape there is taken, and
       // the sheet — with everything typed into it — stays.
-      if (event.key === 'Escape' && !event.defaultPrevented) onClose()
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (stack.at(-1) === self) close.current()
     }
+
+    const self = Symbol(title)
+    stack.push(self)
 
     // Stop the page behind from scrolling while the sheet is up.
     const previousOverflow = document.body.style.overflow
@@ -50,8 +66,10 @@ export function Sheet({ open, onClose, title, onBack, children }: SheetProps) {
     return () => {
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
+      stack.splice(stack.indexOf(self), 1)
     }
-  }, [open, onClose])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   if (!open) return null
 

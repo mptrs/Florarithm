@@ -214,7 +214,10 @@ async function ask<T>(url: string): Promise<T> {
     nextTurn = Math.max(nextTurn, Date.now()) + SPACING
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
   }
-  const response = await fetch(url, { headers: { Accept: 'application/json' } })
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000),
+  })
   if (!response.ok) throw new Error(`${response.status} from ${new URL(url).host}`)
   return (await response.json()) as T
 }

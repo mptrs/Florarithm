@@ -411,3 +411,87 @@ test('a reload right after a push does not forget where the branch went', async 
   await expect(page.getByText(/refused the request/)).toHaveCount(0)
   expect(state.written.get('plants.json')).toContain('Gruyère')
 })
+
+/** What a file holds, the way the Contents API hands it over. */
+const held = (value: unknown) =>
+  JSON.stringify({ content: Buffer.from(JSON.stringify(value)).toString('base64'), sha: 's' })
+
+test('sachets taken down stay down after a sync', async ({ page }) => {
+  // The repository says they hang. "None" used to have no date of its own, so
+  // the older record won and they were back a few seconds later.
+  const stamp = '2026-09-01T10:00:00.000Z'
+  const { state, install } = interceptGitHub(page, {
+    'meta.json': held({
+      format: 'florarithm',
+      version: 3,
+      vocab: [],
+      sachets: { week: 36, hungOn: stamp, updatedAt: stamp },
+    }),
+  })
+  await install()
+  await configureSync(page)
+  await expect(page.getByText('WEEK 36')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Take down' }).click()
+  await page.getByRole('button', { name: 'Take them down' }).click()
+  await expect(page.getByRole('button', { name: 'Sachets are hanging' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sync now' }).click()
+  await expect.poll(() => state.written.get('meta.json') ?? '').toContain('sachetsDownAt')
+  await expect(page.getByText(/^Synced /)).toBeVisible()
+  await expect(page.getByText('WEEK 36')).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sachets are hanging' })).toBeVisible()
+})
+
+test('typing goes on undisturbed while a sync lands', async ({ page }) => {
+  // Every write to the store used to put the focus back on the sheet itself.
+  let release = () => {}
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  const { install } = interceptGitHub(page, { 'plants.json': held([REMOTE_PLANT]) })
+  await install()
+  await page.route('https://api.github.com/**/contents/plants.json', async (route) => {
+    await waiting
+    await route.fallback()
+  })
+  await configureSync(page)
+
+  await page.goto('#new')
+  const name = page.getByLabel('Name', { exact: true })
+  await name.click()
+  await page.keyboard.type('Gru')
+  release()
+  // The plant from the repository is there: the merge has landed. Its name is
+  // the one being typed, so the field says it is taken.
+  await page.keyboard.type('yère')
+  await expect(page.getByText(/already has this name/)).toBeVisible()
+  await expect(name).toBeFocused()
+  await page.keyboard.type(' II')
+  await expect(name).toHaveValue('Gruyère II')
+})
+
+test('a photograph goes up again when the repository changes', async ({ page }) => {
+  const { state, install } = interceptGitHub(page)
+  await install()
+  await addPlantWithPhoto(page)
+  await configureSync(page)
+  await expect(page.getByText(/^Synced /)).toBeVisible()
+
+  const other: string[] = []
+  await page.route('https://api.github.com/repos/test-owner/other/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/git/blobs')) other.push(path)
+    await route.fulfill(
+      path.includes('/contents/') ? { status: 404, body: '{}' } : json({ sha: 'x', tree: { sha: 't' }, object: { sha: 'h' } }),
+    )
+  })
+  await page.route('https://api.github.com/repos/test-owner/other', (route) =>
+    route.fulfill(json({ default_branch: 'main' })),
+  )
+  expect([...state.written.keys()].some((key) => key.startsWith('photos/'))).toBe(true)
+
+  await page.getByLabel('Private repository').fill('test-owner/other')
+  await page.getByLabel('Private repository').blur()
+  await expect.poll(() => other.length).toBe(1)
+})
