@@ -205,7 +205,8 @@ words alike; the species is `label` in `ink-muted`. What can wait is folded into
 one `micro` line, no wider than its words.
 
 A size in brackets or off this table fails `tests/logic.spec.ts`. Nothing is set
-under 14px, and nothing you can type into under 16px, or Safari zooms in on
+under 14px but the date stamped on the back of a packet (10, in capitals, with
+the date to read in its sheet), and nothing you can type into under 16px, or Safari zooms in on
 focus. Both faces are self-hosted under the Open Font License, which ships
 beside them in `src/assets/fonts/OFL.txt`.
 
@@ -301,7 +302,7 @@ leaves lift. In a room it goes along the shelf one plant after the other. Under
 | a plank with two nails | commits; one per sheet or screen | `Plank`, `Button variant="wood"` |
 | a cream name plate | is the plant; a press opens it | `NamePlate` |
 | a wooden pointer | goes back, and says where to | `BackSign` |
-| a seed packet in the rack | is a wish; a press takes it off the rack | `Packet` |
+| a seed packet in the rack | is a wish; a mouse turns it over, a press takes it off the rack | `Packet`, `TurningPacket` |
 | a number on the shelf under it | is its place, and the handle to move it | `.grip` |
 | a painted swatch over wood | is a room, to stand a plant in | `RoomRow` |
 | a paper label on a string | the tag on the pot | `.tag` on the plant page |
@@ -350,6 +351,8 @@ wins; "Follow the name" lets go of it again.
 - **Watered today**: a shadow in lists, so what is left stands out. On its own
   page a plant keeps its colour.
 - **Asleep or gone**: a shadow, and a word that says which.
+- **One that hangs** (`trail` in `kinds.ts`, every Hoya): its pot stands on a
+  stool, so the strings have somewhere to fall.
 - **A wish**: in full colour on the front of a seed packet, without a pot
   (`packet` in `draw.ts`). Its paper is the next paint in line and never
   changes, whatever its place. It is a shadow only beside plants you have.
@@ -384,6 +387,14 @@ live with it and are not tokens.
   places stay put and the packets move along them, by dragging the number, with
   the arrow keys, or with ‹ › on the open packet. A wish has no page: a link to
   one opens its packet over the rack.
+  From 768, under a mouse or keyboard focus, a small packet turns over. Its foot
+  never changes: the date it was put on the list, as a stamp under a dotted line
+  to tear along. The field above is set anew for every packet, as large as its
+  words allow (`packetFit.ts`): a few words in Playfair 28, a line in 20, an
+  opening sentence in 20 over the rest in 16, then Barlow 18 and 16. What you
+  have of the genus is a small line under it, and gives way to a long note.
+  Without a note it is the subject: "You have / two / *Hoya*", "It would be your
+  / first / *Pilea*". With neither a note nor a genus a packet does not turn.
 - **New** asks one question first, "What is it?", and the answer fills in every
   name. Then the plant stands on its wall and you write its name on the plate.
 - **The plant page** is a shelf with the plant, its photographs and what you can

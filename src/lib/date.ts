@@ -8,6 +8,7 @@ const dayMonthYear = new Intl.DateTimeFormat(LOCALE, {
   month: 'short',
   year: 'numeric',
 })
+const longMonth = new Intl.DateTimeFormat(LOCALE, { month: 'long' })
 const longDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
 const fullDate = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'long',
@@ -95,6 +96,15 @@ export function formatDayMonth(iso: string): string {
 export function formatDayLongMonth(iso: string): string {
   const date = new Date(iso)
   return date.getFullYear() === new Date().getFullYear() ? dayLongMonth.format(date) : longDate.format(date)
+}
+
+/** `02 SEP 2026` — the date as it is stamped on a packet: always day, month
+ *  and year, so every one is as wide as the next. The month is cut here rather
+ *  than asked for short, because in English that is `Sept` for one of them. */
+export function formatStamp(iso: string): string {
+  const date = new Date(iso)
+  const month = longMonth.format(date).slice(0, 3).toUpperCase()
+  return `${String(date.getDate()).padStart(2, '0')} ${month} ${date.getFullYear()}`
 }
 
 /** `Mon 14 Sep` — a day close enough that its weekday is the useful part:

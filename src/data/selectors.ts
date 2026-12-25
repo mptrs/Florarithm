@@ -556,6 +556,20 @@ export function ownedPlants(state: State): Plant[] {
   return livePlants(state).filter((plant) => !plant.wish)
 }
 
+/** The plants of this one's genus that you have, the same species first. What a
+ *  wish would stand beside. */
+export function kinOf(state: State, plant: Plant): Plant[] {
+  const genus = plant.genus.trim().toLowerCase()
+  if (!genus) return []
+  const same = (other: Plant) => Number(other.species !== '' && other.species === plant.species)
+  return ownedPlants(state)
+    .filter(
+      (other) =>
+        other.status !== 'died' && other.status !== 'given-away' && other.genus.trim().toLowerCase() === genus,
+    )
+    .sort((a, b) => same(b) - same(a))
+}
+
 export function wishlist(state: State): Plant[] {
   return livePlants(state)
     .filter((plant) => plant.wish)
