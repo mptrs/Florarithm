@@ -14,8 +14,9 @@ import { nextInLine, splitLineage } from '../src/lib/nameGenerator'
 import { parseBackup, BackupParseError } from '../src/data/backup'
 import { migrateEvent, migratePlant, migrateVocab } from '../src/data/migrate'
 import { compareWishes, rankForNewWish, ranksForMove } from '../src/data/wishOrder'
-import { daysBetween, inputValueToISO, isoToInputValue, isoWeek } from '../src/lib/date'
+import { daysBetween, formatStamp, inputValueToISO, isoToInputValue, isoWeek } from '../src/lib/date'
 import { formatSpecies, normalizeCross, parseDecimal, priceInputValue, toRoman, fromRoman, speciesParts } from '../src/lib/format'
+import { bindWords, cutWords, endsSentence, openingOf } from '../src/lib/sentences'
 import { parseRoute } from '../src/lib/router'
 import {
   ancestorsOf,
@@ -1593,6 +1594,36 @@ test.describe('a damaged backup', () => {
   })
 })
 
+test.describe('the back of a packet', () => {
+  test('a full stop ends a sentence, except where it does not', () => {
+    expect(openingOf('Those long velvet leaves. Saw one in Leiden.')).toEqual([
+      'Those long velvet leaves.',
+      'Saw one in Leiden.',
+    ])
+    expect(openingOf('Ask Jan. He has one.')).toEqual(['Ask Jan.', 'He has one.'])
+    expect(openingOf('Yes! please')).toEqual(['Yes!', 'please'])
+    for (const one of ['Seen at St. Pancras', 'Like A. warocqueanum', 'It is approx. Half the size', 'Only one.', 'One'])
+      expect(openingOf(one), one).toBeNull()
+    expect(endsSentence('one.', undefined)).toBe(false)
+  })
+
+  test('a line does not end after the first word of a sentence, or in a name', () => {
+    expect(bindWords('Hung there. Ask what it is.')).toBe('Hung there. Ask\u00a0what it is.')
+    expect(bindWords('Seen at St. Pancras today')).toBe('Seen at St.\u00a0Pancras today')
+  })
+
+  test('a note is cut at a word one can stop at', () => {
+    const upTo = (length: number) => (text: string) => text.length <= length
+    expect(cutWords('Could have the planter by the window', upTo(31))).toBe('Could have the planter…')
+    expect(cutWords('Let it fill slowly. Ask at the fair', upTo(24))).toBe('Let it fill slowly…')
+  })
+
+  test('the stamp is as long for every day', () => {
+    expect(formatStamp('2026-09-02T12:00:00')).toBe('02 SEP 2026')
+    expect(formatStamp('2025-11-13T12:00:00')).toBe('13 NOV 2025')
+  })
+})
+
 test.describe('type', () => {
   test('every size is a step of the ramp, in the app and on the shelves', () => {
     const strays: string[] = []
@@ -1609,6 +1640,12 @@ test.describe('type', () => {
     // A size in brackets is one nobody named.
     for (const file of sources('src')) check(file, /text-\[([\d.]+)(rem|px|em)\]/g)
     check('src/scene.css', /(?:font-size|--f): *([\d.]+)(px|rem|em)/g)
+
+    // The one exception, and only once: the date stamped on the back of a
+    // packet, in capitals. The sheet behind it has the date to read.
+    const stamp = strays.findIndex((stray) => stray.startsWith('src/scene.css') && stray.endsWith('font-size: 10px'))
+    expect(stamp).toBeGreaterThanOrEqual(0)
+    strays.splice(stamp, 1)
 
     expect(strays, 'off the type ramp: see Typography in DESIGN.md').toEqual([])
   })

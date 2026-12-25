@@ -618,6 +618,68 @@ test('the rack is put in order with the arrow keys, by dragging and from the pac
   await expect.poll(() => rack(page)).toEqual(['Alocasia', 'Calathea', 'Monstera', 'Hoya'])
 })
 
+test('under a mouse a small packet turns over, and says why you want it', async ({ page }, testInfo) => {
+  await page.goto('#wishlist')
+  await page.getByRole('heading', { name: 'Which plant would you love to have?' }).waitFor()
+  await page.evaluate(async () => {
+    const wish = (code: string, wishRank: number, genus: string, name: string, wishNote: string) => ({
+      code, name, genus, species: '', cross: '', cultivar: '', variegation: '',
+      locationId: null, system: 'soil', potSize: null, mediumId: null,
+      origin: { type: null, from: '', date: null, price: null }, parent: null,
+      status: 'active', wish: true, wishNote, wishRank,
+      createdAt: '2025-09-02T12:00:00.000Z', updatedAt: '2025-09-02T12:00:00.000Z',
+    })
+    const long = 'It crawls instead of climbs, so it could have the long low planter by the window. '.repeat(4)
+    const plants = [
+      wish('HOY-0001', 1, 'Hoya', 'Hoya', ''),
+      wish('ANT-0001', 2, 'Anthurium', 'Anthurium', 'Those long velvet leaves. Saw one a metre tall in Leiden.'),
+      wish('PIL-0001', 3, 'Pilea', 'Pilea', ''),
+      wish('PHI-0001', 4, 'Philodendron', 'Philodendron', long),
+      wish('XXX-0001', 5, '', 'Tall one', ''),
+      { ...wish('ANT-0002', 6, 'Anthurium', 'Vlam', ''), wish: false },
+    ]
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('florarithm')
+      open.onsuccess = () => {
+        const transaction = open.result.transaction(['plants'], 'readwrite')
+        for (const one of plants) transaction.objectStore('plants').put(one)
+        transaction.oncomplete = () => resolve()
+        transaction.onerror = () => reject(transaction.error)
+      }
+      open.onerror = () => reject(open.error)
+    })
+  })
+  await page.reload()
+  await expect(packets(page)).toHaveCount(5)
+
+  // Said whole to who does not see it, on a phone as well.
+  await expect(packets(page).nth(1)).toHaveAccessibleDescription(
+    'Those long velvet leaves. Saw one a metre tall in Leiden. You have 1 Anthurium. On the list since 2 September 2025.',
+  )
+
+  const backs = main(page).locator('.packet-back')
+  if (testInfo.project.name !== 'desktop') {
+    await expect(backs).toHaveCount(0)
+    return
+  }
+  // Not number 1, which has it beside it, and not the one with nothing to say.
+  await expect(backs).toHaveCount(3)
+  await expect(backs.nth(0)).toContainText('02 SEP 2025')
+  await expect(backs.nth(0).locator('.back-note-led > :first-child')).toHaveText('Those long velvet leaves.')
+  await expect(backs.nth(0).locator('.back-own')).toHaveText('You have 1 Anthurium')
+  await expect(backs.nth(1)).toContainText('It would be your')
+  await expect(backs.nth(2).locator('.back-note-long')).toHaveText(/…$/)
+  await expect(backs.nth(2).locator('.back-own')).toHaveCount(0)
+
+  const leaf = packets(page).nth(1).locator('.packet-leaf')
+  const turned = () => leaf.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m11 < 0)
+  expect(await turned()).toBe(false)
+  await packets(page).nth(1).hover()
+  await expect.poll(turned).toBe(true)
+  await packets(page).nth(1).click()
+  await expect(page.getByRole('dialog').getByText('Saw one a metre tall in Leiden.')).toBeVisible()
+})
+
 test('a wish taken off the list can be put back where it hung', async ({ page }) => {
   await hangWishes(page, ['Hoya', 'Monstera'])
 
