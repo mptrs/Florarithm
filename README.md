@@ -10,12 +10,12 @@ Everything lives on your own device. There is no account, no server and no
 database; a private GitHub repository can keep a copy in sync if you want one.
 
 <p>
-  <img src="docs/screenshots/phone-today-light.png" alt="Today on a phone" width="240">
-  <img src="docs/screenshots/phone-plant-light.png" alt="A plant page on a phone" width="240">
-  <img src="docs/screenshots/phone-collection-light.png" alt="The collection on a phone" width="240">
+  <img src="docs/screenshots/phone-today.png" alt="Today on a phone" width="240">
+  <img src="docs/screenshots/phone-plant.png" alt="A plant page on a phone" width="240">
+  <img src="docs/screenshots/phone-collection.png" alt="The collection on a phone" width="240">
 </p>
 
-<img src="docs/screenshots/desktop-today-light.png" alt="Today on a desktop" width="760">
+<img src="docs/screenshots/desktop-today.png" alt="Today on a desktop" width="760">
 
 ## What it does
 
@@ -54,10 +54,12 @@ database; a private GitHub repository can keep a copy in sync if you want one.
   fine-grained token, keeps the data and photographs. A single JSON export goes
   through the share sheet into Files.
 
+<img src="docs/screenshots/desktop-wishlist.png" alt="The wishlist on a desktop" width="760">
+
 What it deliberately does **not** do is predict when a plant needs water. It
 shows each plant's own rhythm, looking backwards, and stops there.
 
-<img src="docs/screenshots/desktop-plant-light.png" alt="A plant page on a desktop" width="760">
+<img src="docs/screenshots/desktop-plant.png" alt="A plant page on a desktop" width="760">
 
 ## Running it
 
