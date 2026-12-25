@@ -6,18 +6,21 @@
  * beside it. Pressing a packet takes it off the rack: why you want it, what it
  * would stand beside, and the plank for the day it comes home.
  *
+ * Under a mouse a small packet turns over, and says on its back what the large
+ * one has beside it. A phone has no hover, and presses.
+ *
  * The number on the shelf under a packet is its handle: drag it, or give it
  * focus and use the arrow keys. The places stay where they are and the packets
  * move along them, which is also what keeps a finger on the same element for
  * the whole of a drag.
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import wishDrawing from '~/assets/art/n-wish0.svg'
 import { NEUTRAL_WALL } from '~/art/paint'
 import { PlantArt } from '~/art/PlantArt'
-import { findPlant, ownedPlants, wishlist } from '~/data/selectors'
+import { findPlant, kinOf, wishlist } from '~/data/selectors'
 import { moveWish, putBackWish, takeOffWishlist, useStore } from '~/data/store'
 import type { Plant } from '~/data/types'
 import { cn } from '~/lib/cn'
@@ -26,7 +29,7 @@ import { formatSpecies } from '~/lib/format'
 import { navigate, routes } from '~/lib/router'
 import { IconButton } from '~/ui/Button'
 import { Icon } from '~/ui/Icon'
-import { Packet } from '~/ui/packet'
+import { Packet, TurningPacket, useBackInWords } from '~/ui/packet'
 import { ScreenTitle } from '~/ui/primitives'
 import { Sheet } from '~/ui/Sheet'
 import { NamePlate, Plank, TextLink } from '~/ui/shelf'
@@ -344,6 +347,10 @@ function Slot({
   slotRef: (element: HTMLElement | null) => void
   grip: ReactNode
 }) {
+  const described = useId()
+  const words = useBackInWords(plant)
+  // Number 1 has beside it what the others have on their back.
+  const first = number === 1
   return (
     <div className="slot">
       <div ref={slotRef} className="slot-hold">
@@ -351,6 +358,7 @@ function Slot({
           key={plant.code}
           type="button"
           aria-label={nameOf(plant)}
+          aria-describedby={first ? undefined : described}
           onClick={onOpen}
           className={cn(
             'slot-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf',
@@ -358,8 +366,13 @@ function Slot({
             lifted && 'slot-lifted',
           )}
         >
-          <Packet plant={plant} whole={number === 1} />
+          {first ? <Packet plant={plant} whole /> : <TurningPacket plant={plant} still={moved} />}
         </button>
+        {first ? null : (
+          <span id={described} hidden>
+            {words}
+          </span>
+        )}
       </div>
       <div className={cn('bar', number > 1 && 'bar-long')}>{grip}</div>
     </div>
@@ -384,14 +397,7 @@ function PacketSheet({
   const state = useStore()
   const at = wishes.findIndex((wish) => wish.code === plant.code)
   const name = nameOf(plant)
-  const genus = plant.genus.trim().toLowerCase()
-  const same = (other: Plant) => Number(other.species !== '' && other.species === plant.species)
-  // The nearest first: of the same species, then the rest of the genus.
-  const kin = genus
-    ? ownedPlants(state).filter(
-        (other) => other.status !== 'died' && other.status !== 'given-away' && other.genus.trim().toLowerCase() === genus,
-      ).sort((a, b) => same(b) - same(a))
-    : []
+  const kin = kinOf(state, plant)
 
   const lead = async () => {
     onClose()
