@@ -133,7 +133,7 @@ Everything else is quiet paper, so the shelf is what the eye goes to.
   page, and only there.
 - No red for late and no blue for water. A late plant hangs its leaves.
 - No progress counts, no charts.
-- One theme, daylight.
+- The same wall by day and in the evening, as the device asks.
 
 ## Colors
 
@@ -152,9 +152,26 @@ Everything else is quiet paper, so the shelf is what the eye goes to.
 Tailwind's stock palette is cleared, so a colour that is not a token does not
 exist.
 
-There is no dark mode. The drawings and the paints are made for a lit room, and
-a dark version would be a second set of drawings rather than a second set of
-values.
+### The evening
+
+`src/night.css` gives the same tokens their values for the evening, and follows
+the device; there is no switch. The rules behind the values:
+
+- **Walls go deep, wood and brass stay.** Every paint has its evening version,
+  so a room keeps its colour.
+- **Paper is paper at any hour.** Name plates, the tag, photo frames, rosettes
+  and seed packets stay light and are written on in dark ink. A packet is
+  printed, so its drawing stays in the colours of the day too.
+- **What lies on top is lighter.** Page, wall, sheet, open list, in that order.
+- **The darkest greens are lifted** to a floor, in `src/art/night.ts`, so a
+  velvet Anthurium does not sink into its wall. The rest of a drawing is as it
+  is by day.
+- A plant that has had its water is a shadow by day and a chalk mark by night.
+- A QR code is black on white, always. A page that is printed is printed by day.
+
+A colour that must differ at night gets a token. `tests/logic.spec.ts` checks
+that every paint has its evening, that ink reads on it, and that no leaf goes
+under in any wall.
 
 ## Typography
 
@@ -293,15 +310,21 @@ Its pen shows on hover and on keyboard focus, so a page at rest is calm and a
 phone, which has no hover, presses the block.
 
 **Undo over asking.** Watering is one press and `Undo` stands where the can
-stood. A wish taken off the list or sent to number 1 can be undone from the
-toast. Only deleting a plant is confirmed, in a sheet, because its history goes
-with it.
+stood. Whatever else goes away and can come back does so at once, with `Undo` in
+the toast: an entry, a wish, the weeks of pon, a renamed genus. What cannot come
+back is asked first, in a sheet: deleting a plant, putting back a backup.
+
+**When a toast speaks.** After something that can be undone, and after a change
+you cannot see from where you are. Not after one you can see, like watering. A
+note closed before it was saved gets one too, with `Keep writing`.
 
 **Saying a milestone.** A toast says it once, when the entry that reached it is
 written, with `See it` to the page (`announce`). It takes the place of "Written
 down". A sync or a restored backup says nothing, and Today shows no rosette.
 
-**Rows drag.** Left removes, right does something ordinary (`SwipeRow`).
+**Rows open.** A row in the history opens its entry, and there it is changed or
+removed. Nothing hides behind a row. Only the packets on the wishlist drag,
+because there the order is the point.
 
 **Reach.** Anything that writes data is at least 44px. A row can look 36px and
 still press at 44, by the invisible edge `Fact` puts around itself.
@@ -340,6 +363,8 @@ live with it and are not tokens.
 - **Today** counts who needs water, then shows the rooms that owe any, latest
   first. The order does not change while you water. The plant drinks on a
   press; the can takes the room; a room with many has a plank, "Water 14".
+  On a phone a room that is done folds to one line with its `Undo`, but only
+  once no can is left standing, so that nothing moves under a thumb.
   Other work, such as cachepots and settling in, is a line under the water. A
   name opens the short sheet (`PeekSheet`) with the way to the plant's page.
 - **Collection** is by genus, with search as the only control.

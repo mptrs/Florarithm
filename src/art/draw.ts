@@ -1,4 +1,5 @@
 import { KINDS, type Green, type Kind, type KindId, type Pattern, type PotName } from './kinds'
+import { nightGreen, nightPair } from './night'
 import { lerp, makeLeaf, type Leaf, type LeafSpec, type Pt } from './leaf'
 
 /**
@@ -21,6 +22,9 @@ export type Drawing = {
   /** For the front of a seed packet: only what is above the soil, drawn as
    *  large as the packet allows. */
   packet?: boolean
+  /** In the greens that stand out from a dark wall: see `night.ts`. A packet
+   *  is printed paper and never is. */
+  night?: boolean
 }
 
 /** Every drawing has this shape, so a shelf can reserve the room for it. */
@@ -487,17 +491,20 @@ function packetWindow(leaves: readonly Leaf[], hangs: boolean): string {
 }
 
 /** The whole drawing, as the text of an SVG file. */
-export function draw({ kind: id, patterns, nth, seed, thirsty = false, packet = false }: Drawing): string {
+export function draw({ kind: id, patterns, nth, seed, thirsty = false, packet = false, night = false }: Drawing): string {
   const kind = KINDS[id]
   const hangs = kind.form === 'trail'
   const fine = kind.form === 'trail' && kind.needles === true
   const look = ((nth - 1) % 4) + 1
   const plant = grow(kind, look, thirsty ? DROOP : 0, packet)
   const rnd = chance(seed)
-  const all = kind.own ? [kind.own, ...patterns] : patterns
-  const greens = thirsty
+  const evening = night && !packet
+  const worn = kind.own ? [kind.own, ...patterns] : patterns
+  const all = evening ? worn.map((each) => ({ ...each, colors: each.colors.map(nightPair) })) : worn
+  const daylight: readonly Green[] = thirsty
     ? kind.greens.map((g) => [mix(g[0], '#8f9150', 0.55), mix(g[1], '#8f9150', 0.55), mix(g[2], '#d8d6a2', 0.55)] as const)
     : kind.greens
+  const greens = evening ? daylight.map(nightGreen) : daylight
 
   let svg = ''
   const fill = (d: string, color: string) => {

@@ -42,6 +42,8 @@ import { SuggestField, usageGroups } from '~/ui/suggest'
 import { Sheet } from '~/ui/Sheet'
 import { Fact, Plank, TextLink, Thing, type ThingName } from '~/ui/shelf'
 import { navigate, routes } from '~/lib/router'
+import { keepWriting, type UnsavedNote } from '~/ui/logRequest'
+import { showToast } from '~/ui/toast'
 
 type Kind = 'leaf' | 'bloom' | 'repot' | 'propagate' | 'note' | 'water' | 'photo'
 type Mode = 'new' | 'date' | 'edit'
@@ -71,6 +73,8 @@ const KINDS: readonly { kind: Kind; thing: ThingName; width: number; label: stri
 export type LogIntent =
   | { kind: 'new'; start?: Kind }
   | { kind: 'edit'; event: PlantEvent }
+  /** A note that was closed before it was saved, as it was left. */
+  | { kind: 'resume'; note: UnsavedNote }
   /** Straight into a new repot, from the plant's Where it lives sheet: a new
    *  pot is a repot, not a correction. `back` returns to that sheet. */
   | { kind: 'repot'; back?: () => void }
@@ -101,7 +105,7 @@ type Pending = { claim: () => Promise<{ id: string; photo: EventPhoto }> }
 export function LogSheet({
   plant,
   intent,
-  onClose,
+  onClose: close,
   onLogged,
 }: {
   plant: Plant
@@ -116,6 +120,9 @@ export function LogSheet({
   const [date, setDate] = useState(nowISO)
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null)
   const [photoError, setPhotoError] = useState('')
+  // Held here rather than in its form, so that looking at another thing on the
+  // shelf, or at the calendar, does not cost you the words.
+  const [text, setText] = useState('')
   const picker = useRef<HTMLInputElement>(null)
 
   // Opening on an existing entry lands straight in its form, carrying its date.
@@ -123,6 +130,20 @@ export function LogSheet({
     if (!intent) return
     setPhoto(null)
     setPhotoError('')
+    if (intent.kind === 'resume') {
+      const { note } = intent
+      setText(note.text)
+      setDate(note.date)
+      // The picture is still here, but its preview went with the sheet.
+      if (note.photo) {
+        const { bytes, type } = note.photo
+        setPhoto({ ...note.photo, previewUrl: URL.createObjectURL(new Blob([bytes], { type })) })
+      }
+      setMode(note.editing ? 'edit' : 'new')
+      setKind('note')
+      return
+    }
+    setText(intent.kind === 'edit' && intent.event.type === 'note' ? intent.event.text : '')
     if (intent.kind === 'edit') {
       setDate(intent.event.date)
       setMode('edit')
@@ -144,7 +165,19 @@ export function LogSheet({
 
   if (!intent) return null
 
-  const editing = intent.kind === 'edit' ? intent.event : null
+  const editing = intent.kind === 'edit' ? intent.event : intent.kind === 'resume' ? intent.note.editing : null
+
+  /** Closed by hand, with a tap beside the sheet as easily as on its cross. A
+   *  note half written is said to be lost, and is not yet. */
+  const onClose = () => {
+    close()
+    const note = editing?.type === 'note' ? editing : null
+    if ((editing && !note) || !text.trim() || text.trim() === note?.text) return
+    showToast('Your note was not saved', 'warning', {
+      label: 'Keep writing',
+      onPress: () => keepWriting({ plantCode: plant.code, text, date, photo, editing: note }),
+    })
+  }
 
   // Never set while editing: the picker is only reachable while
   // something new is being written, and opening the sheet on an existing entry lands past it.
@@ -185,12 +218,12 @@ export function LogSheet({
     }
 
     const milestone = await write({ ...draft, date, ...attached })
-    onClose()
+    close()
     onLogged(milestone)
   })
 
   const logged = (milestone: boolean) => {
-    onClose()
+    close()
     onLogged(milestone)
   }
 
@@ -257,14 +290,16 @@ export function LogSheet({
         <>
           {when}
           {editing.type === 'repot' ? (
-            <RepotForm plant={plant} date={date} editing={editing} pending={null} onDone={onClose} />
+            <RepotForm plant={plant} date={date} editing={editing} pending={null} onDone={close} />
           ) : (
             <NoteForm
               plant={plant}
               date={date}
               editing={editing.type === 'note' ? editing : null}
               pending={null}
-              onDone={onClose}
+              text={text}
+              onText={setText}
+              onDone={close}
             />
           )}
         </>
@@ -317,7 +352,7 @@ export function LogSheet({
           )}
 
           {kind === 'note' ? (
-            <NoteForm plant={plant} date={date} editing={null} pending={pending} onDone={logged} />
+            <NoteForm plant={plant} date={date} editing={null} pending={pending} text={text} onText={setText} onDone={logged} />
           ) : kind === 'repot' ? (
             <RepotForm plant={plant} date={date} editing={null} pending={pending} onDone={logged} />
           ) : (
@@ -370,16 +405,18 @@ function NoteForm({
   date,
   editing,
   pending,
+  text,
+  onText,
   onDone,
 }: {
   plant: Plant
   date: string
   editing: NoteEvent | null
   pending: Pending | null
+  text: string
+  onText: (text: string) => void
   onDone: (milestone: boolean) => void
 }) {
-  const [text, setText] = useState(editing?.text ?? '')
-
   const saving = useRef(false)
   const save = oneAtATime(saving, async () => {
     const trimmed = text.trim()
@@ -406,7 +443,7 @@ function NoteForm({
         aria-label="Note"
         value={text}
         autoFocus={!editing}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => onText(event.target.value)}
         placeholder="What happened?"
         fieldClassName="mt-4"
       />

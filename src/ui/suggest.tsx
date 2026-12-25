@@ -288,7 +288,7 @@ export function SuggestField({
           : line
           ? cn(LINE_FACE, open && 'border-leaf shadow-[0_1px_0_var(--color-leaf)]')
           : cn(
-              'relative flex h-control w-full items-center gap-2 rounded-sm border bg-surface px-4',
+              'relative flex h-control w-full items-center gap-2 rounded-sm border bg-field px-4',
               'warm',
               disabled
                 ? 'cursor-not-allowed border-line bg-transparent'

@@ -15,6 +15,7 @@ import type { State } from '~/data/store'
 import { useStore } from '~/data/store'
 import type { Plant } from '~/data/types'
 import { cn } from '~/lib/cn'
+import { isNight } from '~/lib/media'
 import { draw, DRAWING_HEIGHT, DRAWING_WIDTH, type Drawing } from './draw'
 import { isKind, kindOf, patternsOf, type KindId } from './kinds'
 
@@ -22,7 +23,9 @@ import { isKind, kindOf, patternsOf, type KindId } from './kinds'
  *  a collection has a few hundred of them at most, 40 kB each. */
 const made = new Map<string, string>()
 
-export function drawingUrl(drawing: Drawing): string {
+/** In the greens of the hour: `App` draws everything again when it changes. */
+export function drawingUrl(drawing: Omit<Drawing, 'night'>): string {
+  const night = !drawing.packet && isNight()
   const key = JSON.stringify([
     drawing.kind,
     drawing.patterns,
@@ -31,10 +34,11 @@ export function drawingUrl(drawing: Drawing): string {
     drawing.patterns.length > 0 ? drawing.seed : '',
     drawing.thirsty ?? false,
     drawing.packet ?? false,
+    night,
   ])
   let url = made.get(key)
   if (!url) {
-    url = URL.createObjectURL(new Blob([draw(drawing)], { type: 'image/svg+xml' }))
+    url = URL.createObjectURL(new Blob([draw({ ...drawing, night })], { type: 'image/svg+xml' }))
     made.set(key, url)
   }
   return url

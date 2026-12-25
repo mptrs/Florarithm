@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './scene.css';
+@import './night.css';
 
 /* ---------------------------------------------------------------------------
    Self-hosted webfonts.
@@ -168,11 +169,9 @@
    into a utility, so `--color-wood` gives you `bg-wood`, `text-wood`,
    `border-wood`.
 
-   There is one theme, and it is daylight. The app is a wall with a shelf on
-   it: the plants are drawn in the colours they have in a lit room, against
-   twelve paints chosen to sit beside each other, and none of that survives
-   being turned down to near-black. A dark version would be a second set of
-   drawings, not a second set of values.
+   These are the values of the day. The evening has its own in `night.css`,
+   under the same names, and follows the device. The drawings are the same
+   ones; only the darkest greens are lifted, in `art/night.ts`.
 --------------------------------------------------------------------------- */
 
 /* `static`: the paints are named in code (`wallOf`), where Tailwind would not
@@ -191,6 +190,15 @@
   --color-sunk: #e9ece0;
   --color-line: #dcded2;
   --color-line-strong: #9aa596;
+  /* The line a form field is written on. */
+  --color-field-line: #9aa596;
+  /* The ground of a boxed field and of a box to tick. */
+  --color-field: #ffffff;
+  /* From a name to its value. */
+  --color-dots: #a9b2a6;
+  /* Behind the one that is chosen, and behind a part under the pointer. */
+  --color-lit: rgb(255 255 255 / 0.65);
+  --color-press: rgb(20 41 31 / 0.045);
 
   /* Text, from primary down to placeholder. All three read on paper and on
      every wall. */
@@ -214,15 +222,27 @@
   --color-board: #1b3a2b;
   --color-board-ink: #c9d6c9;
   --color-sun: #f4dc95;
+  --color-on-board: #f7f7f1;
+  --color-board-edge: #1b3a2b;
+  /* Under the place you are. */
+  --color-ledge: #d2a26c;
+
+  /* The chosen day in the calendar. */
+  --color-chosen: #1b3a2b;
+  --color-on-chosen: #f4dc95;
 
   /* The shelf and what is screwed to it. */
   --color-wood: #d2a26c;
   --color-wood-edge: #e4be90;
   --color-nail: #a8752f;
   --color-nameplate: #f8f0dc;
+  --color-packet: #fbf7ea;
+  --color-alert: #f8e9b8;
 
   /* The wall behind a shelf that belongs to no room in particular. */
   --color-wall: #e6eadb;
+  /* The wall of the one you want most, beside the rest of the rack. */
+  --color-wall-lead: #d8e0cb;
 
   /* What a room can be painted. Twelve at one strength, so any of them can
      hang beside any other and every drawing stands out from all of them. */
@@ -336,6 +356,9 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* A plant that has had its water: in shadow by day, in chalk by night. */
+    --shade-filter: brightness(0);
+    --shade-opacity: 0.2;
   }
 
   html {

@@ -95,7 +95,7 @@ function PlaceArt({ place, on }: { place: Place; on: boolean }) {
   return (
     <span className="relative flex h-8 items-end justify-center">
       <img src={on ? lit : off} alt="" width={width} className="max-w-none" draggable={false} />
-      <span className={cn('absolute -bottom-1 h-1 w-9 rounded-[1px]', on ? 'bg-wood' : 'bg-transparent')} />
+      <span className={cn('absolute -bottom-1 h-1 w-9 rounded-[1px]', on ? 'bg-ledge' : 'bg-transparent')} />
     </span>
   )
 }
@@ -119,7 +119,7 @@ function Rail({ active }: { active: Place | null }) {
   )
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-22 shrink-0 flex-col items-center overflow-y-auto bg-board pt-4 pb-4 text-board-ink md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-22 shrink-0 flex-col items-center overflow-y-auto bg-board outline -outline-offset-1 outline-board-edge pt-4 pb-4 text-board-ink md:flex">
       <span
         title="Florarithm"
         className="pb-3 font-display text-display font-semibold text-sun italic"
@@ -176,7 +176,7 @@ function TabBar({ route, active }: { route: Route; active: Place | null }) {
   )
 
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-board text-board-ink md:hidden">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-board outline outline-board-edge text-board-ink md:hidden">
       <div className="grid h-bar grid-cols-5">
         {stop('today')}
         {stop('collection')}

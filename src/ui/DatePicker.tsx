@@ -136,7 +136,7 @@ export function DatePicker({
               className={cn(
                 'warm flex h-10 items-center justify-center rounded-lg tabular-nums text-body',
                 isSelected
-                  ? 'bg-board font-semibold text-sun'
+                  ? 'bg-chosen font-semibold text-on-chosen'
                   : isFuture
                     ? 'text-ink-faint opacity-40'
                     : 'text-ink active:bg-sunk hover:bg-sunk',

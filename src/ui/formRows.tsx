@@ -12,7 +12,7 @@ import { cn } from '~/lib/cn'
 import { Icon } from './Icon'
 
 export const ROW_FACE = cn(
-  'relative flex min-h-[54px] w-full items-center gap-3 border-b border-line-strong bg-transparent',
+  'relative flex min-h-[54px] w-full items-center gap-3 border-b border-field-line bg-transparent',
   'warm hover:border-ink-faint focus-within:border-ink',
 )
 export const ROW_VALUE = 'min-h-touch text-right text-body font-semibold text-ellipsis placeholder:font-medium'
@@ -115,7 +115,7 @@ export function RowOptions<T extends string>({
 }) {
   const id = useId()
   return (
-    <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-x-3 border-b border-line-strong">
+    <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-x-3 border-b border-field-line">
       <RowLabel id={id}>{label}</RowLabel>
       <div
         role="radiogroup"

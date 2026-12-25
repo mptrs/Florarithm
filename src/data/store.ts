@@ -350,40 +350,58 @@ export function putBackWish(wish: Plant): Promise<void> {
  * typo is put right. The plant code stays: it goes on a sticker, and was
  * only ever drawn from the genus as it stood that day.
  *
- * Hands back how many plants changed.
+ * Hands back how many plants changed, and the way back for exactly those. A
+ * merge cannot be told apart afterwards, so this is the only moment to know.
  */
+export type Renamed = { count: number; undo: () => Promise<void> }
+
 export function renameName(
   target: { genus: string; species?: string },
   to: string,
-): Promise<number> {
+): Promise<Renamed> {
   return serially(() => respellPlants(target, to))
 }
 
 async function respellPlants(
   target: { genus: string; species?: string },
   to: string,
-): Promise<number> {
+): Promise<Renamed> {
+  const nothing: Renamed = { count: 0, undo: () => Promise.resolve() }
   const spelled = to.trim()
-  if (!spelled) return 0
+  if (!spelled) return nothing
   const field = target.species === undefined ? 'genus' : 'species'
 
   const timestamp = nowISO()
-  const changed = state.plants
-    .filter(
-      (plant) =>
-        !plant.deleted &&
-        plant.genus.trim() === target.genus &&
-        (target.species === undefined || plant.species.trim() === target.species) &&
-        plant[field] !== spelled,
-    )
-    .map((plant) => ({ ...plant, [field]: spelled, updatedAt: timestamp }))
-  if (changed.length === 0) return 0
+  const before = state.plants.filter(
+    (plant) =>
+      !plant.deleted &&
+      plant.genus.trim() === target.genus &&
+      (target.species === undefined || plant.species.trim() === target.species) &&
+      plant[field] !== spelled,
+  )
+  if (before.length === 0) return nothing
+  await putPlants(before.map((plant) => ({ ...plant, [field]: spelled, updatedAt: timestamp })))
 
+  const was = new Map(before.map((plant) => [plant.code, plant[field]]))
+  return {
+    count: before.length,
+    undo: () =>
+      serially(() =>
+        putPlants(
+          state.plants
+            // One respelled again since is left as it was last written.
+            .filter((plant) => was.has(plant.code) && !plant.deleted && plant[field] === spelled)
+            .map((plant) => ({ ...plant, [field]: was.get(plant.code)!, updatedAt: nowISO() })),
+        ),
+      ),
+  }
+}
+
+async function putPlants(changed: readonly Plant[]): Promise<void> {
+  if (changed.length === 0) return
   await Promise.all(changed.map((plant) => db.putPlant(plant)))
   const byCode = new Map(changed.map((plant) => [plant.code, plant]))
   commit({ plants: state.plants.map((plant) => byCode.get(plant.code) ?? plant) })
-
-  return changed.length
 }
 
 async function patchPlant(code: string, patch: Partial<Plant>): Promise<Plant | null> {
@@ -565,6 +583,34 @@ async function tombstoneEvent(id: string): Promise<void> {
 }
 
 /**
+ * Put a removed entry back: the Undo behind every "removed".
+ *
+ * As a copy under an id of its own. The tombstone may already be on the other
+ * device, and there it wins from anything that says otherwise, so the old id
+ * is spent. Its photograph moves along, and so does being the plant's picture.
+ */
+export function restoreEvent(id: string): Promise<void> {
+  return serially(async () => {
+    const gone = state.events.find((candidate) => candidate.id === id)
+    if (!gone?.deleted) return
+    // Watered again since: that day has its one watering already.
+    if (gone.type === 'water' && wateringThatDay(gone.plantCode, gone.date)) return
+
+    const back = { ...gone, id: newId() } as PlantEvent
+    delete back.deleted
+    // A picture this device never had cannot come along, and an entry must not
+    // promise one that will not load.
+    if (back.photo && !(await refilePhoto(id, back.id))) delete back.photo
+
+    await db.putEvent(back)
+    commit({ events: [...state.events, back] })
+    if (back.photo && findPlant(back.plantCode)?.photoEventId === id) {
+      await patchPlant(back.plantCode, { photoEventId: back.id })
+    }
+  })
+}
+
+/**
  * Water a whole room from Today in one press.
  *
  * Each one goes through `logEvent`, so a plant in the room that already had
@@ -632,7 +678,7 @@ export function skipHardening(plantCode: string): Promise<PlantEvent> {
 }
 
 /** Out of pon before its weeks are up — back into soil, say, at a repot that
- *  was not into passive hydro. Undone by deleting the entry from the history. */
+ *  was not into passive hydro. */
 export function stopPon(plantCode: string): Promise<PlantEvent> {
   return logEvent({ type: 'settle', kind: 'pon', step: 'skip', plantCode })
 }

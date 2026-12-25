@@ -410,7 +410,7 @@ function WhyField({ value, onChange }: { value: string; onChange: (value: string
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Where you saw it, what it costs, why it has to be yours"
-        className="field-sizing-content block w-full resize-none border-b border-line-strong bg-transparent pb-1 text-body leading-7 outline-none placeholder:text-ink-faint focus:border-ink"
+        className="field-sizing-content block w-full resize-none border-b border-field-line bg-transparent pb-1 text-body leading-7 outline-none placeholder:text-ink-faint focus:border-ink"
       />
     </label>
   )

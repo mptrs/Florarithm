@@ -10,6 +10,9 @@ import { kindOf } from '../src/art/kinds'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { KIND_IDS, KINDS } from '../src/art/kinds'
+import { lightness, nightGreen } from '../src/art/night'
+import { PAINTS } from '../src/art/paint'
 import { codePrefix, generatePlantCode, isPlantCode } from '../src/lib/plantCode'
 import { nextInLine, splitLineage } from '../src/lib/nameGenerator'
 import { parseBackup, BackupParseError } from '../src/data/backup'
@@ -1641,4 +1644,54 @@ test('a wish with a drawing of its own does not get the one of its genus', () =>
   expect(kind('Anthurium', '', 'Pterodactyl')).toBe('anthurium-pterodactyl')
   expect(kind('Zamioculcas', 'zamiifolia', 'Raven')).toBe('zamioculcas-raven')
   expect(kind('Aspidistra', 'elatior')).toBe('aspidistra')
+})
+
+test.describe('the evening', () => {
+  const night = readFileSync('src/night.css', 'utf8')
+  const token = (name: string) => {
+    const found = night.match(new RegExp(`--color-${name}: (#[0-9a-f]{6});`))
+    if (!found) throw new Error(`no ${name} in night.css`)
+    return found[1]!
+  }
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    }) as [number, number, number]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a: string, b: string) => {
+    const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y) as [number, number]
+    return (light + 0.05) / (dark + 0.05)
+  }
+  const walls = ['wall', ...PAINTS.map((paint) => `paint-${paint.toLowerCase()}`)]
+
+  test('every paint of the day has one for the evening', () => {
+    for (const wall of walls) expect(token(wall), wall).toBeTruthy()
+  })
+
+  test('what is written on a wall, a page or wood can be read', () => {
+    for (const ground of [...walls, 'paper', 'surface', 'sunk', 'wood']) {
+      expect(contrast(token('ink'), token(ground)), `ink on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+    for (const ground of ['paper', 'surface', 'sunk', 'wall']) {
+      expect(contrast(token('ink-muted'), token(ground)), `muted on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test('no leaf goes under in the wall behind it, and its fold stays', () => {
+    for (const id of KIND_IDS) {
+      for (const green of KINDS[id].greens) {
+        const [lit, shaded, vein] = nightGreen(green)
+        expect(lightness(shaded), id).toBeGreaterThanOrEqual(0.455)
+        expect(lightness(lit) - lightness(shaded), `${id}: the fold`).toBeGreaterThan(0.03)
+        expect(vein).toBe(green[2])
+        // Light enough by day is the same by night.
+        if (lightness(green[1]) >= 0.62) expect([lit, shaded]).toEqual([green[0], green[1]])
+        for (const wall of walls) {
+          expect(contrast(lit, token(wall)), `${id} on ${wall}`).toBeGreaterThanOrEqual(1.25)
+        }
+      }
+    }
+  })
 })

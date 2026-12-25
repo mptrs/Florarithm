@@ -132,7 +132,7 @@ function HardeningCard({ item }: { item: Hardening }) {
           <TextLink strong onClick={() => void startSettling(code, 'harden')}>
             Start today
           </TextLink>
-          <TextLink onClick={() => void skipHardening(code)}>Already used to the air</TextLink>
+          <TextLink onClick={() => void skip(code)}>Already used to the air</TextLink>
         </div>
       </section>
     )
@@ -190,10 +190,18 @@ function PonCard({ item }: { item: IntoPon }) {
             : formatDayMonth(item.start.date)}
         </Fact>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6">
+      <div className="flex items-center justify-between gap-6">
+        <span>
+          Until{' '}
+          <b className="font-semibold">
+            {formatDayMonth(addDays(new Date(item.start.date), item.length).toISOString())}
+          </b>
+        </span>
         <Longer item={item} kind="pon" />
-        <TextLink onClick={() => void stop(item)}>Stop</TextLink>
       </div>
+      <TextLink className="text-ink-muted" onClick={() => void stop(item)}>
+        Stop early
+      </TextLink>
     </section>
   )
 }
@@ -230,16 +238,24 @@ function Longer({ item, kind }: { item: IntoPon | Quarantine; kind: 'pon' | 'qua
 
 /** The weeks of pon end now: the card goes, so the toast says why. */
 async function stop(item: IntoPon): Promise<void> {
-  await stopPon(item.plant.code)
-  showToast('Into pon stopped')
+  const { id } = await stopPon(item.plant.code)
+  showToast('Into pon stopped', 'done', () => void removeEvent(id))
+}
+
+/** Here too the card goes, and it would not be offered again. */
+async function skip(code: string): Promise<void> {
+  const { id } = await skipHardening(code)
+  showToast('No hardening off', 'done', () => void removeEvent(id))
 }
 
 /** Two weeks more, said back with the new last day: the card only changes a
  *  number, which is easy to miss under a thumb. */
 async function longer(item: IntoPon | Quarantine, kind: 'pon' | 'quarantine'): Promise<void> {
-  await settleLonger(item.plant.code, kind)
+  const { id } = await settleLonger(item.plant.code, kind)
   const left = item.length + LONGER_DAYS - item.day
-  showToast(`Two weeks longer — until ${formatDayMonth(addDays(new Date(), left).toISOString())}`)
+  showToast(`Two weeks longer, until ${formatDayMonth(addDays(new Date(), left).toISOString())}`, 'done', () =>
+    void removeEvent(id),
+  )
 }
 
 // --- Today ------------------------------------------------------------------
@@ -303,10 +319,10 @@ function rowText(item: Settling): string {
   if (item.kind === 'harden') {
     if (item.phase === 'waiting') return `Ready to start? ${plural(Math.floor(item.daysIn / 7), 'week')} in`
     const week = HARDEN_WEEKS[item.week]!
-    return `${week.today}, week ${item.week + 1} of ${HARDEN_WEEKS.length}`
+    return `${week.today}, week ${item.week + 1}/${HARDEN_WEEKS.length}`
   }
   if (item.kind === 'pon') {
-    return `Water from the top, week ${Math.floor(item.day / 7) + 1} of ${Math.ceil(item.length / 7)}`
+    return `Water from the top, week ${Math.floor(item.day / 7) + 1}/${Math.ceil(item.length / 7)}`
   }
   return `${plural(Math.round(item.length / 7), 'week')} in ${item.place.name}, can move on`
 }
