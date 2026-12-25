@@ -1349,7 +1349,7 @@
     flex-direction: column;
     justify-content: center;
     overflow: hidden;
-    border-top: 2px solid rgb(20 41 31 / 0.75);
+    border-top: 1px solid var(--color-line-strong);
     padding: 0 5px 9px;
     line-height: 1.15;
   }
@@ -1399,6 +1399,176 @@
     display: block;
     padding-top: 6px;
     overflow: visible;
+  }
+
+  /* --- its back ------------------------------------------------------------
+
+     Printed like the front, as large and on the same axis. `packetFit.ts` finds
+     out what fits, in `.packet-measure`, so a width here is a width there. */
+  .packet-leaf {
+    display: block;
+  }
+
+  .packet-turns {
+    filter: none;
+    perspective: 700px;
+  }
+
+  .packet-turns > .packet-leaf {
+    display: grid;
+    transform-style: preserve-3d;
+    transition: transform 0.45s var(--ease-grow);
+  }
+
+  /* The shadow is on the paper: a filter around it would flatten the turn. */
+  .packet-turns > .packet-leaf > .packet-paper {
+    grid-area: 1 / 1;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    box-shadow: 0 3px 5px rgb(20 41 31 / 0.28);
+  }
+
+  .packet-leaf > .packet-back {
+    display: flex;
+    flex-direction: column;
+    transform: rotateY(180deg);
+  }
+
+  .back-field {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0 10px;
+  }
+
+  .back-field > *,
+  .back-note-led > *,
+  .packet-measure > * {
+    display: block;
+  }
+
+  .back-note {
+    text-wrap: balance;
+  }
+
+  .back-note-cry {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 32px;
+    letter-spacing: -0.01em;
+  }
+
+  .back-note-line,
+  .back-note-led > :first-child {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  .back-note-led > * {
+    text-wrap: balance;
+  }
+
+  .back-note-led > :first-child {
+    margin-bottom: 6px;
+  }
+
+  .back-note-text {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .back-note-long,
+  .back-note-led > :last-child {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .back-note-long {
+    overflow-wrap: anywhere;
+  }
+
+  .back-own,
+  .back-lead {
+    color: var(--color-ink-muted);
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .back-own {
+    margin-top: 10px;
+  }
+
+  .back-own > * {
+    display: block;
+  }
+
+  .back-own-line {
+    margin-inline: -5px;
+    white-space: nowrap;
+  }
+
+  .back-own-line > * {
+    display: inline;
+  }
+
+  .back-lead {
+    margin-bottom: 2px;
+  }
+
+  .back-count {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-variant-numeric: lining-nums;
+    font-weight: 700;
+    line-height: 34px;
+    letter-spacing: -0.01em;
+  }
+
+  .back-genus {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 26px;
+    white-space: nowrap;
+  }
+
+  .back-genus-long {
+    font-family: var(--font-ui);
+    font-size: 18px;
+  }
+
+  /* Like the date on anything that comes in a packet. Smaller than any other
+     type in the app, and the only one that is: the sheet has it to read. */
+  .back-stamp {
+    display: block;
+    box-sizing: border-box;
+    height: 36px;
+    flex: none;
+    padding-top: 9px;
+    background: radial-gradient(circle, var(--color-line-strong) 0.8px, transparent 1.2px) 50% 0 / 6px 3px repeat-x;
+    color: var(--color-ink-muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    line-height: 14px;
+    letter-spacing: 0.12em;
+    text-indent: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .packet-measure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 132px;
+    visibility: hidden;
+    pointer-events: none;
+    text-align: center;
   }
 
   /* The bar a packet stands in, in front of its foot, with its number on it. */
@@ -1539,6 +1709,17 @@
     .slot-press:hover > .packet {
       transform: translateY(-6px) rotate(-1deg);
     }
+
+    /* Up at once, over a moment later: a mouse on its way past turns nothing. */
+    .slot-press:hover > .packet-free > .packet-leaf {
+      transform: rotateY(180deg);
+      transition-delay: 0.25s;
+    }
+  }
+
+  .slot-press:focus-visible > .packet-free > .packet-leaf {
+    transform: rotateY(180deg);
+    transition-delay: 0.25s;
   }
 
   /* Making way for the packet being carried. */
@@ -1554,7 +1735,7 @@
     filter: none;
   }
 
-  .slot-lifted > .packet > .packet-paper {
+  .slot-lifted > .packet .packet-paper {
     visibility: hidden;
   }
 
@@ -1628,6 +1809,55 @@
     .rack-rest .packet {
       --w: 152px;
       --l: 64px;
+    }
+
+    /* The genus, and larger what tells it from the others. A long cross is
+       set smaller, and the longest on two lines. */
+    .rack-rest .packet-label {
+      justify-content: flex-start;
+      padding-top: 7px;
+    }
+
+    .rack-rest .packet-label > i {
+      flex: none;
+      line-height: 18px;
+    }
+
+    .rack-rest .packet-label > b,
+    .label-line {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 20px;
+    }
+
+    .rack-rest .packet-label:not([data-fit='full']) > b,
+    .label-line-small {
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .label-line {
+      margin-inline: -5px;
+      white-space: nowrap;
+    }
+
+    .rack-rest .packet-label[data-fit='tight'] {
+      padding-top: 2px;
+      line-height: 16px;
+    }
+
+    .rack-rest .packet-label[data-fit='tight'] > * {
+      line-height: 16px;
+    }
+
+    .rack-rest .packet-label > span {
+      -webkit-line-clamp: 2;
+      position: relative;
+      top: -2px;
+      margin-block: auto;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 20px;
     }
   }
 
@@ -1921,7 +2151,8 @@
       animation: none;
     }
 
-    .packet {
+    .packet,
+    .packet-turns > .packet-leaf {
       transition: none;
     }
   }
