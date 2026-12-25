@@ -284,10 +284,14 @@ export function recheckAfter(gap: number): number {
 }
 
 /** The day this plant was last found still wet, if that was after its last
- *  watering — a check from before a watering says nothing about the pot now. */
+ *  watering — a check from before a watering says nothing about the pot now.
+ *
+ *  Today's watering is passed over, as in `waterRhythm`: counting it would drop
+ *  the check, and move the plant up among those owed water as you water it. */
 export function wetSinceWater(state: State, code: string): string | null {
+  const today = todayInputValue()
   for (const event of eventsFor(state, code)) {
-    if (event.type === 'water') return null
+    if (event.type === 'water' && isoToInputValue(event.date) !== today) return null
     if (event.type === 'wet') return event.date
   }
   return null

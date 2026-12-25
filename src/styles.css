@@ -207,14 +207,16 @@
   --color-ink-faint: #59655c;
 
   /* The one accent is the green the navigation is painted in. There is no blue
-     for water and no red for late: a plant that is late looks thirsty, which
-     says it better than a colour does. `warn` is the brown of the nails, for
+     for water and no red for late: a plant that is late looks thirsty, and its
+     days are written in the brown of dry earth. `warn` is the brown of the nails, for
      the few things that are about losing data. */
   --color-leaf: #1b3a2b;
   --color-leaf-deep: #10251b;
   --color-leaf-tint: #dfe6d0;
   --color-warn: #7d4f14;
   --color-warn-tint: #f8f0dc;
+  /* How many days late: dry earth, and the only coloured words on Today. */
+  --color-late: #7a3f06;
   --color-on-accent: #f7f7f1;
   --color-ink-deep: #0b1812;
 

@@ -35,7 +35,7 @@ import {
   standingWord,
   stillDue,
   type Room,
-  type Standing,
+  type Standing as Stood,
 } from '~/data/watering'
 import { NEUTRAL_WALL, wallFor } from '~/art/paint'
 import { PlantArt } from '~/art/PlantArt'
@@ -214,11 +214,48 @@ function FoldedRoom({ room, watering }: { room: Room; watering: Watering }) {
         <RoomThumb room={room} />
         <span className="min-w-0">
           <h2 className="truncate font-display text-room">{room.name}</h2>
-          <span className="block text-label text-ink-muted">{roomWord(room)}</span>
+          <RoomCaption room={room} />
         </span>
       </a>
       <UndoRoom room={room} watering={watering} />
     </section>
+  )
+}
+
+/**
+ * How a plant stands, under its plate. One size for all of them, so a shelf
+ * reads as one row; weight says it is due, and the brown of dry earth that it
+ * is late. A plant that needs nothing is quiet.
+ */
+function Standing({ each }: { each: Stood }) {
+  const waiting = each.due && !each.watered
+  return (
+    <span
+      className={cn(
+        'mt-2 block text-body leading-5',
+        waiting ? 'font-semibold' : 'text-ink-muted',
+        waiting && each.late > 0 && 'text-late',
+      )}
+    >
+      {standingWord(each)}
+    </span>
+  )
+}
+
+/** How a room stands, under its name. What is late in it has the same brown. */
+function RoomCaption({ room }: { room: Room }) {
+  const [, before, late] = /^(.*?)((?:up to )?\d+ days? late)$/.exec(roomWord(room)) ?? []
+  return (
+    <span className="block text-label text-ink-muted">
+      {late ? (
+        <>
+          {before}
+          <span className="font-semibold text-late">{late}</span>
+        </>
+      ) : (
+        roomWord(room)
+      )}
+    </span>
   )
 }
 
@@ -262,7 +299,7 @@ function RoomShelf({ room, wide, watering, onPeek }: { room: Room; wide: boolean
             <span className="truncate">{room.name}</span>
             <Icon name="chevronRight" size={17} className="text-ink-muted" />
           </h2>
-          <span className="block text-label text-ink-muted">{roomWord(room)}</span>
+          <RoomCaption room={room} />
         </a>
         {done ? <UndoRoom room={room} watering={watering} /> : null}
       </div>
@@ -350,7 +387,7 @@ function PlantOnShelf({
   watering,
   className,
 }: {
-  each: Standing
+  each: Stood
   width: number
   watering: Watering
   className?: string
@@ -407,16 +444,17 @@ function QuietRooms({ rooms }: { rooms: readonly Room[] }) {
   )
 }
 
+/** What can wait: the quietest line on the screen, no wider than its words. */
 function Fold({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="flex min-h-touch w-full items-center justify-between gap-3 rounded-sm text-left text-body text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-leaf"
+      className="flex min-h-touch items-center gap-1 rounded-sm text-left text-micro text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-leaf"
     >
       {children}
-      <Icon name={open ? 'chevronDown' : 'chevronRight'} size={17} />
+      <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
     </button>
   )
 }
@@ -446,14 +484,22 @@ function RoomBody({
   cell,
   rise,
   width,
+  beside = false,
   watering,
   onPeek,
-}: { room: Room; cell: number; rise: number; width: number } & Acts) {
+}: {
+  room: Room
+  cell: number
+  rise: number
+  width: number
+  /** Next to the list of rooms, where the day's headline is the title. */
+  beside?: boolean
+} & Acts) {
   const left = stillDue(room)
   const [open, setOpen] = useState(room.due.length === 0)
   const many = room.due.length > 1
 
-  const shelf = (members: readonly Standing[], due: boolean, more?: ReactNode) => (
+  const shelf = (members: readonly Stood[], more?: ReactNode) => (
     <Shelves cell={cell} rise={rise} className="gap-y-4">
       {members.map((each) => (
         <Stand key={each.plant.code}>
@@ -467,10 +513,8 @@ function RoomBody({
             <span className="plate-row">
               <NamePlate>{each.plant.name}</NamePlate>
             </span>
-            <span className={cn('mt-1 block text-body leading-5', due && !each.watered ? '' : 'text-ink-muted')}>
-              {standingWord(each)}
-            </span>
-            <SpeciesText plant={each.plant} className="mt-1 text-ink-muted" />
+            <Standing each={each} />
+            <SpeciesText plant={each.plant} quiet className="mt-1" />
           </button>
         </Stand>
       ))}
@@ -482,17 +526,23 @@ function RoomBody({
     <div className="flex flex-1 flex-col">
       <div className="flex items-end justify-between gap-4 px-4 pt-4 md:px-8 md:pt-6">
         <div className="min-w-0">
-          <ScreenTitle>{room.name}</ScreenTitle>
-          <p className="mt-1 text-body text-ink-muted">{roomWord(room)}</p>
+          {beside ? (
+            <h2 className="font-display text-sheet break-words">{room.name}</h2>
+          ) : (
+            <ScreenTitle>{room.name}</ScreenTitle>
+          )}
+          {/* While plants wait, each says so under its own pot and the plank
+              counts them. The line keeps its height, so nothing moves when the
+              last one has drunk. */}
+          <p className="mt-1 min-h-6 text-body text-ink-muted">{left.length === 0 ? roomWord(room) : null}</p>
         </div>
         {room.due.length > 0 && left.length === 0 ? <UndoRoom room={room} watering={watering} /> : null}
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col gap-4 pb-6">
+      <div className={cn('mt-3 flex flex-1 flex-col gap-4', many && left.length > 0 ? 'pb-16' : 'pb-6')}>
         {room.due.length > 0
           ? shelf(
               room.due,
-              true,
               // One plant has the can standing next to it; more have the plank.
               many ? null : (
                 <Stand>
@@ -509,7 +559,7 @@ function RoomBody({
             </Fold>
           </div>
         ) : null}
-        {open && room.rest.length > 0 ? shelf(room.rest, false) : null}
+        {open && room.rest.length > 0 ? shelf(room.rest) : null}
       </div>
 
       {many && left.length > 0 ? (
@@ -565,7 +615,7 @@ function WideToday({ rooms, open, ...acts }: { rooms: readonly Room[]; open: Roo
         style={{ background: room ? wallFor(state, room.id) : NEUTRAL_WALL }}
       >
         {room ? (
-          <RoomBody key={roomKey(room)} room={room} cell={126} rise={176} width={118} {...acts} />
+          <RoomBody key={roomKey(room)} room={room} cell={126} rise={176} width={118} beside {...acts} />
         ) : (
           <Resting rooms={rooms} />
         )}
@@ -600,7 +650,7 @@ function RoomRow({ room, selected, watering }: { room: Room; selected: boolean; 
         <RoomThumb room={room} className="hidden lg:block" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-room">{room.name}</span>
-          <span className="block text-label text-ink-muted">{roomWord(room)}</span>
+          <RoomCaption room={room} />
         </span>
       </a>
       {left.length > 0 && !selected ? (
@@ -657,7 +707,7 @@ function Resting({ rooms }: { rooms: readonly Room[] }) {
               <span className="plate-row">
                 <NamePlate>{each.plant.name}</NamePlate>
               </span>
-              <span className="mt-1 block text-body text-ink-muted">{standingWord(each)}</span>
+              <Standing each={each} />
             </a>
           </Stand>
         ))}

@@ -382,14 +382,17 @@ export function SpeciesName({ plant, genus = true }: { plant: SpeciesFields; gen
 export function SpeciesText({
   plant,
   genus,
+  quiet = false,
   className,
 }: {
   plant: SpeciesFields
   genus?: boolean
+  /** Smaller and softer, where something else about the plant comes first. */
+  quiet?: boolean
   className?: string
 }) {
   return (
-    <span className={cn('species-line block text-body leading-5 text-balance', className)}>
+    <span className={cn('species-line block leading-5 text-balance', quiet ? 'text-label text-ink-muted' : 'text-body', className)}>
       <SpeciesName plant={plant} genus={genus} />
     </span>
   )

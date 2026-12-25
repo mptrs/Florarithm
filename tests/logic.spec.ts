@@ -53,6 +53,7 @@ import {
   settlingToday,
 } from '../src/data/settling'
 import { sachetOrderBy, sachetPhase, sachetRunOut } from '../src/data/sachets'
+import { roomsToday } from '../src/data/watering'
 
 test.describe('plant codes', () => {
   test('the prefix comes from the species, stripped and padded', () => {
@@ -1201,6 +1202,28 @@ test.describe('cachepots to empty', () => {
     )
     expect(potsToEmpty(state)).toMatchObject([{ emptied: null }])
   })
+
+  test('watering a plant that was not due leaves it where it stood', () => {
+    // MOIST is past its rhythm but was felt still wet yesterday; EARLY is
+    // simply not at its day yet.
+    const plants = [plant('DUE'), plant('MOIST'), plant('EARLY')]
+    const before = [
+      ...['DUE', 'MOIST'].flatMap((code) => [9, 16, 23].map((day) => event(code, 'water', daysAgo(day)))),
+      ...[2, 9, 16].map((day) => event('EARLY', 'water', daysAgo(day))),
+      { id: 'felt', plantCode: 'MOIST', type: 'wet', date: daysAgo(1) } as PlantEvent,
+    ]
+    const shelves = (events: PlantEvent[]) =>
+      roomsToday(stateOf(plants, events), 7).map((room) => ({
+        due: room.due.map((each) => each.plant.code),
+        rest: room.rest.map((each) => each.plant.code),
+      }))
+
+    const morning = shelves(before)
+    expect(morning).toEqual([{ due: ['DUE'], rest: ['MOIST', 'EARLY'] }])
+
+    const watered = plants.map((one) => event(one.code, 'water', daysAgo(0)))
+    expect(shelves([...watered, ...before])).toEqual(morning)
+  })
 })
 
 test.describe('typed numbers', () => {
@@ -1713,6 +1736,15 @@ test.describe('the evening', () => {
     }
     for (const ground of ['paper', 'surface', 'sunk', 'wall']) {
       expect(contrast(token('ink-muted'), token(ground)), `muted on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test('days late can be read on every wall, by day and in the evening', () => {
+    const day = readFileSync('src/styles.css', 'utf8')
+    const byDay = (name: string) => day.match(new RegExp(`--color-${name}: (#[0-9a-f]{6});`))![1]!
+    for (const ground of [...walls, 'paper']) {
+      expect(contrast(byDay('late'), byDay(ground)), `${ground} by day`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(token('late'), token(ground)), `${ground} by night`).toBeGreaterThanOrEqual(4.5)
     }
   })
 
