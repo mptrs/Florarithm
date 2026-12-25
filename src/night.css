@@ -102,6 +102,7 @@
 
   /* A packet is printed in the colours of the day, seen by lamplight. */
   .packet-paper {
+    --color-line-strong: #7c8579;
     --color-paint-moss: #aabb98;
     --color-paint-rain: #95b2be;
     --color-paint-butter: #cab475;
