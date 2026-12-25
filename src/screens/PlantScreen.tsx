@@ -34,6 +34,7 @@ import {
   deletePlantForever,
   describeEvent,
   removeEvent,
+  restoreEvent,
   updateEvent,
   useStore,
   type State,
@@ -54,7 +55,7 @@ import { Button } from '~/ui/Button'
 import { useConfirm } from '~/ui/ConfirmDialog'
 import { DatePicker } from '~/ui/DatePicker'
 import { Icon } from '~/ui/Icon'
-import { onLogRequest } from '~/ui/logRequest'
+import { onLogRequest, takeUnsavedNote } from '~/ui/logRequest'
 import { daysAgo, PlantStatus } from '~/ui/PlantStatus'
 import { EmptyState, Page, PartTitle } from '~/ui/primitives'
 import { QrCodeBox } from '~/ui/QrCode'
@@ -71,7 +72,6 @@ import {
   Thing,
 } from '~/ui/shelf'
 import { Sheet } from '~/ui/Sheet'
-import { SwipeRow, type SwipeAction } from '~/ui/SwipeRow'
 import { showToast } from '~/ui/toast'
 import { useWatering, type Watering } from '~/ui/watering'
 import { LogSheet, type LogIntent } from './LogSheet'
@@ -98,7 +98,16 @@ export function PlantScreen({ code, part }: { code: string; part?: SheetPart }) 
   }
 
   // The tab bar's Log asks for the sheet; this page is the one that has it.
-  useEffect(() => onLogRequest(() => setIntent({ kind: 'new' })), [])
+  // So does the toast about a note that was closed unsaved, from anywhere: this
+  // page may only just be opening for it.
+  useEffect(() => {
+    const resume = () => {
+      const note = takeUnsavedNote(code)
+      if (note) setIntent({ kind: 'resume', note })
+    }
+    resume()
+    return onLogRequest((note) => (note ? resume() : setIntent({ kind: 'new' })))
+  }, [code])
 
   // A tombstoned plant reads exactly like a code that never existed — the
   // lookup itself stays unfiltered so an old event can still name it.
@@ -140,7 +149,7 @@ export function PlantScreen({ code, part }: { code: string; part?: SheetPart }) 
               </div>
             </div>
             <div className="min-w-0">
-              <History plant={plant} onOpen={setEntry} onEdit={edit} />
+              <History plant={plant} onOpen={setEntry} />
             </div>
             <div className="plant-last min-w-0">
               <div className="md:hidden">
@@ -450,7 +459,7 @@ function WateredSheet({ plant, onClose }: { plant: Plant; onClose: () => void })
       <TextLink
         className="mt-3"
         onClick={() => {
-          void removeEvent(last.id)
+          removeWithUndo(last)
           onClose()
         }}
       >
@@ -630,17 +639,14 @@ const RECENT = 8
  * line gets one. "All entries" lists every one, waterings included, which is
  * where a slip is found and taken out.
  *
- * A row opens its entry. It can also be dragged: left removes it, right
- * rewrites it, the way rows work everywhere.
+ * A row opens its entry, and there it is rewritten or removed.
  */
 function History({
   plant,
   onOpen,
-  onEdit,
 }: {
   plant: Plant
   onOpen: (event: PlantEvent) => void
-  onEdit: (event: PlantEvent) => void
 }) {
   const state = useStore()
   const [whole, setWhole] = useState(false)
@@ -685,7 +691,7 @@ function History({
                 ) : null}
               </div>
               {listed.map((event) => (
-                <EntryRow key={event.id} event={event} onOpen={onOpen} onEdit={onEdit} />
+                <EntryRow key={event.id} event={event} onOpen={onOpen} />
               ))}
             </div>
           )
@@ -726,38 +732,24 @@ function entryTitle(event: PlantEvent, state: State): string {
 function EntryRow({
   event,
   onOpen,
-  onEdit,
 }: {
   event: PlantEvent
   onOpen: (event: PlantEvent) => void
-  onEdit: (event: PlantEvent) => void
 }) {
   const state = useStore()
-  const what = describeEvent(event).toLowerCase()
   const day = formatDayMonth(event.date)
-  const start: SwipeAction | undefined = isEditable(event)
-    ? { label: 'Edit', ariaLabel: `Change ${what} of ${day}`, icon: 'edit', onPress: () => onEdit(event) }
-    : undefined
-  const end: SwipeAction = {
-    label: 'Delete',
-    ariaLabel: `Delete ${what} of ${day}`,
-    icon: 'trash',
-    onPress: () => void removeEvent(event.id),
-  }
 
   return (
-    <SwipeRow start={start} end={end} surface="paper">
-      <button
-        type="button"
-        onClick={() => onOpen(event)}
-        className="flex min-h-touch w-full items-center gap-2 text-left active:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf [&:hover_.dots]:border-ink-muted"
-      >
-        <span className="line-clamp-2 min-w-0 font-semibold">{entryTitle(event, state)}</span>
-        <span className="dots self-center" />
-        {event.photo ? <EntryPhoto event={event} /> : null}
-        <span className="w-13 shrink-0 text-right whitespace-nowrap text-ink-muted">{day}</span>
-      </button>
-    </SwipeRow>
+    <button
+      type="button"
+      onClick={() => onOpen(event)}
+      className="flex min-h-touch w-full items-center gap-2 text-left active:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf [&:hover_.dots]:border-ink-muted"
+    >
+      <span className="line-clamp-2 min-w-0 font-semibold">{entryTitle(event, state)}</span>
+      <span className="dots self-center" />
+      {event.photo ? <EntryPhoto event={event} /> : null}
+      <span className="w-13 shrink-0 text-right whitespace-nowrap text-ink-muted">{day}</span>
+    </button>
   )
 }
 
@@ -768,6 +760,14 @@ function EntryPhoto({ event }: { event: PlantEvent }) {
       {url ? <img src={url} alt="" className="size-full object-cover" /> : <span className="block size-full bg-sunk" />}
     </span>
   )
+}
+
+/** Out of the log at once, and back again from the toast. */
+function removeWithUndo(event: PlantEvent) {
+  void removeEvent(event.id)
+  const what =
+    event.type === 'water' ? 'Watering' : event.type === 'settle' ? 'Entry' : describeEvent(event)
+  showToast(`${what} removed`, 'done', () => void restoreEvent(event.id))
 }
 
 /** One entry, opened: its photograph, what it says, and what can be put right
@@ -811,21 +811,20 @@ function EntrySheet({
       <Fact name="When" strong onPress={() => setPicking(true)} label={`When: ${formatDate(date)}`}>
         {formatDate(date)}
       </Fact>
-      <div className="mt-2 flex flex-wrap gap-x-8">
-        {isEditable(event) ? (
-          <TextLink strong onClick={() => onEdit(event)}>
-            {event.type === 'note' ? 'Edit note' : 'Edit repot'}
-          </TextLink>
-        ) : null}
-        <TextLink
-          onClick={() => {
-            void removeEvent(event.id)
-            onClose()
-          }}
-        >
-          Remove from the history
-        </TextLink>
-      </div>
+      <TextLink
+        className="mt-2 text-ink-muted"
+        onClick={() => {
+          removeWithUndo(event)
+          onClose()
+        }}
+      >
+        Remove from the history
+      </TextLink>
+      {isEditable(event) ? (
+        <Plank foot onClick={() => onEdit(event)}>
+          {event.type === 'note' ? 'Edit note' : 'Edit repot'}
+        </Plank>
+      ) : null}
     </Sheet>
   )
 }

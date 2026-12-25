@@ -11,6 +11,9 @@
  * A name opens the short sheet, for a plant you want to look at without losing
  * your place in the round.
  *
+ * On a phone a room that is done folds to one line, once no can is left
+ * standing: until then nothing moves under your thumb.
+ *
  * What is not due is out of the way: folded under each room, and the rooms
  * with nothing owed folded under the lot. Everything else that is owed today —
  * cachepots, settling in, sachets — is a line under "Other jobs".
@@ -20,7 +23,7 @@
  * fills the rest.
  */
 
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { livePlants } from '~/data/selectors'
 import { useStore } from '~/data/store'
 import type { Plant } from '~/data/types'
@@ -129,7 +132,9 @@ function headline(rooms: readonly Room[]): string {
 // --- a phone -----------------------------------------------------------------
 
 function PhoneToday({ rooms, ...acts }: { rooms: readonly Room[] } & Acts) {
-  const owed = rooms.filter((room) => room.due.length > 0)
+  const folded = useFolded(rooms)
+  const done = rooms.filter((room) => folded.has(roomKey(room)))
+  const owed = rooms.filter((room) => room.due.length > 0 && !folded.has(roomKey(room)))
   const quiet = rooms.filter((room) => room.due.length === 0)
   // Rooms with one plant pair up, two to a row. An odd one out takes the
   // whole width, so no shelf ever stands beside a gap.
@@ -156,9 +161,84 @@ function PhoneToday({ rooms, ...acts }: { rooms: readonly Room[] } & Acts) {
         </div>
       ) : null}
 
+      {done.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          {done.map((room) => (
+            <FoldedRoom key={roomKey(room)} room={room} watering={acts.watering} />
+          ))}
+        </div>
+      ) : null}
+
       <OtherJobs />
       <QuietRooms rooms={quiet} />
     </Page>
+  )
+}
+
+const isDone = (room: Room) => room.due.length > 0 && stillDue(room).length === 0
+
+/** Long enough for the last plant to have drunk and stepped back. */
+const FOLD_AFTER_MS = 4800
+
+/**
+ * The rooms that have had their water and are down to one line.
+ *
+ * Never while a can is still standing somewhere: a shelf that shrinks moves the
+ * next one under the thumb on its way to it, and waters the wrong room. So it
+ * waits for the last of them, or for the next time Today is opened.
+ */
+function useFolded(rooms: readonly Room[]): ReadonlySet<string> {
+  const done = rooms.filter(isDone).map(roomKey)
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set(done))
+  const all = done.length > 0 && rooms.every((room) => room.due.length === 0 || isDone(room))
+  const key = JSON.stringify(done)
+
+  useEffect(() => {
+    const now = JSON.parse(key) as string[]
+    // Water taken back opens the shelf, and it stays open.
+    setFolded((was) => new Set(now.filter((each) => was.has(each))))
+    if (!all) return
+    const timer = setTimeout(() => setFolded(new Set(now)), FOLD_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [key, all])
+
+  // Read against the rooms as they are now, not as the effect left them.
+  return new Set(done.filter((each) => folded.has(each)))
+}
+
+/** A room that is done for today: what stood there, and the way back. */
+function FoldedRoom({ room, watering }: { room: Room; watering: Watering }) {
+  return (
+    <section className="flex items-center gap-3 animate-veil-in motion-reduce:animate-none">
+      <a href={routes.room(room.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-sm active:opacity-60">
+        <RoomThumb room={room} />
+        <span className="min-w-0">
+          <h2 className="truncate font-display text-room">{room.name}</h2>
+          <span className="block text-label text-ink-muted">{roomWord(room)}</span>
+        </span>
+      </a>
+      <UndoRoom room={room} watering={watering} />
+    </section>
+  )
+}
+
+/** A room at the size of a stamp: its wall, and the first few standing in it. */
+function RoomThumb({ room, className }: { room: Room; className?: string }) {
+  const wall = wallFor(useStore(), room.id)
+  return (
+    <span className={cn('thumb', className)} style={{ '--wall': wall } as CSSProperties}>
+      <span>
+        {room.due.slice(0, 3).map((each) => (
+          <PlantArt
+            key={each.plant.code}
+            plant={each.plant}
+            width={room.due.length === 1 ? 40 : room.due.length === 2 ? 32 : 25}
+            thirsty={!each.watered}
+            shade={each.watered}
+          />
+        ))}
+      </span>
+    </span>
   )
 }
 
@@ -517,19 +597,7 @@ function RoomRow({ room, selected, watering }: { room: Room; selected: boolean; 
           !selected && 'hover:bg-sunk',
         )}
       >
-        <span className="thumb hidden lg:block" style={{ '--wall': wall } as CSSProperties}>
-          <span>
-            {room.due.slice(0, 3).map((each) => (
-              <PlantArt
-                key={each.plant.code}
-                plant={each.plant}
-                width={room.due.length === 1 ? 40 : room.due.length === 2 ? 32 : 25}
-                thirsty={!each.watered}
-                shade={each.watered}
-              />
-            ))}
-          </span>
-        </span>
+        <RoomThumb room={room} className="hidden lg:block" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-room">{room.name}</span>
           <span className="block text-label text-ink-muted">{roomWord(room)}</span>

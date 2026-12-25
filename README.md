@@ -33,8 +33,8 @@ database; a private GitHub repository can keep a copy in sync if you want one.
   carries a QR code for the day the sticker gives up.
 - **A log, not a form.** Watering, repotting (which updates the pot, medium
   and system of the plant itself), new leaves, blooming, notes and
-  photographs, each of them datable. A wrong entry is dragged left to delete
-  it or right to edit it.
+  photographs, each of them datable. Press a wrong entry to change or
+  remove it; the toast has an Undo.
 - **No edit screen.** Press a part of a plant's page and just that part opens
   in a sheet. New starts with one search over your own plants and iNaturalist,
   then asks only its name and its room.
@@ -119,7 +119,8 @@ Dependencies run one way: `screens` use `ui`, `data` and `lib`; `ui` uses
   merge cannot bring it back.
 - **Colour, type, spacing and motion come from tokens.** `src/styles.css`
   clears Tailwind's stock palette; every colour is a token like `bg-wood`.
-  There is one theme, a light one. `DESIGN.md` is the full system.
+  `src/night.css` holds their values for the evening, which follows the device.
+  `DESIGN.md` is the full system.
 - **Components choose their look with variant props.** `className` is for
   placement only. See `lib/cn.ts`.
 - **Layout goes by breakpoint.** Only Today and Settings ask for the width in
