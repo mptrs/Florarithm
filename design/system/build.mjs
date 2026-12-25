@@ -250,7 +250,7 @@ ${scene}
     <p>Your plants stand on a shelf against a painted wall, each with its name on the plank. What you do to a plant is a thing on that shelf. Press a plant to water it.</p>
   </div>
   <div class="shelves">${hero.map(([name, drawing]) => drinking(name, drawing)).join('')}</div>
-  <div class="foot"><p class="in note">Press it again to take the water back. A thirsty plant hangs its leaves. That is all the warning there is.</p></div>
+  <div class="foot"><p class="in note">Press it again to take the water back. A thirsty plant hangs its leaves. Its days late are written in brown.</p></div>
 </header>
 <nav aria-label="Parts"><div class="in">
   <a href="#press">What you press</a><a href="#walls">Walls</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#plants">Plants</a><a href="#rosettes">Rosettes</a><a href="#things">Things</a><a href="#sheets">Sheets and rows</a><a href="#measure">Measure</a><a href="#rules">Rules</a>
@@ -283,7 +283,7 @@ ${scene}
   <ul class="chips">${[
     ['wood', 'shelves, planks, pointers'], ['wood-edge', 'where the light falls on it'], ['nail', 'nails, the ring of a tag'], ['nameplate', 'names and tags'],
     ['board', 'the navigation'], ['board-ink', 'words on it'], ['sun', 'the word you are at'], ['leaf', 'focus, a check'], ['leaf-tint', 'a filter in the search'],
-    ['warn', 'losing data, a sync that stopped'], ['warn-tint', 'the ground of such a line'],
+    ['warn', 'losing data, a sync that stopped'], ['warn-tint', 'the ground of such a line'], ['late', 'the days a plant is late'],
   ].map(([name, what]) => swatch(name, what)).join('')}</ul>
 </div></section>
 

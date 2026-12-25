@@ -1022,7 +1022,7 @@ function onShelf(page: Page, name: string): Locator {
   return main(page).getByRole('button', { name: `Water ${name}` }).and(page.locator('[aria-pressed]'))
 }
 
-test('Today is the rooms with water owed, and a room is one press away', async ({ page }) => {
+test('Today is the rooms with water owed, and a room is one press away', async ({ page, isMobile }) => {
   await addPlant(page, 'Monstera deliciosa', 'Gruy\u00e8re', 'Living room')
   await addPlant(page, 'Alocasia zebrina', 'Zebra', 'Bedroom')
 
@@ -1032,7 +1032,8 @@ test('Today is the rooms with water owed, and a room is one press away', async (
   await expect(living).toContainText('Not watered yet')
 
   await living.click()
-  await expect(page.getByRole('heading', { name: 'Living room', level: 1 })).toBeVisible()
+  // Beside the list of rooms it stands under the day's own title.
+  await expect(page.getByRole('heading', { name: 'Living room', level: isMobile ? 1 : 2 })).toBeVisible()
   await expect(onShelf(page, 'Gruy\u00e8re')).toBeVisible()
   await expect(onShelf(page, 'Zebra')).toHaveCount(0)
 
@@ -1041,7 +1042,7 @@ test('Today is the rooms with water owed, and a room is one press away', async (
   await page.getByRole('dialog').getByRole('link', { name: 'Open plant page' }).click()
   await expect(plate(page, 'Gruy\u00e8re')).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Living room', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Living room', level: isMobile ? 1 : 2 })).toBeVisible()
   await expect(onShelf(page, 'Gruy\u00e8re')).toBeVisible()
 })
 

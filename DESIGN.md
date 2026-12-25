@@ -15,6 +15,7 @@ colors:
   leaf-tint: "#dfe6d0"
   warn: "#7d4f14"
   warn-tint: "#f8f0dc"
+  late: "#7a3f06"
   on-accent: "#f7f7f1"
   ink-deep: "#0b1812"
   board: "#1b3a2b"
@@ -131,7 +132,8 @@ Everything else is quiet paper, so the shelf is what the eye goes to.
 - Things act, words explain. No boxed or pill-shaped button near a plant.
 - A plant is drawn in every list. Its real photograph hangs framed on its own
   page, and only there.
-- No red for late and no blue for water. A late plant hangs its leaves.
+- No red for late and no blue for water. A late plant hangs its leaves, and its
+  days are written in the brown of dry earth.
 - No progress counts, no charts.
 - The same wall by day and in the evening, as the device asks.
 
@@ -144,6 +146,8 @@ Everything else is quiet paper, so the shelf is what the eye goes to.
 - **Wood** (`wood`, `wood-edge`, `nail`) and the cream `nameplate`.
 - **Warn** (`warn`, `warn-tint`): the brown of the nails, for the few things
   that are about losing data or a sync that stopped. Never for a plant.
+- **Late** (`late`): dry earth, for the days a plant is late on Today. Nothing
+  else there has coloured words, so it is what the eye finds first.
 - **Twelve wall paints** (`paint-*`, listed in `src/art/paint.ts`), at one
   strength so any room can hang above any other. A new room takes the next
   paint in line; Settings › Places repaints it. There is no free colour picker,
@@ -194,6 +198,11 @@ that is a heading. Under that it is Barlow, and that is something you read.
 included; a cultivar and its variegation stand up: *Alocasia baginda*
 'Dragon Scale' albo. `SpeciesName` sets it, at every size; never put `italic` on
 a whole name. The F in the rail is the one exception.
+
+**Under a pot on Today** size stays level and tone does the ranking. How a plant
+stands is `body`, 600 when it is due and in `late` when it is late, figure and
+words alike; the species is `label` in `ink-muted`. What can wait is folded into
+one `micro` line, no wider than its words.
 
 A size in brackets or off this table fails `tests/logic.spec.ts`. Nothing is set
 under 14px, and nothing you can type into under 16px, or Safari zooms in on
