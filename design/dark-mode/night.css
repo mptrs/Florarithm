@@ -1,0 +1,45 @@
+*{transition:none!important}
+:root{color-scheme:dark!important;
+--color-paper:#171a15;--color-surface:#20251f;--color-sunk:#262c25;--color-line:#333b33;--color-line-strong:#8c9d8f;
+--color-ink:#f0efe2;--color-ink-muted:#c6cdbf;--color-ink-faint:#b4bfb0;
+--color-leaf:#a9cf9a;--color-leaf-deep:#c4e0b6;--color-leaf-tint:#2f4433;--color-warn:#e3b66f;--color-warn-tint:#3a2e16;--color-on-accent:#14291f;--color-ink-deep:#f0efe2;
+--color-board:#1b3a2b;--color-board-ink:#c9d6c9;--color-sun:#f4dc95;
+--color-wood:#7a5333;--color-wood-edge:#b98a58;--color-nail:#a8752f;--color-nameplate:#e2d6b8;--color-wall:#2d352e;
+--color-paint-moss:#2f4a2e;--color-paint-rain:#214a5e;--color-paint-butter:#5e4a1c;--color-paint-apricot:#6b3c28;--color-paint-lilac:#50395f;--color-paint-linen:#4a473c;--color-paint-iris:#37446c;--color-paint-clay:#553c30;--color-paint-mint:#1f5148;--color-paint-lichen:#434a22;--color-paint-fog:#3d464b;--color-paint-rose:#623e4b;
+--color-scrim:rgb(6 8 6/.68);--color-floating:rgb(23 26 21/.94);--color-veil-strong:rgb(23 26 21/.96)}
+/* paper things keep their daylight ink */
+.plate,.tag>span,.packet-paper,.plate-field,.marker>span,.won>svg,.bench-years>svg,.framed,.framed-small,.thing[aria-checked=true] .thing-name,.room[aria-checked=true] .room-name,.drawing[aria-checked=true] .drawing-name{--color-ink:#14291f;--color-ink-muted:#3f4c43;--color-ink-faint:#59655c;--color-surface:#d8ccae;--color-sunk:#c9bfa4;--color-leaf:#1b3a2b;color:#14291f}
+.framed-small{--color-surface:#e2d6b8}
+.packet-paper{background:#d8ccae!important;--color-paint-moss:#aabb98;--color-paint-rain:#95b2be;--color-paint-butter:#cab475;--color-paint-apricot:#ca9e82;--color-paint-lilac:#b0a0c0;--color-paint-linen:#beb6a4;--color-paint-iris:#9aa6c6;--color-paint-clay:#b79d88;--color-paint-mint:#90b8a9;--color-paint-lichen:#aeb17f;--color-paint-fog:#acb2b3;--color-paint-rose:#c8a1ab}
+.packet-front>img{filter:brightness(.95)}
+.print[aria-current=true] .framed-small{outline:2px solid #f4dc95!important;outline-offset:2px}
+.dots{border-bottom-color:#626f63!important}
+/* watered: a chalk mark instead of a hole */
+.shade,.drink[data-watered=shade]>.fresh{filter:brightness(0) invert(1)!important;opacity:.15!important}
+.framed,.framed-small{box-shadow:0 8px 14px -6px rgb(0 0 0/.55)!important}
+.thing[aria-checked=true] .thing-stage,.drawing[aria-checked=true] .drawing-stage{background:rgb(255 255 255/.12)!important}
+.part:hover>.part-press{background:rgb(255 255 255/.06)!important}
+.sheet-alert{background:var(--color-warn-tint)!important}
+/* a sheet lies above the page */
+[role=dialog]{--color-paper:#232b24;--color-surface:#181d18;--color-sunk:#2f3830;--color-line:#3d473e;--color-wall:#3a443b;background:#232b24!important}
+[role=dialog]:not(.fixed){box-shadow:inset 0 1px 0 #435043,0 20px 50px rgb(0 0 0/.5)}
+[role=dialog] .border-b.border-line-strong:not(:focus):not(:focus-within){border-color:#6b7c70!important}
+.swatch,.paint-chip,.thumb{box-shadow:inset 0 -1.5px 0 var(--color-wood-edge)}
+@media(min-width:68rem){.rack{background:linear-gradient(90deg,#364138 31%,var(--color-wall) 31%)!important}}
+/* one focus colour that paper things do not override */
+:focus-visible:not(.plank):not(input):not(textarea){outline-color:#a9cf9a!important}
+.plate-field>input:focus-visible{outline-color:#a9cf9a!important;outline-offset:2px!important}
+nav.fixed{border-top:1px solid #3d6350}aside.bg-board{border-right:1px solid #3d6350}
+nav .bg-wood,aside .bg-wood{background:var(--color-wood-edge)!important}
+.bg-surface.border-line-strong{background:rgb(0 0 0/.18)!important}
+.framed:has(> a:focus-visible),.framed:focus-visible{outline:2px solid #a9cf9a!important;outline-offset:2px}
+.framed > a:focus-visible{outline:none!important}
+.framed button:focus-visible{outline:2px solid #1b3a2b!important;outline-offset:2px}
+.plank:disabled{color:rgb(240 239 226/.7)!important}
+/* the toast writes in paper by day; on the board that is cream at night */
+.bg-board.text-paper{color:#f0efe2!important;box-shadow:0 0 0 1px #3d6350,0 12px 28px rgb(0 0 0/.5)!important}
+/* the chosen day is a plate, like every other choice */
+[aria-current=date]{background:var(--color-nameplate)!important;color:#14291f!important}
+/* a list that opens over a sheet or a page lies above it, so it is lighter */
+[role=listbox]{background:#3a463d!important;border-color:#5f7163!important;box-shadow:0 14px 32px rgb(0 0 0/.5)!important}
+[role=listbox] .bg-line{background:#55665a!important}

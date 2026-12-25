@@ -16,3 +16,10 @@ export function useMedia(query: string): boolean {
 
 /** `md` and up: the rail instead of the tab bar. */
 export const useWide = () => useMedia('(min-width: 48rem)')
+
+const NIGHT = '(prefers-color-scheme: dark)'
+
+/** Whether the device asks for dark. The colours follow it in `night.css`; this
+ *  is for what is drawn rather than styled, the plants. */
+export const isNight = () => window.matchMedia(NIGHT).matches
+export const useNight = () => useMedia(NIGHT)

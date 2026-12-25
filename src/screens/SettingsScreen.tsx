@@ -27,6 +27,7 @@ import {
   markBackedUp,
   paintPlace,
   renameName,
+  type Renamed,
   renameVocabItem,
   replaceEverything,
   setQuarantinePlace,
@@ -200,7 +201,9 @@ function SachetsPart() {
       confirmLabel: 'Take them down',
       danger: true,
     })
-    if (confirmed) await hangSachets(null)
+    if (!confirmed) return
+    await hangSachets(null)
+    showToast('Sachets taken down')
   }
 
   return (
@@ -455,6 +458,9 @@ function PutAway({ item, onClose }: { item: VocabItem; onClose: () => void }) {
       onClick={() => {
         void setVocabArchived(item.id, !item.archived)
         onClose()
+        showToast(item.archived ? `${item.name} is back` : `${item.name} is put away`, 'done', () =>
+          void setVocabArchived(item.id, item.archived),
+        )
       }}
     >
       {item.archived ? 'Take it back out' : 'Put away'}
@@ -760,7 +766,7 @@ function RenameName({
   existing: (to: string) => readonly Plant[] | undefined
   /** The genus a species is renamed inside. */
   within?: string
-  onRename: (to: string) => Promise<number>
+  onRename: (to: string) => Promise<Renamed>
   onDone: () => void
 }) {
   const id = useId()
@@ -770,8 +776,8 @@ function RenameName({
   const unchanged = !spelled || spelled === from
 
   const rename = async () => {
-    const count = await onRename(spelled)
-    showToast(`${plural(count, 'plant')} renamed`)
+    const { count, undo } = await onRename(spelled)
+    showToast(`${plural(count, 'plant')} renamed`, 'done', () => void undo())
     onDone()
   }
 
@@ -793,7 +799,7 @@ function RenameName({
           }}
           spellCheck={false}
           autoComplete="off"
-          className="h-touch w-full border-b border-line-strong bg-transparent text-heading font-medium text-ink italic focus:border-leaf focus:outline-none"
+          className="h-touch w-full border-b border-field-line bg-transparent text-heading font-medium text-ink italic focus:border-leaf focus:outline-none"
         />
       </div>
 

@@ -163,7 +163,8 @@ export async function refilePhoto(fromEventId: string, toEventId: string): Promi
   const stored = await db.readPhoto(fromEventId)
   if (!stored) return false
 
-  await db.putPhoto({ ...stored, eventId: toEventId })
+  // The repo files it by entry, so under another one it has not been up yet.
+  await db.putPhoto({ ...stored, eventId: toEventId, synced: 0 })
   await db.deletePhotos([fromEventId])
   put(fromEventId, null)
   put(toEventId, URL.createObjectURL(toBlob({ ...stored, eventId: toEventId })))

@@ -31,7 +31,7 @@ export const LINE_TYPE: Record<LineSize, string> = {
 
 /** The hairline and what it does on hover and focus — one rule for every line. */
 export const LINE_FACE = cn(
-  "relative flex w-full items-end gap-2 border-b border-line-strong bg-transparent pb-2",
+  "relative flex w-full items-end gap-2 border-b border-field-line bg-transparent pb-2",
   "warm hover:border-ink-faint focus-within:border-leaf focus-within:shadow-[0_1px_0_var(--color-leaf)]",
 );
 
@@ -263,7 +263,7 @@ export function LineCheck({
           "flex size-[1.125rem] shrink-0 items-center justify-center rounded-sm border-[1.5px]",
           checked
             ? "border-leaf bg-leaf text-on-accent"
-            : "border-line-strong bg-surface group-hover:border-ink-faint",
+            : "border-line-strong bg-field group-hover:border-ink-faint",
         )}
       >
         {checked ? (

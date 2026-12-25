@@ -4,6 +4,7 @@ import { load, useStore, type State } from '~/data/store'
 import { requestPersistence } from '~/data/db'
 import { initSync } from '~/data/sync'
 import { canGoBack, navigate, redirect, routes, useRoute, type Route } from '~/lib/router'
+import { useNight } from '~/lib/media'
 import { AppShell } from '~/layout/AppShell'
 import { CollectionScreen } from '~/screens/CollectionScreen'
 import { MilestonesScreen } from '~/screens/MilestonesScreen'
@@ -19,6 +20,9 @@ import { ErrorBoundary } from '~/ui/ErrorBoundary'
 export function App() {
   const route = useRoute()
   const { status } = useStore()
+  // Drawings are pictures, not styles: day and night each have their own, and
+  // drawing from the top again is what swaps them.
+  useNight()
 
   useEffect(() => {
     void load()
