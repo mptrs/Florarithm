@@ -7,8 +7,14 @@
  * in CI. The real `Florarithm-db` repo is for the manual check instead.
  */
 
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 import { png } from './imageFixture'
+import { writeNew } from './newPlant'
+
+/** The name plate on the plant page's shelf. */
+function plate(page: Page, name: string): Locator {
+  return page.locator('.bench-plate').getByText(name, { exact: true })
+}
 
 async function clearDatabase(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -22,28 +28,27 @@ async function clearDatabase(page: Page): Promise<void> {
 }
 
 async function configureSync(page: Page, token = 'github_pat_test123') {
-  await page.goto('#settings')
+  await page.goto('#settings/sync')
   await page.getByLabel('Private repository').fill('test-owner/test-repo')
   await page.getByLabel('Private repository').blur()
   await page.getByPlaceholder('github_pat_…').fill(token)
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save token' }).click()
 }
 
 /** Add a plant through the UI and photograph it, the way the plant page does. */
 async function addPlantWithPhoto(page: Page): Promise<string> {
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Monstera')
   await page.getByLabel('Name', { exact: true }).fill('Gruyère')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
-  await expect(page.getByRole('heading', { name: 'Gruyère' })).toBeVisible()
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, 'Gruyère')).toBeVisible()
 
-  // Photographing is one of the things the log sheet does. This project runs
-  // Desktop Chrome, where Log activity is the disc under the photograph.
+  // Photographing is one of the things the log sheet does.
   await page.getByRole('button', { name: 'Log activity', exact: true }).click()
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Take a photo' }).click()
+  await page.getByRole('radio', { name: 'Photo', exact: true }).click()
   await (await chooser).setFiles({ name: 'g.png', mimeType: 'image/png', buffer: png(1200, 1600) })
-  await page.getByRole('button', { name: 'Photo only', exact: true }).click()
+  await page.getByRole('button', { name: 'Save photo', exact: true }).click()
   await expect(page.getByRole('img', { name: /Gruyère, photographed/ })).toBeVisible()
 
   return new URL(page.url()).hash.replace('#p=', '')
@@ -198,13 +203,13 @@ test('a failed sync still says how much is waiting, so an edit never looks lost'
   await configureSync(page)
   await expect(page.getByText('Your access token expired. Sync is paused.')).toBeVisible()
 
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Monstera')
   await page.getByLabel('Name', { exact: true }).fill('Gruyère')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
-  await expect(page.getByRole('heading', { name: 'Gruyère' })).toBeVisible()
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, 'Gruyère')).toBeVisible()
 
-  await page.goto('#settings')
+  await page.goto('#settings/sync')
   await expect(page.getByText(/change(s)? still waiting to sync/)).toBeVisible()
 })
 
@@ -223,18 +228,18 @@ test('a repository that keeps refusing is left alone rather than hammered', asyn
   // Three edits in a row, each of which used to start its own round trip.
   // The cooldown a failure leaves behind now swallows all of them.
   for (const name of ['Gruyère', 'Brie', 'Comté']) {
-    await page.goto('#new')
+    await writeNew(page)
     await page.getByLabel('Genus').fill('Monstera')
     await page.getByLabel('Name', { exact: true }).fill(name)
-    await page.getByRole('button', { name: 'Add to the collection' }).click()
-    await expect(page.getByRole('heading', { name })).toBeVisible()
+    await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+    await expect(plate(page, name)).toBeVisible()
   }
 
   await page.waitForTimeout(2000)
   expect(requests).toBe(afterFirstFailure)
 
   // The person, on the other hand, is never made to wait.
-  await page.goto('#settings')
+  await page.goto('#settings/sync')
   await page.getByRole('button', { name: 'Sync now' }).click()
   await expect.poll(() => requests).toBeGreaterThan(afterFirstFailure)
 })
@@ -340,13 +345,13 @@ test('a branch this device just moved syncs again even while GitHub still report
   await configureSync(page)
   await expect(page.getByText(/^Synced /)).toBeVisible()
 
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Monstera')
   await page.getByLabel('Name', { exact: true }).fill('Gruyère')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
-  await expect(page.getByRole('heading', { name: 'Gruyère' })).toBeVisible()
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, 'Gruyère')).toBeVisible()
 
-  await page.goto('#settings')
+  await page.goto('#settings/sync')
   await page.getByRole('button', { name: 'Sync now' }).click()
 
   await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(2)
@@ -356,11 +361,11 @@ test('a branch this device just moved syncs again even while GitHub still report
 
 /** Add a plant through the form, the smallest edit that gives sync work. */
 async function addPlant(page: Page, name: string): Promise<void> {
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Monstera')
   await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
-  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, name)).toBeVisible()
 }
 
 test('rounds close together sync even while GitHub reports a head two pushes old', async ({
@@ -376,12 +381,12 @@ test('rounds close together sync even while GitHub reports a head two pushes old
   await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(1)
 
   await addPlant(page, 'Gruyère')
-  await page.goto('#settings')
+  await page.goto('#settings/sync')
   await page.getByRole('button', { name: 'Sync now' }).click()
   await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(2)
 
   await addPlant(page, 'Emmental')
-  await page.goto('#settings')
+  await page.goto('#settings/sync')
   await page.getByRole('button', { name: 'Sync now' }).click()
   await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(3)
 
@@ -404,7 +409,7 @@ test('a reload right after a push does not forget where the branch went', async 
   await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(2)
 
   await addPlant(page, 'Gruyère')
-  await page.goto('#settings')
+  await page.goto('#settings/sync')
   await page.getByRole('button', { name: 'Sync now' }).click()
 
   await expect.poll(() => state.pushes, { timeout: 15000 }).toBe(3)
@@ -430,16 +435,20 @@ test('sachets taken down stay down after a sync', async ({ page }) => {
   })
   await install()
   await configureSync(page)
-  await expect(page.getByText('WEEK 36')).toBeVisible()
+  await page.goto('#settings/sachets')
+  await expect(page.getByText('week 36', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Take down' }).click()
   await page.getByRole('button', { name: 'Take them down' }).click()
   await expect(page.getByRole('button', { name: 'Sachets are hanging' })).toBeVisible()
 
+  await page.goto('#settings/sync')
   await page.getByRole('button', { name: 'Sync now' }).click()
   await expect.poll(() => state.written.get('meta.json') ?? '').toContain('sachetsDownAt')
   await expect(page.getByText(/^Synced /)).toBeVisible()
-  await expect(page.getByText('WEEK 36')).toHaveCount(0)
+
+  await page.goto('#settings/sachets')
+  await expect(page.getByText('week 36', { exact: true })).toHaveCount(0)
 
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sachets are hanging' })).toBeVisible()
@@ -457,7 +466,7 @@ test('typing goes on undisturbed while a sync lands', async ({ page }) => {
   })
   await configureSync(page)
 
-  await page.goto('#new')
+  await writeNew(page)
   const name = page.getByLabel('Name', { exact: true })
   await name.click()
   await page.keyboard.type('Gru')

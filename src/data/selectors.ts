@@ -239,13 +239,18 @@ const RHYTHM_GAPS = 6
  * keep coming back to. Looking back only — this says what you have been doing
  * for this plant, not when it will need water. Null until there are enough
  * waterings to say anything.
+ *
+ * `beforeToday` leaves today's watering out: Today measures a plant by where
+ * it stood this morning, so watering it cannot move it under your thumb.
  */
-export function waterRhythm(state: State, code: string): number | null {
+export function waterRhythm(state: State, code: string, beforeToday = false): number | null {
+  const today = todayInputValue()
   const days = [
     ...new Set(
       eventsFor(state, code)
         .filter((event) => event.type === 'water')
-        .map((event) => isoToInputValue(event.date)),
+        .map((event) => isoToInputValue(event.date))
+        .filter((day) => !beforeToday || day !== today),
     ),
   ].slice(0, RHYTHM_GAPS + 1)
   if (days.length < RHYTHM_AFTER_WATERINGS) return null
@@ -1063,50 +1068,27 @@ export function groupByPlace(state: State, plants: readonly Plant[]): [string, P
 }
 
 /**
- * The same list cut into genera, and then the tail of it swept up.
+ * The same list cut into genera, each on a shelf of its own.
  *
- * A collection is a few runs and a long tail of one: eleven genera holding one
- * plant each would be eleven labels over eleven half-empty rows, which is a
- * screenful of headings to say Ficus once. So two plants is a run and one is
- * not, and everything that is not a run goes into a single drawer at the foot.
- *
- * That drawer is not a genus, which the rows under it answer for themselves —
- * a row drops the genus exactly when the label above it is already saying it,
- * so these put it back. The same rule that takes the Place column away when
- * you group by place and hands it back when you do not.
- *
- * A plant with no genus at all can never be a run — it is not a genus with one
- * member, it is a plant nobody has identified — so it falls into the same
- * drawer, and reads there exactly as it does in every other sort.
- *
- * When nothing is a run the drawer has nothing to distinguish itself from and
- * goes unlabelled: a collection of one of everything sorted by genus is the
- * A–Z list, and a heading over the whole page would only be a lie about it
- * being a group.
+ * A genus of one is a genus: it gets its name over it like any other, and a
+ * short shelf that shares its row with the next. A plant with no genus is one
+ * nobody has identified yet, and those stand together at the end.
  */
-export const ONE_OF_EACH = 'One of each'
+export const NO_GENUS = 'Not named yet'
 
 export function groupByGenus(plants: readonly Plant[]): [string, Plant[]][] {
   const groups = new Map<string, Plant[]>()
 
   for (const plant of plants) {
-    const key = plant.genus.trim()
-    if (!key) continue
+    const key = plant.genus.trim() || NO_GENUS
     const bucket = groups.get(key)
     if (bucket) bucket.push(plant)
     else groups.set(key, [plant])
   }
 
-  const runs = [...groups.entries()]
-    .filter(([, members]) => members.length > 1)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([genus, members]) => [genus, [...members].sort(byEpithet)] as [string, Plant[]])
-
-  const inRuns = new Set(runs.flatMap(([, members]) => members.map((plant) => plant.code)))
-  const rest = plants.filter((plant) => !inRuns.has(plant.code)).sort(byName)
-
-  if (rest.length === 0) return runs
-  return runs.length === 0 ? [['', rest]] : [...runs, [ONE_OF_EACH, rest]]
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === NO_GENUS ? 1 : 0) - (b === NO_GENUS ? 1 : 0) || a.localeCompare(b))
+    .map(([genus, members]) => [genus, [...members].sort(byEpithet)])
 }
 
 /**

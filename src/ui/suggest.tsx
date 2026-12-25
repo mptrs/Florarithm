@@ -19,23 +19,26 @@
  *   picking a row. The parent plant, which has to be a plant you have.
  */
 
+import { type SpeciesParts } from '~/lib/format'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from '~/lib/cn'
 import { Field } from './fields'
 import { Icon } from './Icon'
 import { LINE_FACE, LINE_TYPE, LineField, type LineSize } from './lines'
+import { ROW_FACE, ROW_SPECIES, ROW_VALUE, RowHint, RowLabel } from './formRows'
 
 export type Suggestion = {
   key: string
   /** What the row matches on and, in a free field, what picking it types. */
   value: string
-  /** The serif line, when it is not simply the value. */
+  /** The first line, when it is not simply the value. */
   title?: string
   /** A genus, a species — anything a specimen label would set in italic. */
   italic?: boolean
   /** A second, smaller line: a full name, the kind of thing it is. */
   detail?: string
-  detailItalic?: boolean
+  /** That second line when it is what a plant botanically is. */
+  species?: SpeciesParts
   /** A count or a code, in mono at the end of the row. */
   meta?: string
   leading?: ReactNode
@@ -87,11 +90,16 @@ type Props = {
   /** The list opened: for rows that are worth fetching only once looked for. */
   onOpen?: () => void
   fieldClassName?: string
-  /** `line`: written on a hairline with the label printed small under it, as
+  /** `row`: its name at the left and the value at the right, on one line — the
+   *  plant's own sheets.
+   *  `line`: written on a hairline with the label printed small under it, as
    *  the plant's own sheets are — see `lines.tsx`. The list is the same. */
-  face?: 'box' | 'line'
+  face?: 'box' | 'line' | 'row'
   /** The type a `line` is written in. */
   size?: LineSize
+  /** A `row` that holds a part of a botanical name: `latin` leans, a
+   *  cultivar does not. */
+  species?: 'latin' | 'cultivar'
 }
 
 type Row =
@@ -117,8 +125,10 @@ export function SuggestField({
   fieldClassName,
   face = 'box',
   size = 'body',
+  species,
 }: Props) {
   const line = face === 'line'
+  const row = face === 'row'
   const id = useId()
   const listId = `${id}-list`
   const input = useRef<HTMLInputElement>(null)
@@ -225,7 +235,9 @@ export function SuggestField({
   const control = (
     <div
       className={cn(
-        line
+        row
+          ? cn(ROW_FACE, open && 'border-ink')
+          : line
           ? cn(LINE_FACE, open && 'border-leaf shadow-[0_1px_0_var(--color-leaf)]')
           : cn(
               'relative flex h-control w-full items-center gap-2 rounded-sm border bg-surface px-4',
@@ -243,6 +255,7 @@ export function SuggestField({
         else if (!open) show()
       }}
     >
+      {row && label ? <RowLabel htmlFor={id}>{label}</RowLabel> : null}
       {leading}
       <input
         ref={input}
@@ -272,17 +285,17 @@ export function SuggestField({
         onKeyDown={onKeyDown}
         className={cn(
           'min-w-0 flex-1 bg-transparent text-ink outline-none',
-          line ? LINE_TYPE[size] : 'h-full text-body',
+          row ? (species ? cn(ROW_SPECIES, 'text-right', species === 'latin' && 'italic') : ROW_VALUE) : line ? LINE_TYPE[size] : 'h-full text-body',
           'placeholder:text-ink-faint disabled:cursor-not-allowed disabled:text-ink-faint',
         )}
       />
       {browse ? (
         <Icon
           name="chevronDown"
-          size={line ? 16 : undefined}
+          size={row ? 18 : line ? 16 : undefined}
           className={cn(
             'pointer-events-none shrink-0 transition-transform duration-200 ease-grow',
-            line ? 'mb-2 text-ink-faint' : 'text-ink-muted',
+            row ? 'text-ink' : line ? 'mb-2 text-ink-faint' : 'text-ink-muted',
             visible && 'rotate-180',
           )}
         />
@@ -310,10 +323,10 @@ export function SuggestField({
                   <Icon name="plus" size={16} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-display text-[1.125rem] leading-[1.375rem] font-medium">
+                  <span className="truncate text-heading font-medium">
                     “{(query ?? '').trim()}”
                   </span>
-                  <span className="text-[0.8125rem] font-semibold text-leaf">{addLabel}</span>
+                  <span className="text-label font-semibold text-leaf">{addLabel}</span>
                 </span>
               </Option>
               {shown.length > 0 ? <div className="my-1 h-px bg-line" /> : null}
@@ -324,7 +337,7 @@ export function SuggestField({
             <div key={`${group.label}-${g}`} role="group" aria-label={group.label || undefined}>
               {g > 0 ? <div className="my-1 h-px bg-line" /> : null}
               {group.label ? (
-                <div className="px-4 pt-3 pb-1 text-[0.6875rem] leading-4 font-semibold tracking-[0.09em] text-ink-faint uppercase">
+                <div className="px-4 pt-3 pb-1 text-micro leading-4 font-semibold text-ink-faint">
                   {group.label}
                 </div>
               ) : null}
@@ -343,20 +356,22 @@ export function SuggestField({
                     <span
                       className={cn(
                         item.muted
-                          ? 'text-[0.9375rem] text-ink-muted'
-                          : 'truncate font-display text-[1.125rem] leading-[1.375rem] font-medium',
+                          ? 'text-body text-ink-muted'
+                          : 'truncate text-heading font-medium',
                         item.italic && 'italic',
                       )}
                     >
                       {item.muted ? item.title ?? item.value : <Marked text={item.title ?? item.value} needle={needle} />}
                     </span>
-                    {item.detail ? (
-                      <span
-                        className={cn(
-                          'truncate text-[0.8125rem] leading-[1.125rem] text-ink-muted',
-                          item.detailItalic && 'font-display text-[0.875rem] italic',
-                        )}
-                      >
+                    {item.species?.latin || item.species?.rest ? (
+                      <span className="truncate text-label text-ink-muted">
+                        <i>
+                          <Marked text={item.species.latin} needle={needle} />
+                        </i>{' '}
+                        <Marked text={item.species.rest} needle={needle} />
+                      </span>
+                    ) : item.detail ? (
+                      <span className="truncate text-label text-ink-muted">
                         <Marked text={item.detail} needle={needle} />
                       </span>
                     ) : null}
@@ -365,7 +380,7 @@ export function SuggestField({
                     <Icon name="check" size={18} className="shrink-0 text-leaf" />
                   ) : null}
                   {item.meta ? (
-                    <span className="shrink-0 font-mono text-micro text-ink-faint">{item.meta}</span>
+                    <span className="shrink-0 tabular-nums text-micro text-ink-faint">{item.meta}</span>
                   ) : null}
                 </Option>
                 )
@@ -376,6 +391,15 @@ export function SuggestField({
       ) : null}
     </div>
   )
+
+  if (row) {
+    return (
+      <div className={cn('min-w-0', fieldClassName)}>
+        {control}
+        {hint ? <RowHint>{hint}</RowHint> : null}
+      </div>
+    )
+  }
 
   if (line) {
     return (

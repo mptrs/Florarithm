@@ -22,11 +22,26 @@ export const COLLECTION_FILTERS: readonly CollectionFilter[] = [
 ]
 
 /** A part of a plant that opens in a sheet over its page — see `PlantSheets`. */
-export type SheetPart = 'what' | 'lives' | 'came' | 'family' | 'photo' | 'have'
-const SHEET_PARTS: readonly SheetPart[] = ['what', 'lives', 'came', 'family', 'photo', 'have']
+export type SheetPart = 'what' | 'lives' | 'came' | 'family' | 'have'
+const SHEET_PARTS: readonly SheetPart[] = ['what', 'lives', 'came', 'family', 'have']
+
+/** What can be set, in the order Settings lists it. */
+export const SETTINGS_PARTS = [
+  'sachets',
+  'new-plants',
+  'quarantine',
+  'places',
+  'mediums',
+  'names',
+  'sync',
+  'backup',
+] as const
+export type SettingsPart = (typeof SETTINGS_PARTS)[number]
 
 export type Route =
-  | { name: 'today' }
+  /** `room` is a place's id, `none` for the plants without one, or null for
+   *  the whole house. */
+  | { name: 'today'; room: string | null }
   | { name: 'plant'; code: string }
   | { name: 'photos'; code: string; eventId: string | null }
   | { name: 'collection'; filter: CollectionFilter }
@@ -35,10 +50,16 @@ export type Route =
   /** The plant's page with one of its sheets open. There is no edit screen;
    *  these hashes stay so a link written before that still lands somewhere. */
   | { name: 'edit'; code: string; part: SheetPart }
-  | { name: 'settings' }
+  | { name: 'settings'; part: SettingsPart | null }
+
+/** The plants that stand nowhere yet, as a room. */
+export const NO_ROOM = 'none'
 
 export const routes = {
   today: () => '#today',
+  /** One room of Today: a screen of its own on a phone, the panel beside the
+   *  list from `md`. */
+  room: (id: string | null) => `#today/${id ?? NO_ROOM}`,
   plant: (code: string) => `#p=${code}`,
   /** Every photograph of one plant, open at one of them. Without an id it
    *  opens at the plant's own photo. */
@@ -56,7 +77,7 @@ export const routes = {
   edit: (code: string, part: SheetPart = 'what') => (part === 'what' ? `#edit/${code}` : `#edit/${code}/${part}`),
   /** A wish arriving: its page, with I have this now open. */
   have: (code: string) => `#have/${code}`,
-  settings: () => '#settings',
+  settings: (part?: SettingsPart) => (part ? `#settings/${part}` : '#settings'),
 } as const
 
 export function parseRoute(hash: string): Route {
@@ -91,7 +112,7 @@ export function parseRoute(hash: string): Route {
     }
     case 'edit':
     case 'have': {
-      if (!rest[0]) return { name: 'today' }
+      if (!rest[0]) return { name: 'today', room: null }
       const part = head === 'have' ? 'have' : (rest[1] as SheetPart | undefined)
       return {
         name: 'edit',
@@ -100,13 +121,15 @@ export function parseRoute(hash: string): Route {
       }
     }
     case 'settings':
-      return { name: 'settings' }
+      return { name: 'settings', part: SETTINGS_PARTS.find((part) => part === rest[0]) ?? null }
     case 'photos':
       return rest[0]
         ? { name: 'photos', code: rest[0].toUpperCase(), eventId: rest[1] || null }
-        : { name: 'today' }
+        : { name: 'today', room: null }
+    case 'today':
+      return { name: 'today', room: rest[0] || null }
     default:
-      return { name: 'today' }
+      return { name: 'today', room: null }
   }
 }
 
@@ -241,14 +264,28 @@ if (typeof window !== 'undefined') {
   )
 
   window.addEventListener('hashchange', () => {
+    const left = currentHash
     currentHash = window.location.hash
     const forward = goingForward
     goingForward = false
+    // Off a sheet, the screen under it is what was left.
+    if (forward) openedFrom.set(currentHash, isSheetHash(left) ? (openedFrom.get(left) ?? left) : left)
     // A sheet opens over the screen it was asked from, so the screen stays
     // where it was under it.
     if (isSheetHash(currentHash)) return
     restore(forward ? 0 : (scrollPositions.get(currentHash) ?? 0))
   })
+}
+
+/** What each screen was opened from, by hash — so the way back can say where
+ *  it leads instead of only pointing left. */
+const openedFrom = new Map<string, string>()
+
+/** The screen Back will land on, or null when this one was opened straight
+ *  from a sticker or a link. */
+export function cameFrom(hash: string = window.location.hash): Route | null {
+  const from = openedFrom.get(hash)
+  return from === undefined || from === hash || !canGoBack() ? null : parseRoute(from)
 }
 
 /** The hashes that open a sheet over a screen rather than a screen. */

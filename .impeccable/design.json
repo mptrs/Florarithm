@@ -1,139 +1,354 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-09T10:31:08Z",
+  "generatedAt": "2026-12-25T00:41:49.338Z",
   "title": "Design System: Florarithm",
   "extensions": {
     "colorMeta": {
-      "water": {
-        "role": "primary",
-        "displayName": "Deep Water Blue",
-        "canonical": "oklch(0.455 0.104 236)",
-        "tonalRamp": [
-          "oklch(0.15 0.104 236)",
-          "oklch(0.264 0.104 236)",
-          "oklch(0.379 0.104 236)",
-          "oklch(0.493 0.104 236)",
-          "oklch(0.607 0.104 236)",
-          "oklch(0.721 0.104 236)",
-          "oklch(0.836 0.104 236)",
-          "oklch(0.95 0.104 236)"
-        ]
-      },
       "leaf": {
-        "role": "secondary",
-        "displayName": "Deep Moss Green",
-        "canonical": "oklch(0.455 0.098 152)",
+        "role": "primary",
+        "displayName": "Board Green",
+        "canonical": "#1b3a2b",
         "tonalRamp": [
-          "oklch(0.15 0.098 152)",
-          "oklch(0.264 0.098 152)",
-          "oklch(0.379 0.098 152)",
-          "oklch(0.493 0.098 152)",
-          "oklch(0.607 0.098 152)",
-          "oklch(0.721 0.098 152)",
-          "oklch(0.836 0.098 152)",
-          "oklch(0.95 0.098 152)"
+          "oklch(0.15 0.046 161)",
+          "oklch(0.264 0.046 161)",
+          "oklch(0.379 0.046 161)",
+          "oklch(0.493 0.046 161)",
+          "oklch(0.607 0.046 161)",
+          "oklch(0.721 0.046 161)",
+          "oklch(0.836 0.046 161)",
+          "oklch(0.95 0.046 161)"
         ]
       },
-      "ember": {
-        "role": "tertiary",
-        "displayName": "Warm Ember",
-        "canonical": "oklch(0.52 0.13 47)",
+      "wood": {
+        "role": "secondary",
+        "displayName": "Shelf Wood",
+        "canonical": "#d2a26c",
         "tonalRamp": [
-          "oklch(0.15 0.13 47)",
-          "oklch(0.264 0.13 47)",
-          "oklch(0.379 0.13 47)",
-          "oklch(0.493 0.13 47)",
-          "oklch(0.607 0.13 47)",
-          "oklch(0.721 0.13 47)",
-          "oklch(0.836 0.13 47)",
-          "oklch(0.95 0.13 47)"
+          "oklch(0.15 0.091 69)",
+          "oklch(0.264 0.091 69)",
+          "oklch(0.379 0.091 69)",
+          "oklch(0.493 0.091 69)",
+          "oklch(0.607 0.091 69)",
+          "oklch(0.721 0.091 69)",
+          "oklch(0.836 0.091 69)",
+          "oklch(0.95 0.091 69)"
+        ]
+      },
+      "sun": {
+        "role": "tertiary",
+        "displayName": "Lit Word",
+        "canonical": "#f4dc95",
+        "tonalRamp": [
+          "oklch(0.15 0.093 92)",
+          "oklch(0.264 0.093 92)",
+          "oklch(0.379 0.093 92)",
+          "oklch(0.493 0.093 92)",
+          "oklch(0.607 0.093 92)",
+          "oklch(0.721 0.093 92)",
+          "oklch(0.836 0.093 92)",
+          "oklch(0.95 0.093 92)"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Nail Brown",
+        "canonical": "#7d4f14",
+        "tonalRamp": [
+          "oklch(0.15 0.094 67)",
+          "oklch(0.264 0.094 67)",
+          "oklch(0.379 0.094 67)",
+          "oklch(0.493 0.094 67)",
+          "oklch(0.607 0.094 67)",
+          "oklch(0.721 0.094 67)",
+          "oklch(0.836 0.094 67)",
+          "oklch(0.95 0.094 67)"
+        ]
+      },
+      "nameplate": {
+        "role": "neutral",
+        "displayName": "Name Plate Cream",
+        "canonical": "#f8f0dc",
+        "tonalRamp": [
+          "oklch(0.15 0.028 89)",
+          "oklch(0.264 0.028 89)",
+          "oklch(0.379 0.028 89)",
+          "oklch(0.493 0.028 89)",
+          "oklch(0.607 0.028 89)",
+          "oklch(0.721 0.028 89)",
+          "oklch(0.836 0.028 89)",
+          "oklch(0.95 0.028 89)"
+        ]
+      },
+      "wall": {
+        "role": "neutral",
+        "displayName": "Neutral Wall",
+        "canonical": "#e6eadb",
+        "tonalRamp": [
+          "oklch(0.15 0.020 119)",
+          "oklch(0.264 0.020 119)",
+          "oklch(0.379 0.020 119)",
+          "oklch(0.493 0.020 119)",
+          "oklch(0.607 0.020 119)",
+          "oklch(0.721 0.020 119)",
+          "oklch(0.836 0.020 119)",
+          "oklch(0.95 0.020 119)"
         ]
       },
       "paper": {
         "role": "neutral",
-        "displayName": "Parchment Paper",
-        "canonical": "oklch(0.968 0.008 85)",
+        "displayName": "Paper",
+        "canonical": "#f7f7f1",
         "tonalRamp": [
-          "oklch(0.15 0.008 85)",
-          "oklch(0.264 0.008 85)",
-          "oklch(0.379 0.008 85)",
-          "oklch(0.493 0.008 85)",
-          "oklch(0.607 0.008 85)",
-          "oklch(0.721 0.008 85)",
-          "oklch(0.836 0.008 85)",
-          "oklch(0.95 0.008 85)"
+          "oklch(0.15 0.008 107)",
+          "oklch(0.264 0.008 107)",
+          "oklch(0.379 0.008 107)",
+          "oklch(0.493 0.008 107)",
+          "oklch(0.607 0.008 107)",
+          "oklch(0.721 0.008 107)",
+          "oklch(0.836 0.008 107)",
+          "oklch(0.95 0.008 107)"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "oklch(0.255 0.014 65)",
+        "canonical": "#14291f",
         "tonalRamp": [
-          "oklch(0.15 0.014 65)",
-          "oklch(0.264 0.014 65)",
-          "oklch(0.379 0.014 65)",
-          "oklch(0.493 0.014 65)",
-          "oklch(0.607 0.014 65)",
-          "oklch(0.721 0.014 65)",
-          "oklch(0.836 0.014 65)",
-          "oklch(0.95 0.014 65)"
+          "oklch(0.15 0.033 162)",
+          "oklch(0.264 0.033 162)",
+          "oklch(0.379 0.033 162)",
+          "oklch(0.493 0.033 162)",
+          "oklch(0.607 0.033 162)",
+          "oklch(0.721 0.033 162)",
+          "oklch(0.836 0.033 162)",
+          "oklch(0.95 0.033 162)"
+        ]
+      },
+      "paint-moss": {
+        "role": "neutral",
+        "displayName": "Wall paint: Moss",
+        "canonical": "#cfe0bd",
+        "tonalRamp": [
+          "oklch(0.15 0.050 129)",
+          "oklch(0.264 0.050 129)",
+          "oklch(0.379 0.050 129)",
+          "oklch(0.493 0.050 129)",
+          "oklch(0.607 0.050 129)",
+          "oklch(0.721 0.050 129)",
+          "oklch(0.836 0.050 129)",
+          "oklch(0.95 0.050 129)"
+        ]
+      },
+      "paint-rain": {
+        "role": "neutral",
+        "displayName": "Wall paint: Rain",
+        "canonical": "#b9d9e6",
+        "tonalRamp": [
+          "oklch(0.15 0.038 224)",
+          "oklch(0.264 0.038 224)",
+          "oklch(0.379 0.038 224)",
+          "oklch(0.493 0.038 224)",
+          "oklch(0.607 0.038 224)",
+          "oklch(0.721 0.038 224)",
+          "oklch(0.836 0.038 224)",
+          "oklch(0.95 0.038 224)"
+        ]
+      },
+      "paint-butter": {
+        "role": "neutral",
+        "displayName": "Wall paint: Butter",
+        "canonical": "#f4dc95",
+        "tonalRamp": [
+          "oklch(0.15 0.093 92)",
+          "oklch(0.264 0.093 92)",
+          "oklch(0.379 0.093 92)",
+          "oklch(0.493 0.093 92)",
+          "oklch(0.607 0.093 92)",
+          "oklch(0.721 0.093 92)",
+          "oklch(0.836 0.093 92)",
+          "oklch(0.95 0.093 92)"
+        ]
+      },
+      "paint-apricot": {
+        "role": "neutral",
+        "displayName": "Wall paint: Apricot",
+        "canonical": "#f5c3a4",
+        "tonalRamp": [
+          "oklch(0.15 0.071 53)",
+          "oklch(0.264 0.071 53)",
+          "oklch(0.379 0.071 53)",
+          "oklch(0.493 0.071 53)",
+          "oklch(0.607 0.071 53)",
+          "oklch(0.721 0.071 53)",
+          "oklch(0.836 0.071 53)",
+          "oklch(0.95 0.071 53)"
+        ]
+      },
+      "paint-lilac": {
+        "role": "neutral",
+        "displayName": "Wall paint: Lilac",
+        "canonical": "#dac8ea",
+        "tonalRamp": [
+          "oklch(0.15 0.050 309)",
+          "oklch(0.264 0.050 309)",
+          "oklch(0.379 0.050 309)",
+          "oklch(0.493 0.050 309)",
+          "oklch(0.607 0.050 309)",
+          "oklch(0.721 0.050 309)",
+          "oklch(0.836 0.050 309)",
+          "oklch(0.95 0.050 309)"
+        ]
+      },
+      "paint-linen": {
+        "role": "neutral",
+        "displayName": "Wall paint: Linen",
+        "canonical": "#e8dfcd",
+        "tonalRamp": [
+          "oklch(0.15 0.026 85)",
+          "oklch(0.264 0.026 85)",
+          "oklch(0.379 0.026 85)",
+          "oklch(0.493 0.026 85)",
+          "oklch(0.607 0.026 85)",
+          "oklch(0.721 0.026 85)",
+          "oklch(0.836 0.026 85)",
+          "oklch(0.95 0.026 85)"
+        ]
+      },
+      "paint-iris": {
+        "role": "neutral",
+        "displayName": "Wall paint: Iris",
+        "canonical": "#bfcbee",
+        "tonalRamp": [
+          "oklch(0.15 0.051 270)",
+          "oklch(0.264 0.051 270)",
+          "oklch(0.379 0.051 270)",
+          "oklch(0.493 0.051 270)",
+          "oklch(0.607 0.051 270)",
+          "oklch(0.721 0.051 270)",
+          "oklch(0.836 0.051 270)",
+          "oklch(0.95 0.051 270)"
+        ]
+      },
+      "paint-clay": {
+        "role": "neutral",
+        "displayName": "Wall paint: Clay",
+        "canonical": "#dfc4ad",
+        "tonalRamp": [
+          "oklch(0.15 0.044 63)",
+          "oklch(0.264 0.044 63)",
+          "oklch(0.379 0.044 63)",
+          "oklch(0.493 0.044 63)",
+          "oklch(0.607 0.044 63)",
+          "oklch(0.721 0.044 63)",
+          "oklch(0.836 0.044 63)",
+          "oklch(0.95 0.044 63)"
+        ]
+      },
+      "paint-mint": {
+        "role": "neutral",
+        "displayName": "Wall paint: Mint",
+        "canonical": "#b5e0d1",
+        "tonalRamp": [
+          "oklch(0.15 0.049 172)",
+          "oklch(0.264 0.049 172)",
+          "oklch(0.379 0.049 172)",
+          "oklch(0.493 0.049 172)",
+          "oklch(0.607 0.049 172)",
+          "oklch(0.721 0.049 172)",
+          "oklch(0.836 0.049 172)",
+          "oklch(0.95 0.049 172)"
+        ]
+      },
+      "paint-lichen": {
+        "role": "neutral",
+        "displayName": "Wall paint: Lichen",
+        "canonical": "#d6d9a0",
+        "tonalRamp": [
+          "oklch(0.15 0.075 110)",
+          "oklch(0.264 0.075 110)",
+          "oklch(0.379 0.075 110)",
+          "oklch(0.493 0.075 110)",
+          "oklch(0.607 0.075 110)",
+          "oklch(0.721 0.075 110)",
+          "oklch(0.836 0.075 110)",
+          "oklch(0.95 0.075 110)"
+        ]
+      },
+      "paint-fog": {
+        "role": "neutral",
+        "displayName": "Wall paint: Fog",
+        "canonical": "#d5dadb",
+        "tonalRamp": [
+          "oklch(0.15 0.006 211)",
+          "oklch(0.264 0.006 211)",
+          "oklch(0.379 0.006 211)",
+          "oklch(0.493 0.006 211)",
+          "oklch(0.607 0.006 211)",
+          "oklch(0.721 0.006 211)",
+          "oklch(0.836 0.006 211)",
+          "oklch(0.95 0.006 211)"
+        ]
+      },
+      "paint-rose": {
+        "role": "neutral",
+        "displayName": "Wall paint: Rose",
+        "canonical": "#f3c8d3",
+        "tonalRamp": [
+          "oklch(0.15 0.051 1)",
+          "oklch(0.264 0.051 1)",
+          "oklch(0.379 0.051 1)",
+          "oklch(0.493 0.051 1)",
+          "oklch(0.607 0.051 1)",
+          "oklch(0.721 0.051 1)",
+          "oklch(0.836 0.051 1)",
+          "oklch(0.95 0.051 1)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Screen titles, always in the serif."
+        "purpose": "The title of a screen; 44px where there is width for it."
+      },
+      "sheet": {
+        "displayName": "Sheet",
+        "purpose": "The title of a sheet."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Sheet and section titles, in the serif."
+        "purpose": "Genera, the parts of a page."
+      },
+      "room": {
+        "displayName": "Room",
+        "purpose": "Rooms, a heading inside a part."
+      },
+      "species": {
+        "displayName": "Species",
+        "purpose": "Latin leans, a cultivar and its variegation stand up."
       },
       "heading": {
         "displayName": "Heading",
-        "purpose": "Sub-section headings, interface sans."
+        "purpose": "How a plant stands."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "All copy and form input text; the 16px floor."
+        "purpose": "Everything else, figures included. 16px is the floor for what you type into."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Uppercase field labels and eyebrows."
-      },
-      "metric": {
-        "displayName": "Metric",
-        "purpose": "The one number that matters most on a row (days since water), mono for tabular alignment."
-      },
-      "code": {
-        "displayName": "Code",
-        "purpose": "Plant codes and other short machine-produced strings, mono."
-      },
-      "micro": {
-        "displayName": "Micro",
-        "purpose": "A count beside a chip, a date at the end of a history row; mono in practice."
+        "purpose": "The line under a name."
       }
     },
     "shadows": [
       {
-        "name": "hover",
-        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
-        "purpose": "Hover only, never at rest — the pressed-away-from-paper half of the lift on a filled button or a plant tile."
+        "name": "frame",
+        "value": "0 6px 12px -6px rgb(20 41 31 / 0.4)",
+        "purpose": "A photograph hanging on the wall."
       },
       {
-        "name": "over-photo",
-        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
-        "purpose": "A control laid over a photograph (back button, QR button, place chip), which needs separation from an image it cannot predict. Steps up on hover."
-      },
-      {
-        "name": "floating",
-        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
-        "purpose": "Genuinely floating and temporary: the drop and its fanned options, the toast."
-      },
-      {
-        "name": "menu",
-        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
-        "purpose": "A menu panel opened over the page: the split button caret menu, the wishlist overflow menu."
+        "name": "plate",
+        "value": "0 1px 1px rgb(80 48 16 / 0.5)",
+        "purpose": "A name plate screwed to the plank."
       }
     ],
     "breakpoints": [
@@ -144,173 +359,133 @@
       {
         "name": "lg",
         "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
       }
     ],
-    "motion": {
-      "easing": {
+    "motion": [
+      {
         "name": "ease-grow",
         "value": "cubic-bezier(0.2, 0.8, 0.24, 1)",
-        "purpose": "One curve for the whole app — quick off the mark, long settle. Nothing springs, nothing overshoots."
+        "purpose": "One curve for the whole app: quick off the mark, a long settle, no spring."
       },
-      "hovers": [
-        {
-          "name": "lift",
-          "duration": "200ms",
-          "purpose": "Everything pressable: the colour deepens and the surface rises 1px. Dropped under prefers-reduced-motion; the colour change still carries the state."
-        },
-        {
-          "name": "warm",
-          "duration": "200ms",
-          "purpose": "Rows, menu items and nav stops: colour, background and border only. A hundred rows rising under a travelling cursor is weather, not feedback."
-        }
-      ],
-      "entrances": [
-        {
-          "name": "veil-in",
-          "duration": "220ms",
-          "purpose": "A scrim fading in place."
-        },
-        {
-          "name": "rise-in",
-          "duration": "280ms",
-          "purpose": "A sheet coming off the edge it is attached to."
-        },
-        {
-          "name": "panel-in",
-          "duration": "190ms",
-          "purpose": "A menu or a centred desktop sheet scaling up a hair from its own corner."
-        },
-        {
-          "name": "toast-in",
-          "duration": "200ms",
-          "purpose": "The confirmation pill."
-        }
-      ],
-      "signature": [
-        {
-          "name": "splash",
-          "duration": "500ms",
-          "purpose": "Drops thrown outward from the button that logged a watering, redrawn on every press so it never becomes an icon of a splash."
-        },
-        {
-          "name": "ripple",
-          "duration": "720ms",
-          "purpose": "The ring that spreads past the button the splash left."
-        }
-      ],
-      "reducedMotion": "Every animation above is dropped or reduced under prefers-reduced-motion; no state depends on movement to read."
-    }
+      {
+        "name": "pour",
+        "value": "2.6s ease-in-out",
+        "purpose": "The can comes to the plant, pours, and the leaves lift. Off under prefers-reduced-motion."
+      },
+      {
+        "name": "grasp",
+        "value": "200ms cubic-bezier(0.2, 0.8, 0.24, 1)",
+        "purpose": "A thing on the shelf lifts a hair under a pointer."
+      }
+    ]
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "Plank",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The WATER button — the one loud, filled action on a plant screen.",
-      "html": "<button class=\"ds-btn-primary\">WATER</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 64px; padding: 0 24px; border-radius: 6px; border: 1px solid transparent; background: oklch(0.455 0.104 236); color: oklch(0.985 0.004 85); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 1.1875rem; font-weight: 600; letter-spacing: 0.12em; transition: color 200ms cubic-bezier(0.2,0.8,0.24,1), background-color 200ms cubic-bezier(0.2,0.8,0.24,1), box-shadow 200ms cubic-bezier(0.2,0.8,0.24,1), transform 200ms cubic-bezier(0.2,0.8,0.24,1); } @media (hover: hover) { .ds-btn-primary:not(:disabled):hover { background: oklch(0.405 0.104 236); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transform: translateY(-1px); } } .ds-btn-primary:active { opacity: 0.7; transform: translateY(0); } .ds-btn-primary:focus-visible { outline: 2px solid oklch(0.455 0.098 152); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.4; pointer-events: none; } @media (prefers-reduced-motion: reduce) { .ds-btn-primary:hover, .ds-btn-primary:active { transform: none; } }"
+      "refersTo": "plank",
+      "description": "Finishes a sheet or a round. One to a screen.",
+      "html": "<button class=\"plank\">Save new leaf</button>",
+      "css": ".plank { display: flex; width: 100%; min-height: 54px; box-sizing: border-box; align-items: center; justify-content: center; gap: 8px; border-top: 4px solid #e4be90; background: radial-gradient(circle at 14px 50%, #a8752f 2.5px, transparent 3px), radial-gradient(circle at calc(100% - 14px) 50%, #a8752f 2.5px, transparent 3px), #d2a26c; color: #14291f; font-size: 18px; line-height: 24px; font-weight: 600; text-align: center; } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; } .plank { border-width: 4px 0 0; font-family: inherit; }"
     },
     {
-      "name": "Outline Button",
-      "kind": "button",
-      "refersTo": "button-outline",
-      "description": "The default, unopinionated button — transparent fill, hairline border.",
-      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
-      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 6px; border: 1px solid oklch(0.8 0.012 80); background: transparent; color: oklch(0.255 0.014 65); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 1rem; font-weight: 500; transition: color 200ms cubic-bezier(0.2,0.8,0.24,1), background-color 200ms cubic-bezier(0.2,0.8,0.24,1), border-color 200ms cubic-bezier(0.2,0.8,0.24,1), transform 200ms cubic-bezier(0.2,0.8,0.24,1); } @media (hover: hover) { .ds-btn-outline:not(:disabled):hover { background: oklch(0.944 0.01 85); border-color: oklch(0.655 0.012 72); transform: translateY(-1px); } } .ds-btn-outline:active { opacity: 0.7; transform: translateY(0); } .ds-btn-outline:focus-visible { outline: 2px solid oklch(0.455 0.098 152); outline-offset: 2px; } .ds-btn-outline:disabled { opacity: 0.4; pointer-events: none; }"
+      "name": "Name plate",
+      "kind": "custom",
+      "refersTo": "name-plate",
+      "description": "The plant’s own name, screwed to the shelf under its pot.",
+      "html": "<span class=\"plate\">Gruyère</span>",
+      "css": ".plate { display: inline-block; box-sizing: border-box; max-width: 100%; height: 21px; padding: 0 9px; overflow: hidden; border-radius: 3px; background: radial-gradient(circle at 4.5px 50%, #a8752f 1.2px, transparent 1.7px), radial-gradient(circle at calc(100% - 4.5px) 50%, #a8752f 1.2px, transparent 1.7px), #f8f0dc; box-shadow: 0 1px 1px rgb(80 48 16 / 0.5); font-size: 15px; line-height: 21px; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; }"
     },
     {
-      "name": "Filter Chip",
-      "kind": "chip",
-      "refersTo": "chip-filter",
-      "description": "Narrows a list. 36px — below the touch floor on purpose, since a mis-tap only changes what you're looking at. The 44px `choice` chip is the sibling that writes data.",
-      "html": "<button class=\"ds-chip\">All</button>\n<button class=\"ds-chip ds-chip--selected\">Wishlist <span class=\"ds-chip__count\">6</span></button>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 9999px; border: 1px solid oklch(0.8 0.012 80); background: transparent; color: oklch(0.51 0.014 68); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 0.875rem; font-weight: 500; white-space: nowrap; transition: color 200ms cubic-bezier(0.2,0.8,0.24,1), background-color 200ms cubic-bezier(0.2,0.8,0.24,1), border-color 200ms cubic-bezier(0.2,0.8,0.24,1), transform 200ms cubic-bezier(0.2,0.8,0.24,1); } @media (hover: hover) { .ds-chip:hover { background: oklch(0.944 0.01 85); color: oklch(0.255 0.014 65); transform: translateY(-1px); } } .ds-chip:active { opacity: 0.7; transform: translateY(0); } .ds-chip:focus-visible { outline: 2px solid oklch(0.455 0.098 152); outline-offset: 2px; } .ds-chip--selected { border-color: transparent; background: oklch(0.255 0.014 65); color: oklch(0.968 0.008 85); font-weight: 600; } @media (hover: hover) { .ds-chip--selected:hover { background: oklch(0.185 0.014 65); color: oklch(0.968 0.008 85); } } .ds-chip__count { font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.75rem; color: oklch(0.655 0.012 72); } .ds-chip--selected .ds-chip__count { color: inherit; opacity: 0.7; }"
-    },
-    {
-      "name": "Text Input",
-      "kind": "input",
-      "refersTo": "input-text",
-      "description": "The shared 48px-tall field every text/number/date input is built from.",
-      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"e.g. Monstera deliciosa\" />",
-      "css": ".ds-input { height: 48px; width: 100%; border-radius: 4px; border: 1px solid oklch(0.8 0.012 80); background: oklch(0.995 0.003 85); padding: 0 14px; color: oklch(0.255 0.014 65); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 1rem; transition: color 200ms cubic-bezier(0.2,0.8,0.24,1), background-color 200ms cubic-bezier(0.2,0.8,0.24,1), border-color 200ms cubic-bezier(0.2,0.8,0.24,1); } .ds-input::placeholder { color: oklch(0.655 0.012 72); } .ds-input:hover { border-color: oklch(0.655 0.012 72); } .ds-input:focus { border-color: oklch(0.455 0.098 152); outline: none; }"
-    },
-    {
-      "name": "Sidebar Nav Item",
+      "name": "Back sign",
       "kind": "nav",
-      "refersTo": "nav-item-sidebar",
-      "description": "A desktop sidebar entry. Active gets a tinted fill rather than a bar or underline; hover takes on ground without rising (the `warm` utility), because a column of rows lifting under a travelling cursor is weather.",
-      "html": "<a class=\"ds-nav-item ds-nav-item--active\" href=\"#\"><svg class=\"ds-nav-item__icon\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3s6 6.2 6 10a6 6 0 0 1-12 0c0-3.8 6-10 6-10Z\"/></svg><span class=\"ds-nav-item__label\">Today</span><span class=\"ds-nav-item__count\">3</span></a>",
-      "css": ".ds-nav-item { display: flex; align-items: center; gap: 10px; height: 44px; border-radius: 6px; padding: 0 10px; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 0.9375rem; text-decoration: none; color: oklch(0.51 0.014 68); font-weight: 500; transition: color 200ms cubic-bezier(0.2,0.8,0.24,1), background-color 200ms cubic-bezier(0.2,0.8,0.24,1), border-color 200ms cubic-bezier(0.2,0.8,0.24,1); } .ds-nav-item:hover { background: oklch(0.944 0.01 85); color: oklch(0.255 0.014 65); } .ds-nav-item__label { flex: 1; } .ds-nav-item__count { font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.8125rem; color: oklch(0.655 0.012 72); } .ds-nav-item--active { background: oklch(0.944 0.026 152); color: oklch(0.455 0.098 152); font-weight: 600; } .ds-nav-item--active .ds-nav-item__count { color: inherit; }"
+      "refersTo": "back-sign",
+      "description": "A wooden pointer that goes back and says where to.",
+      "html": "<a class=\"sign\"><span>Collection</span></a>",
+      "css": ".sign { display: inline-flex; height: 44px; align-items: center; filter: drop-shadow(0 2px 1px rgb(80 48 16 / 0.4)); } .sign > span { display: flex; height: 36px; max-width: 11rem; box-sizing: border-box; align-items: center; padding: 0 16px 0 27px; border-top: 3px solid #e4be90; background: radial-gradient(circle at 17px 50%, #a8752f 2.2px, transparent 2.7px), #d2a26c; clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 50%); font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap; } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; }"
     },
     {
-      "name": "Empty State Card",
-      "kind": "card",
-      "refersTo": "card-empty-state",
-      "description": "What a screen shows with nothing in it — a state, not an error.",
-      "html": "<div class=\"ds-card\"><h2 class=\"ds-card__title\">No plants yet</h2><p class=\"ds-card__body\">Add your first plant to start logging water, growth and notes.</p><button class=\"ds-btn-accent\">Add a plant</button></div>",
-      "css": ".ds-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; border-radius: 12px; border: 1px solid oklch(0.886 0.01 80); background: oklch(0.995 0.003 85); padding: 28px 20px; } .ds-card__title { font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-size: 1.5rem; font-weight: 500; margin: 0; } .ds-card__body { max-width: 60ch; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 0.9375rem; line-height: 1.5rem; color: oklch(0.51 0.014 68); margin: 0; } .ds-btn-accent { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 16px; border-radius: 6px; border: none; background: oklch(0.455 0.098 152); color: oklch(0.985 0.004 85); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 1rem; font-weight: 500;  transition: color 200ms cubic-bezier(0.2,0.8,0.24,1), background-color 200ms cubic-bezier(0.2,0.8,0.24,1), box-shadow 200ms cubic-bezier(0.2,0.8,0.24,1), transform 200ms cubic-bezier(0.2,0.8,0.24,1); } @media (hover: hover) { .ds-btn-accent:hover { background: oklch(0.405 0.098 152); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transform: translateY(-1px); } } .ds-btn-accent:active { opacity: 0.7; transform: translateY(0); }"
+      "name": "Tag",
+      "kind": "button",
+      "refersTo": "tag",
+      "description": "The paper label on the pot: code, QR and link.",
+      "html": "<span class=\"tag\"><span>Tag</span></span>",
+      "css": ".tag { display: inline-flex; height: 44px; align-items: center; filter: drop-shadow(0 2px 1px rgb(20 41 31 / 0.35)); } .tag > span { display: flex; height: 36px; align-items: center; gap: 7px; padding: 0 13px 0 25px; background: radial-gradient( circle at 13px 50%, #e6eadb 3.5px, #a8752f 4px, #a8752f 5px, transparent 5.5px ), #f8f0dc; clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 70%, 0 30%); font-size: 16px; line-height: 22px; font-weight: 600; } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; }"
     },
     {
-      "name": "Record Card",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "The container the plant page groups by. A run of label/value rows all weighing the same is what made that screen unreadable; 16px corners, a hairline, and no shadow at rest.",
-      "html": "<div class=\"ds-record\"><div class=\"ds-record__row\"><span class=\"ds-record__chip\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"/></svg></span><span class=\"ds-record__label\">Watered</span><span class=\"ds-record__value\">8 days ago</span></div><div class=\"ds-record__row ds-record__row--last\"><span class=\"ds-record__chip ds-record__chip--leaf\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\"/><path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\"/></svg></span><span class=\"ds-record__label\">New leaf</span><span class=\"ds-record__value\">3 Sep 2026</span></div></div>",
-      "css": ".ds-record { border-radius: 16px; border: 1px solid oklch(0.886 0.01 80); background: oklch(0.995 0.003 85); padding: 0 18px; } .ds-record__row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid oklch(0.886 0.01 80); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-record__row--last { border-bottom: none; } .ds-record__chip { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; border-radius: 9999px; background: oklch(0.944 0.028 236); color: oklch(0.455 0.104 236); } .ds-record__chip--leaf { background: oklch(0.944 0.026 152); color: oklch(0.455 0.098 152); } .ds-record__label { flex: 1; font-size: 0.9375rem; font-weight: 500; color: oklch(0.255 0.014 65); } .ds-record__value { font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.8125rem; color: oklch(0.655 0.012 72); }"
+      "name": "Fact row",
+      "kind": "custom",
+      "refersTo": "fact",
+      "description": "A name and its value. Dots mean the row opens something.",
+      "html": "<div class=\"fact\"><span>Place</span><span class=\"dots\"></span><b>Living room</b></div>",
+      "css": ".dots { flex: 1 1 1rem; min-width: 1rem; border-bottom: 1.5px dotted #a9b2a6; transform: translateY(1.5px); } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; } .fact { display: flex; align-items: baseline; gap: 8px; line-height: 28px; } .fact b { font-weight: 600; }"
+    },
+    {
+      "name": "Watering can",
+      "kind": "button",
+      "refersTo": "thing",
+      "description": "A thing on the shelf acts on the plant at once.",
+      "html": "<button class=\"thing-can\" aria-label=\"Water\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 132 104\"><path d=\"M96 46C126 34 134 74 98 86\" fill=\"none\" stroke=\"#b98427\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M56 40C58 8 92 8 94 40\" fill=\"none\" stroke=\"#c9922f\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M54 90L20 38L28 33L56 66Z\" fill=\"#c9922f\"/><path d=\"M8 46L31 24L37 33L15 53Z\" fill=\"#e9bd62\"/><path d=\"M8 46L15 53L11.500 55.500L4.500 48.500Z\" fill=\"#b98427\"/><path d=\"M50 40H100L104 104H46Z\" fill=\"#dfa941\"/><path d=\"M80 40H100L104 104H82Z\" fill=\"#c9922f\"/><path d=\"M47 37H103V46H47Z\" fill=\"#e9bd62\"/><path d=\"M80 37H103V46H80Z\" fill=\"#dfa941\"/><path d=\"M47.200 84H102.800L103.300 90H46.800Z\" fill=\"#b98427\" opacity=\".55\"/></svg>\n</button>",
+      "css": ".thing-can { width: 74px; border: 0; padding: 0; background: none; cursor: pointer; } .thing-can svg { display: block; width: 100%; height: auto; }"
     }
   ],
   "narrative": {
-    "northStar": "The Specimen Ledger, on warm paper",
-    "overview": "Florarithm reads like a herbarium record card: names set in a serif the way a specimen label sets them, and everything a machine recorded — codes, dates, day counts — set in mono so columns of figures line up without effort. It is quiet by default so the one fact worth noticing is the only thing that speaks. The system started as a strict ledger and softened deliberately as the app grew: cards group the plant page rather than hairlines, corners are 12px and 16px where 4px read as a mistake, and round shapes are now common rather than a single exception. Shadows exist, but only for something genuinely off the page — over a photograph, over the page, or under a pointer. Colour is ink applied for meaning: leaf and water sit at the same lightness and chroma so neither competes, and ember alone is allowed to be louder.",
+    "northStar": "The shelf by the window",
+    "overview": "Your plants stand on wooden shelves against a painted wall, each with its name on a plate in the plank. What you do to a plant is a thing on that shelf. Everything else is quiet paper.",
     "keyCharacteristics": [
-      "Serif for what a person named; mono for what a machine recorded.",
-      "One saturated colour per meaning, never colour for its own sake.",
-      "Warm, low-chroma parchment neutrals rather than true grey or true white.",
-      "Flat on paper; shadow only for what is actually above the page.",
-      "Every interactive element answers a pointer, and the answer always deepens.",
-      "One markup for phone and desktop, split by breakpoint alone."
+      "One question per screen.",
+      "Things act, words explain.",
+      "A plant is drawn in every list; its photograph hangs framed on its own page.",
+      "No red for late and no blue for water.",
+      "No progress counts, no charts.",
+      "One theme, daylight."
     ],
     "rules": [
       {
-        "name": "The One Loud Colour Rule",
-        "body": "Only ember sits at a visibly higher chroma than its siblings. Every other accent matches leaf and water's lightness and chroma exactly, so urgency is never implied by a colour choice alone."
+        "name": "A thing on the shelf",
+        "body": "Does it to the plant, now. No caption: its name is there for a screen reader."
       },
       {
-        "name": "No Colour Outside the Tokens",
-        "body": "@theme clears Tailwind's stock palette with --color-*: initial, so bg-red-500 does not exist. A design system you can step around is a suggestion."
+        "name": "A plank with two nails",
+        "body": "Finishes what you are doing. One to a sheet or a screen."
       },
       {
-        "name": "The Specimen Label Rule",
-        "body": "A plant's own name is always Newsreader — as is any title that names a screen or a sheet, and a Section heading. Everything else is the interface sans or the mono."
+        "name": "A cream name plate",
+        "body": "Is the plant. Press it to open the plant."
       },
       {
-        "name": "Nothing on Paper Casts a Shadow",
-        "body": "Cards, sheets, banners, rows, inputs and navigation are flat at rest in both themes. A shadow means the thing is over a photograph, over the page, or under a pointer."
+        "name": "A wooden pointer",
+        "body": "Goes back, and says where to."
       },
       {
-        "name": "Round is for Controls, Corners are for Containers",
-        "body": "Anything that holds or writes a value — a field, a card, a row, a panel — keeps a corner. Anything you press, choose, or that marks a moment may be round."
+        "name": "A paper label",
+        "body": "The tag on the pot: its code, the QR and the link."
       },
       {
-        "name": "Hover Deepens, Never Fades",
-        "body": "A filled variant steps to its -deep token; an outline or quiet one takes on sunk ground. opacity dims the label along with the ground and reads as disabled — the one state a control under the cursor must not be in."
+        "name": "A dotted leader",
+        "body": "A row that opens something. Without dots it only tells you."
+      },
+      {
+        "name": "An underlined word",
+        "body": "A quiet choice, never as loud as the thing beside it."
       }
     ],
     "dos": [
-      "Do put a plant's own name in Newsreader, and anything a machine produced — codes, dates, day counts — in IBM Plex Mono with tabular figures.",
-      "Do keep leaf and water visually equal in weight; let ember alone carry extra urgency.",
-      "Do deepen on hover, with -deep for a fill and sunk for an outline.",
-      "Do reach for lift on something you press and warm on a row.",
-      "Do use a -tint for a 'this already happened' state instead of a second confirmation UI.",
-      "Do keep every control that writes data at least 44px tall and every text input at 16px, full stop."
+      "Do give every action on a plant a thing on its shelf.",
+      "Do say it in words a person would use: \"3 days late\", not \"17 / 14\".",
+      "Do keep a name plate under its own pot, with room for the whole name.",
+      "Do put the plant's own name wherever the plant is."
     ],
     "donts": [
-      "Don't give a resting surface a shadow.",
-      "Don't fade on hover — opacity reads as disabled.",
-      "Don't round a container that holds data, and don't put a corner on a mark.",
-      "Don't introduce a fourth saturated accent; every meaning is already assigned to leaf, water or ember.",
-      "Don't write a colour, size or radius that is not a token.",
-      "Don't style a component with passed-in utility classes for anything but placement — look comes from variant/size/tone props only."
+      "Don't use red, or blue for water.",
+      "Don't put a filled or outlined button on or beside a plant.",
+      "Don't put a photograph in a list.",
+      "Don't give two choices on one line the same weight.",
+      "Don't pass utility classes to change how a component looks. `className` is for placement; `cn` joins and does not merge."
     ]
   }
 }

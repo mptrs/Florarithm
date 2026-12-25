@@ -1,13 +1,10 @@
 /**
- * Settling in, on screen: a card on the plant's own page for each of the few
- * weeks of different care it is in, and a block on Today for whatever of it
- * asks for something today. What each kind is and how long it runs is in
+ * Settling in, on screen: a part of the plant's own page for each of the few
+ * weeks of different care it is in, and a job on Today for whatever of it asks
+ * for something today. What each kind is and how long it runs is in
  * `settling.ts`; this is only how it reads.
  *
- * On Today it is a list cut from the same cloth as the cachepots: one round
- * button per row, and a second press on a row takes back the first. Its glyph is the thing being done — the lid
- * off is wind, a watering from the top is the drop — never the check, which on
- * Today already means watered.
+ * What you press is the thing you do: the lid off its box, or the can.
  */
 
 import {
@@ -34,26 +31,25 @@ import {
 } from '~/data/store'
 import { addDays, formatDayMonth } from '~/lib/date'
 import { cn } from '~/lib/cn'
-import { formatSpecies, plural } from '~/lib/format'
+import { plural } from '~/lib/format'
 import { navigate, routes } from '~/lib/router'
-import { Button } from './Button'
-import { Card, GroupLabel, IconChip } from './Card'
-import { Icon, type IconName } from './Icon'
-import { PlantThumb } from './plantPicture'
+import { PlantArt } from '~/art/PlantArt'
+import { JobRow } from './EmptyPots'
+import { PartTitle } from './primitives'
+import { Sheet } from './Sheet'
+import { Fact, Plank, SpeciesText, TextLink, Thing } from './shelf'
 import { showToast } from './toast'
-import { Rows } from './primitives'
-import { DrawerLabel } from './rows'
 
 // --- the plant page ---------------------------------------------------------
 
-/** One card per kind the plant is in, leading Care while it lasts. */
+/** One part per kind the plant is in, leading its page while it lasts. */
 export function SettlingCards({ code }: { code: string }) {
   const state = useStore()
   const items = settlingOf(state, code)
   if (items.length === 0) return null
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
       {items.map((item) =>
         item.kind === 'harden' ? (
           <HardeningCard key={item.kind} item={item} />
@@ -63,33 +59,60 @@ export function SettlingCards({ code }: { code: string }) {
           <QuarantineCard key={item.kind} item={item} />
         ),
       )}
-    </>
+    </div>
   )
 }
 
-function CardHead({ title, item }: { title: string; item?: { day: number; length: number } }) {
+/** A heading, and on its line how far along it is. */
+function Head({ title, item }: { title: string; item?: { day: number; length: number } }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <GroupLabel>{title}</GroupLabel>
+      <PartTitle>{title}</PartTitle>
       {item ? (
-        <span className="text-[0.8125rem] text-ink-faint">
-          day <span className="font-mono">{Math.min(item.day + 1, item.length)}</span> of{' '}
-          <span className="font-mono">{item.length}</span>
+        <span className="shrink-0 text-label text-ink-muted">
+          {`day ${Math.min(item.day + 1, item.length)} of ${item.length}`}
         </span>
       ) : null}
     </div>
   )
 }
 
-/** A quiet, underlined press: offered rather than asked for. */
-function QuietLink({ children, onClick }: { children: string; onClick: () => void }) {
+/** What today asks, with the thing that does it. */
+function Task({
+  thing,
+  done,
+  title,
+  note,
+  label,
+  onPress,
+}: {
+  thing: 'can' | 'lid'
+  done: boolean
+  title: string
+  note: string
+  label: string
+  onPress: () => void
+}) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      className="min-h-touch shrink-0 text-[0.8125rem] text-ink-muted underline decoration-line-strong underline-offset-3 hover:text-ink hover:decoration-ink-faint"
+      aria-pressed={done}
+      aria-label={label}
+      onClick={onPress}
+      className="grasp mt-2 flex min-h-16 w-full items-center gap-4 rounded-md bg-wall px-4 py-2 text-left focus-visible:outline-2 focus-visible:outline-leaf"
     >
-      {children}
+      <span className={cn('takes flex w-12 shrink-0 justify-center', done && 'shade')}>
+        <Thing name={thing} width={46} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-label text-ink-muted">{note}</span>
+      </span>
+      {done ? (
+        <span className="shrink-0 underline decoration-line-strong decoration-[1.5px] underline-offset-[5px]">
+          Undo
+        </span>
+      ) : null}
     </button>
   )
 }
@@ -99,176 +122,93 @@ function HardeningCard({ item }: { item: Hardening }) {
 
   if (item.phase === 'waiting') {
     return (
-      <section className="mt-8">
-        <CardHead title="Hardening off" />
-        <Card className="mt-2 flex items-center gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <div className="text-[0.9375rem] font-medium">Not yet</div>
-            <div className="text-[0.8125rem] text-ink-faint text-pretty">
-              Start at its first leaf or good roots
-            </div>
-          </div>
-          <Button variant="accent" size="sm" onClick={() => void startSettling(code, 'harden')}>
+      <section>
+        <Head title="Hardening off" />
+        <p className="mt-1 text-ink-muted text-pretty">
+          Not started. Begin at its first leaf or good roots.
+        </p>
+        <div className="flex flex-wrap gap-x-6">
+          <TextLink strong onClick={() => void startSettling(code, 'harden')}>
             Start today
-          </Button>
-        </Card>
-        <QuietLink onClick={() => void skipHardening(code)}>Already used to the air</QuietLink>
+          </TextLink>
+          <TextLink onClick={() => void skipHardening(code)}>Already used to the air</TextLink>
+        </div>
       </section>
     )
   }
 
   const week = HARDEN_WEEKS[item.week]!
-  const tickable = item.week < 3 || item.day === 21 || item.airedToday !== null
+  const canTick = item.week < 3 || item.day === 21 || item.airedToday !== null
   const done = item.airedToday !== null
+  const next = HARDEN_WEEKS[item.week + 1]
 
   return (
-    <section className="mt-8">
-      <CardHead title="Hardening off" item={item} />
-      <Card className="mt-2 px-2 pt-2">
-        <ol className="grid grid-cols-4 gap-1">
-          {HARDEN_WEEKS.map((each, index) => {
-            const passed = index < item.week
-            const now = index === item.week
-            return (
-              <li
-                key={each.name}
-                aria-current={now ? 'step' : undefined}
-                className={cn(
-                  'flex flex-col items-center gap-1 rounded-lg pt-3 pb-3',
-                  now ? 'bg-leaf-tint text-leaf' : 'text-ink-faint',
-                )}
-              >
-                <span className="font-mono text-micro uppercase tracking-[0.06em]">
-                  Week {index + 1}
-                </span>
-                <span
-                  className={cn(
-                    'font-display text-[1.1875rem] leading-6 font-medium',
-                    passed ? 'text-ink-muted' : '',
-                  )}
-                >
-                  {each.name}
-                </span>
-                <span className="flex h-4 items-center text-[0.6875rem]">
-                  {passed ? (
-                    <Icon name="check" size={14} className="text-leaf" />
-                  ) : now ? (
-                    'now'
-                  ) : null}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-        <div className="mt-1 flex items-center justify-between gap-3 border-t border-line px-2 py-3">
-          <div className={cn('min-w-0', done ? 'text-ink-faint' : '')}>
-            <div className="text-[0.9375rem] font-medium">{week.today}</div>
-            <div className="text-[0.8125rem] text-ink-faint">
-              {done ? 'done today' : `since ${formatDayMonth(item.start.date)}`}
-            </div>
-          </div>
-          {/* Leaf rather than the water tint once pressed: this is the lid,
-              not a watering. Same shape and floor as a small Button. */}
-          {tickable ? (
-            <button
-              type="button"
-              aria-pressed={done}
-              title={done ? 'Done — press to take it back' : undefined}
-              onClick={() =>
-                void (item.airedToday ? removeEvent(item.airedToday.id) : airPlants([item.plant.code]))
-              }
-              className={cn(
-                'lift inline-flex h-touch shrink-0 items-center gap-2 rounded-md px-4 text-[0.875rem] font-semibold active:opacity-70',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf',
-                done
-                  ? 'border border-transparent bg-leaf-tint text-leaf hover:text-leaf-deep'
-                  : 'border border-line-strong text-ink hover:border-ink-faint hover:bg-sunk',
-              )}
-            >
-              <Icon name="air" size={16} />
-              Done
-            </button>
-          ) : null}
-        </div>
-      </Card>
+    <section>
+      <Head title="Hardening off" item={item} />
+      {canTick ? (
+        <Task
+          thing="lid"
+          done={done}
+          title={week.today}
+          note={done ? 'Done today' : `Week ${item.week + 1} of ${HARDEN_WEEKS.length}`}
+          label={`${item.plant.name}: lid was off`}
+          onPress={() => void (item.airedToday ? removeEvent(item.airedToday.id) : airPlants([code]))}
+        />
+      ) : (
+        <p className="mt-1">{week.today}</p>
+      )}
+      <div className="mt-2">
+        <Fact name="Started">{formatDayMonth(item.start.date)}</Fact>
+        {next ? <Fact name="Next week">{next.today}</Fact> : null}
+      </div>
     </section>
   )
 }
 
 function PonCard({ item }: { item: IntoPon }) {
-  const next = item.wateredToday
-    ? 'done today'
-    : item.nextIn === 0
-      ? 'today'
-      : item.nextIn === 1
-        ? 'tomorrow'
-        : `in ${item.nextIn} days`
+  const done = item.wateredToday !== null
+  const when =
+    item.nextIn === 0 ? 'today' : item.nextIn === 1 ? 'tomorrow' : `in ${plural(item.nextIn, 'day')}`
 
   return (
-    <section className="mt-8">
-      <CardHead title="Into pon" item={item} />
-      <Card className="mt-2 px-4">
-        <div className="flex items-center gap-3 py-3">
-          <IconChip icon="droplet" tone="water" size={38} />
-          <div className="min-w-0 flex-1">
-            <div className="text-[0.9375rem] font-medium">Water from the top</div>
-            <div className="text-[0.8125rem] text-ink-faint">
-              every {PON_EVERY_DAYS} days, not the reservoir
-            </div>
-          </div>
-          <div
-            className={cn(
-              'shrink-0 text-right text-[0.875rem]',
-              item.due && !item.wateredToday ? 'font-semibold text-water' : 'font-mono text-ink-muted',
-            )}
-          >
-            {next}
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-line py-1">
-          <span className="min-w-0 truncate font-mono text-micro uppercase tracking-[0.04em] text-ink-muted">
-            {item.waterings.length > 0
-              ? item.waterings.map((event) => formatDayMonth(event.date)).join(' · ')
-              : `since ${formatDayMonth(item.start.date)}`}
-          </span>
-          <div className="flex shrink-0 items-center gap-4">
-            <QuietLink onClick={() => void stop(item)}>Stop</QuietLink>
-            <Longer item={item} kind="pon" />
-          </div>
-        </div>
-      </Card>
+    <section>
+      <Head title="Into pon" item={item} />
+      <Task
+        thing="can"
+        done={done}
+        title="Water from the top"
+        note={done ? 'Done today' : `Next ${when}, not the reservoir`}
+        label={`${item.plant.name}: watered from the top`}
+        onPress={() => void tick(item)}
+      />
+      <div className="mt-2">
+        <Fact name="Every">{plural(PON_EVERY_DAYS, 'day')}</Fact>
+        <Fact name={item.waterings.length > 0 ? 'Watered on' : 'Started'}>
+          {item.waterings.length > 0
+            ? item.waterings.map((event) => formatDayMonth(event.date)).join(', ')
+            : formatDayMonth(item.start.date)}
+        </Fact>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-6">
+        <Longer item={item} kind="pon" />
+        <TextLink onClick={() => void stop(item)}>Stop</TextLink>
+      </div>
     </section>
   )
 }
 
 function QuarantineCard({ item }: { item: Quarantine }) {
   const left = item.length - item.day
-
   return (
-    <section className="mt-8">
-      <CardHead title="Quarantine" item={item} />
-      <Card className="mt-2 px-4">
-        <div className="flex items-center gap-3 py-3">
-          <IconChip icon="place" tone="ink" size={38} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[0.9375rem] font-medium">In {item.place.name}</div>
-            <div className="text-[0.8125rem] text-ink-faint">
-              since {formatDayMonth(item.since)}
-            </div>
-          </div>
-          <div
-            className={cn(
-              'shrink-0 text-right text-[0.875rem]',
-              left > 0 ? 'font-mono text-ink-muted' : 'font-semibold text-leaf',
-            )}
-          >
-            {left > 0 ? `${plural(left, 'day')} to go` : 'can come down'}
-          </div>
-        </div>
-        <div className="flex items-center justify-end gap-3 border-t border-line py-1">
-          <Longer item={item} kind="quarantine" />
-        </div>
-      </Card>
+    <section>
+      <Head title="Quarantine" item={item} />
+      <div className="mt-1">
+        <Fact name={`In ${item.place.name} since`}>{formatDayMonth(item.since)}</Fact>
+        <Fact name="Then" strong={left <= 0}>
+          {left > 0 ? `${plural(left, 'day')} to go` : 'it can come down'}
+        </Fact>
+      </div>
+      <Longer item={item} kind="quarantine" />
     </section>
   )
 }
@@ -281,12 +221,10 @@ function QuarantineCard({ item }: { item: Quarantine }) {
 function Longer({ item, kind }: { item: IntoPon | Quarantine; kind: 'pon' | 'quarantine' }) {
   if (item.extended) {
     return (
-      <span className="flex min-h-touch shrink-0 items-center text-[0.8125rem] text-ink-faint">
-        two weeks longer
-      </span>
+      <span className="flex min-h-touch items-center text-ink-muted">Two weeks longer</span>
     )
   }
-  return <QuietLink onClick={() => void longer(item, kind)}>2 weeks longer</QuietLink>
+  return <TextLink onClick={() => void longer(item, kind)}>2 weeks longer</TextLink>
 }
 
 /** The weeks of pon end now: the card goes, so the toast says why. */
@@ -329,167 +267,93 @@ const KIND_LABELS: readonly (readonly [Settling['kind'], string])[] = [
   ['quarantine', 'Quarantine'],
 ]
 
-/**
- * Whatever of settling in asks for something today — the rows only; see
- * `Chores` for where they sit.
- *
- * Cut by kind under the same drawer label the cachepots use for a room: three
- * kinds of care mixed in one list made every row say which kind it was, and
- * the label says it once.
- */
-export function SettlingRows() {
+/** Whatever of settling in asks for something today, cut by kind. */
+export function SettlingSheet({ onClose }: { onClose: () => void }) {
   const state = useStore()
   const items = settlingToday(state)
+  const waiting = items.filter((item) => tickable(item) && !doneToday(item))
 
   return (
-    <>
+    <Sheet open onClose={onClose} title="Settling in">
+      {items.length === 0 ? <p className="text-ink-muted">Nothing more today.</p> : null}
       {KIND_LABELS.map(([kind, name]) => {
         const members = items.filter((item) => item.kind === kind)
         if (members.length === 0) return null
         return (
-          <div key={kind} className="mt-4 first:mt-2">
-            <DrawerLabel name={name} count={members.length} />
-            <Rows className="border-t-0">
-              {members.map((item) => (
-                <SettlingRow key={`${item.kind}-${item.plant.code}`} item={item} />
-              ))}
-            </Rows>
-          </div>
+          <section key={kind} className="mt-6 first:mt-0">
+            <h3 className="font-display text-room">{name}</h3>
+            {members.map((item) => (
+              <SettlingRow key={item.plant.code} item={item} />
+            ))}
+          </section>
         )
       })}
-    </>
+      {waiting.length > 1 ? (
+        <Plank foot onClick={() => void Promise.all(waiting.map((item) => tick(item)))}>
+          {`All ${waiting.length} done`}
+        </Plank>
+      ) : null}
+    </Sheet>
   )
 }
 
-/** Every tick still owed, in one press — only when there is more than one. */
-export function AllSettled() {
-  const state = useStore()
-  const waiting = settlingToday(state).filter((item) => tickable(item) && !doneToday(item))
-  if (waiting.length < 2) return null
-
-  return (
-    <Button
-      size="sm"
-      variant="outline"
-      onClick={() => void Promise.all(waiting.map((item) => tick(item)))}
-    >
-      All done
-    </Button>
-  )
-}
-
-/** What today asks, and where in its weeks it is. The kind is the label over
- *  the rows, so the row no longer says it. */
-function rowText(item: Settling): [string, string] {
+/** What today asks, and where in its weeks it is. */
+function rowText(item: Settling): string {
   if (item.kind === 'harden') {
-    if (item.phase === 'waiting') {
-      return ['ready to start?', `${Math.floor(item.daysIn / 7)} wk in`]
-    }
-    return [HARDEN_WEEKS[item.week]!.short, `week ${item.week + 1} of ${HARDEN_WEEKS.length}`]
+    if (item.phase === 'waiting') return `Ready to start? ${plural(Math.floor(item.daysIn / 7), 'week')} in`
+    const week = HARDEN_WEEKS[item.week]!
+    return `${week.today}, week ${item.week + 1} of ${HARDEN_WEEKS.length}`
   }
   if (item.kind === 'pon') {
-    return [
-      'from the top',
-      `week ${Math.floor(item.day / 7) + 1} of ${Math.ceil(item.length / 7)}`,
-    ]
+    return `Water from the top, week ${Math.floor(item.day / 7) + 1} of ${Math.ceil(item.length / 7)}`
   }
-  return ['can come down', `${item.place.name} · ${Math.round(item.length / 7)} wk`]
+  return `${plural(Math.round(item.length / 7), 'week')} in ${item.place.name}, can move on`
 }
 
-const GLYPH: Record<'harden' | 'pon', IconName> = { harden: 'air', pon: 'droplet' }
-
 function SettlingRow({ item }: { item: Settling }) {
-  const done = doneToday(item)
-  const species = formatSpecies(item.plant)
-  const [what, meta] = rowText(item)
-  const name = item.plant.name
+  const { plant } = item
 
+  if (tickable(item)) {
+    return (
+      <JobRow
+        plant={plant}
+        word={rowText(item)}
+        done={doneToday(item)}
+        thing={item.kind === 'pon' ? 'can' : 'lid'}
+        label={item.kind === 'pon' ? `${plant.name}: watered from the top` : `${plant.name}: lid was off`}
+        onPress={() => void tick(item)}
+      />
+    )
+  }
+
+  // The two that are not ticks: a beginning, and a move to another room.
+  const start = item.kind === 'harden'
   return (
-    <div className="flex min-h-touch items-center gap-3 border-b border-line px-3 py-3">
-      <PlantThumb plant={item.plant} />
-
-      <a
-        href={routes.plant(item.plant.code)}
-        className={cn('flex min-w-0 flex-1 flex-col', done && 'text-ink-faint')}
-      >
-        <span className="truncate font-display text-[1.09375rem] leading-[1.375rem] font-medium">
-          {name}
+    <div className="flex items-center gap-3 border-b border-line py-2">
+      <a href={routes.plant(plant.code)} className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="flex h-16 w-14 shrink-0 items-end justify-center">
+          <PlantArt plant={plant} width={50} />
         </span>
-        {species ? (
-          <span
-            className={cn(
-              'truncate text-[0.8125rem] leading-[1.0625rem]',
-              done ? 'text-ink-faint' : 'text-ink-muted',
-            )}
-          >
-            {species}
-          </span>
-        ) : null}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{plant.name}</span>
+          <SpeciesText plant={plant} className="truncate" />
+          <span className="block text-label text-ink-muted">{rowText(item)}</span>
+        </span>
       </a>
-
-      <span
-        className={cn(
-          'shrink-0 text-right text-[0.8125rem] leading-[1.0625rem] whitespace-nowrap',
-          done ? 'text-ink-faint' : 'text-ink-muted',
-        )}
+      <TextLink
+        aria-label={
+          item.kind === 'quarantine'
+            ? `${plant.name}: move out of ${item.place.name}`
+            : `${plant.name}: start hardening off`
+        }
+        onClick={() =>
+          start
+            ? void startSettling(plant.code, 'harden')
+            : navigate(routes.edit(plant.code, 'lives'))
+        }
       >
-        {done ? 'done' : what}
-        <br />
-        <span className="font-mono text-micro text-ink-faint">{meta}</span>
-      </span>
-
-      {item.kind === 'harden' && item.phase === 'waiting' ? (
-        <Button
-          size="sm"
-          variant="accent"
-          aria-label={`${name}: start hardening off`}
-          onClick={() => void startSettling(item.plant.code, 'harden')}
-          className="px-3"
-        >
-          Start
-        </Button>
-      ) : item.kind === 'quarantine' ? (
-        // The same round button as the ticks beside it, so a column of them
-        // ends on one edge: a word here was wider than a glyph, and the text
-        // before it shifted on this row and no other.
-        <button
-          type="button"
-          aria-label={`${name}: move out of ${item.place.name}`}
-          title="Move"
-          onClick={() => navigate(routes.edit(item.plant.code, 'lives'))}
-          className={cn(
-            'lift flex size-touch shrink-0 items-center justify-center rounded-full active:opacity-70',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf',
-            'border border-line-strong text-ink-muted hover:border-ink-faint hover:text-ink',
-          )}
-        >
-          <Icon name="place" size={20} />
-        </button>
-      ) : (
-        <button
-          type="button"
-          aria-pressed={done}
-          aria-label={
-            item.kind === 'pon' ? `${name}: watered from the top` : `${name}: lid was off`
-          }
-          title={done ? 'Done — press to take it back' : undefined}
-          onClick={() => void tick(item)}
-          className={cn(
-            'lift flex size-touch shrink-0 items-center justify-center rounded-full active:opacity-70',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf',
-            done
-              ? item.kind === 'pon'
-                ? 'border border-transparent bg-water-tint text-water'
-                : 'border border-transparent bg-leaf-tint text-leaf'
-              : cn(
-                  'border border-line-strong hover:border-ink-faint',
-                  item.kind === 'pon' ? 'text-water' : 'text-ink-muted hover:text-ink',
-                ),
-          )}
-        >
-          <Icon name={GLYPH[item.kind]} size={20} />
-        </button>
-      )}
+        {start ? 'Start' : 'Move'}
+      </TextLink>
     </div>
   )
 }

@@ -15,7 +15,7 @@ import { parseBackup, BackupParseError } from '../src/data/backup'
 import { migrateEvent, migratePlant, migrateVocab } from '../src/data/migrate'
 import { compareWishes, rankForNewWish, ranksForMove } from '../src/data/wishOrder'
 import { daysBetween, inputValueToISO, isoToInputValue, isoWeek } from '../src/lib/date'
-import { formatSpecies, normalizeCross, parseDecimal, priceInputValue, toRoman, fromRoman } from '../src/lib/format'
+import { formatSpecies, normalizeCross, parseDecimal, priceInputValue, toRoman, fromRoman, speciesParts } from '../src/lib/format'
 import { parseRoute } from '../src/lib/router'
 import {
   ancestorsOf,
@@ -410,8 +410,11 @@ test.describe('routing', () => {
     expect(parseRoute('#edit/MON-8F3A')).toEqual({ name: 'edit', code: 'MON-8F3A', part: 'what' })
     expect(parseRoute('#edit/MON-8F3A/lives')).toEqual({ name: 'edit', code: 'MON-8F3A', part: 'lives' })
     expect(parseRoute('#edit/MON-8F3A/nonsense')).toEqual({ name: 'edit', code: 'MON-8F3A', part: 'what' })
-    expect(parseRoute('')).toEqual({ name: 'today' })
-    expect(parseRoute('#whatever')).toEqual({ name: 'today' })
+    expect(parseRoute('')).toEqual({ name: 'today', room: null })
+    expect(parseRoute('#settings')).toEqual({ name: 'settings', part: null })
+    expect(parseRoute('#settings/places')).toEqual({ name: 'settings', part: 'places' })
+    expect(parseRoute('#settings/nonsense')).toEqual({ name: 'settings', part: null })
+    expect(parseRoute('#whatever')).toEqual({ name: 'today', room: null })
   })
 })
 
@@ -898,6 +901,15 @@ test.describe('the collection\u2019s milestones', () => {
   })
 })
 
+const sources = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? sources(join(dir, entry.name))
+      : entry.name.endsWith('.tsx')
+        ? [join(dir, entry.name)]
+        : [],
+  )
+
 test.describe('spacing', () => {
   /**
    * The scale in `styles.css`, enforced. Tailwind will happily build `px-3.5`
@@ -913,15 +925,6 @@ test.describe('spacing', () => {
   // Numbers and arbitrary values only: a word after the dash is either a named
   // token or not a class at all (`right-aligned` in a comment).
   const CLASS = new RegExp(`(?<![\\w-])-?${PROPS}-(\\d+(?:\\.\\d+)?|px|\\[[^\\]]+\\])(?![\\w.\\[-])`, 'g')
-
-  const sources = (dir: string): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-      entry.isDirectory()
-        ? sources(join(dir, entry.name))
-        : entry.name.endsWith('.tsx')
-          ? [join(dir, entry.name)]
-          : [],
-    )
 
   /** An arbitrary value is allowed when every length in it comes from the
    *  scale: `--spacing(n)` on a step, the safe area, a token, or a hairline. */
@@ -1499,5 +1502,36 @@ test.describe('a damaged backup', () => {
       origin: { type: null, from: '', date: null, price: null },
     })
     expect(Date.parse(plant!.createdAt)).toBe(0)
+  })
+})
+
+test.describe('type', () => {
+  test('every size is a step of the ramp, in the app and on the shelves', () => {
+    const strays: string[] = []
+    const steps = new Set([14, 15, 16, 18, 20, 23, 28, 36, 44])
+    const check = (file: string, pattern: RegExp) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((line, index) => {
+          for (const [found, size, unit] of line.matchAll(pattern)) {
+            if (unit !== 'px' || !steps.has(Number(size))) strays.push(`${file}:${index + 1}  ${found}`)
+          }
+        })
+
+    // A size in brackets is one nobody named.
+    for (const file of sources('src')) check(file, /text-\[([\d.]+)(rem|px|em)\]/g)
+    check('src/scene.css', /(?:font-size|--f): *([\d.]+)(px|rem|em)/g)
+
+    expect(strays, 'off the type ramp: see Typography in DESIGN.md').toEqual([])
+  })
+
+  test('the Latin of a name leans, a cultivar and its variegation do not', () => {
+    const name = { genus: 'Alocasia', species: 'baginda', cultivar: 'Dragon Scale', variegation: 'albo' }
+    expect(speciesParts(name)).toEqual({ latin: 'Alocasia baginda', rest: "'Dragon Scale' albo" })
+    expect(speciesParts({ ...name, species: '', cross: 'a × b' }).latin).toBe('Alocasia (a × b)')
+    expect(speciesParts({ ...name, genus: '', species: '', variegation: '' })).toEqual({
+      latin: '',
+      rest: "'Dragon Scale'",
+    })
   })
 })

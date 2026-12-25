@@ -56,24 +56,30 @@ export function formatPotSize(cm: number | null): string {
  *  The variegation is the only part that stays unquoted, and it trails the
  *  cultivar even when there is no cultivar to trail: `Monstera deliciosa albo`
  *  is how that plant is written and sold. */
-export function formatSpecies({
-  genus,
-  species,
-  cross = '',
-  cultivar,
-  variegation = '',
-}: {
+export function formatSpecies(plant: SpeciesFields): string {
+  const { latin, rest } = speciesParts(plant)
+  return [latin, rest].filter(Boolean).join(' ')
+}
+
+/** The same name in its two halves, because they are set differently: genus
+ *  and epithet are Latin and lean, a cultivar and its variegation stand up. */
+export function speciesParts({ genus, species, cross = '', cultivar, variegation = '' }: SpeciesFields): SpeciesParts {
+  const epithet = cross ? (cultivar ? `(${cross})` : cross) : species
+  return {
+    latin: [genus, epithet].filter(Boolean).join(' '),
+    rest: [cultivar && `'${cultivar}'`, variegation].filter(Boolean).join(' '),
+  }
+}
+
+export type SpeciesParts = { latin: string; rest: string }
+
+export type SpeciesFields = {
   genus: string
   species: string
   /** Wins over `species` if some imported record carries both. */
   cross?: string
   cultivar: string
   variegation?: string
-}): string {
-  const epithet = cross ? (cultivar ? `(${cross})` : cross) : species
-  const binomial = [genus, epithet].filter(Boolean).join(' ')
-  const named = cultivar ? (binomial ? `${binomial} '${cultivar}'` : `'${cultivar}'`) : binomial
-  return [named, variegation].filter(Boolean).join(' ')
 }
 
 /** The same name with the genus taken off the front: `deliciosa 'Thai

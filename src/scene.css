@@ -1,0 +1,1841 @@
+/* ---------------------------------------------------------------------------
+   The scene: the wall, the shelf, and what stands on it.
+
+   Drawn in pixels, not on the spacing scale. A plate is screwed to a plank and
+   a pot stands on its edge; those are the measures of an object, and rounding
+   them to the page's rhythm would leave the pot floating. Everything around
+   the scene — text, rows, forms — keeps to the scale as before.
+--------------------------------------------------------------------------- */
+
+@layer components {
+  /* The plank itself: 30px, with a lighter edge where the light falls on it. */
+  .wood {
+    box-sizing: border-box;
+    height: 30px;
+    background: var(--color-wood);
+    border-top: 3px solid var(--color-wood-edge);
+  }
+
+  /* A row of plants that wraps, with one shelf under every row. Each cell
+     carries the shelf at its own foot, run out far past both sides and clipped
+     by the grid, so a half-filled last row still stands on a whole plank. */
+  .shelves {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
+    overflow: clip;
+  }
+
+  .stand {
+    position: relative;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .stand::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: var(--rise);
+    left: -2400px;
+    right: -2400px;
+    box-sizing: border-box;
+    height: 30px;
+    background: var(--color-wood);
+    border-top: 3px solid var(--color-wood-edge);
+  }
+
+  /* Where a drawing stands: its foot on the edge of the plank. */
+  .stage {
+    display: flex;
+    width: 100%;
+    height: var(--rise);
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  /* The name of a plant: a cream plate, screwed to the shelf at both ends. */
+  .plate {
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: 21px;
+    padding: 0 9px;
+    overflow: hidden;
+    border-radius: 3px;
+    background:
+      radial-gradient(circle at 4.5px 50%, var(--color-nail) 1.2px, transparent 1.7px),
+      radial-gradient(circle at calc(100% - 4.5px) 50%, var(--color-nail) 1.2px, transparent 1.7px),
+      var(--color-nameplate);
+    box-shadow: 0 1px 1px rgb(80 48 16 / 0.5);
+    font-size: 15px;
+    line-height: 21px;
+    font-weight: 600;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .plate-lg {
+    height: 26px;
+    padding: 0 13px;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  /* The plate's place on the plank. Taller than the plate itself, down past
+     the wood, so a thumb has 44px to land on. */
+  .plate-row {
+    display: flex;
+    width: 100%;
+    height: 30px;
+    box-sizing: border-box;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 6px;
+  }
+
+  /* The way back: a wooden pointer, saying where to. */
+  .sign {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+    filter: drop-shadow(0 2px 1px rgb(80 48 16 / 0.4));
+  }
+
+  .sign > span {
+    display: flex;
+    height: 36px;
+    max-width: 11rem;
+    box-sizing: border-box;
+    align-items: center;
+    padding: 0 16px 0 27px;
+    border-top: 3px solid var(--color-wood-edge);
+    background:
+      radial-gradient(circle at 17px 50%, var(--color-nail) 2.2px, transparent 2.7px),
+      var(--color-wood);
+    clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 50%);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* The paper label tied to the pot, with the hole the string goes through. */
+  .tag {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+    filter: drop-shadow(0 2px 1px rgb(20 41 31 / 0.35));
+  }
+
+  .tag > span {
+    display: flex;
+    height: 36px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 13px 0 25px;
+    background:
+      radial-gradient(
+        circle at 13px 50%,
+        var(--color-wall) 3.5px,
+        var(--color-nail) 4px,
+        var(--color-nail) 5px,
+        transparent 5.5px
+      ),
+      var(--color-nameplate);
+    clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 70%, 0 30%);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+
+  /* What finishes a sheet or a room: the plank at its foot, two nails in it. */
+  .plank {
+    display: flex;
+    width: 100%;
+    min-height: 54px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-top: 4px solid var(--color-wood-edge);
+    background:
+      radial-gradient(circle at 14px 50%, var(--color-nail) 2.5px, transparent 3px),
+      radial-gradient(circle at calc(100% - 14px) 50%, var(--color-nail) 2.5px, transparent 3px),
+      var(--color-wood);
+    color: var(--color-ink);
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* From a name to its value. Dots mean the row can be pressed; a row that is
+     only there to be read has none. */
+  .dots {
+    flex: 1 1 1rem;
+    min-width: 1rem;
+    border-bottom: 1.5px dotted #a9b2a6;
+    transform: translateY(1.5px);
+  }
+
+  /* A photograph, framed. */
+  .framed {
+    box-sizing: border-box;
+    background: var(--color-surface);
+    padding: 8px;
+    box-shadow: 0 6px 12px -6px rgb(20 41 31 / 0.4);
+  }
+
+  /* Things you can take hold of answer by lifting a hair off the shelf. */
+  .grasp > img,
+  .grasp .takes {
+    transition: transform 0.2s var(--ease-grow);
+    transform-origin: 50% 100%;
+  }
+
+  @media (hover: hover) {
+    .grasp:hover > img,
+    .grasp:hover .takes {
+      transform: translateY(-3px) rotate(-3deg);
+    }
+
+    .warmwood:hover {
+      filter: brightness(1.04);
+    }
+  }
+
+  /* A part of the plant page. Under a pointer it warms, and its pen appears;
+     on a phone the part is simply pressed. */
+  .part-press {
+    position: absolute;
+    inset: -4px -10px;
+    border-radius: 6px;
+  }
+
+  .part-pen {
+    position: absolute;
+    top: 14px;
+    right: 10px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .part-press:focus-visible .part-pen {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .part:hover > .part-press {
+      background: rgb(20 41 31 / 0.045);
+    }
+
+    .part:hover .part-pen {
+      opacity: 1;
+    }
+  }
+
+  /* --- one plant, drinking ------------------------------------------------
+
+     Two drawings lie on top of each other: the thirsty one and the one that
+     stands up. The can comes in, tips, pours, and the first gives way to the
+     second. On Today the plant then steps back into shadow, because it is
+     done; on its own page it stays. */
+  .drink {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    line-height: 0;
+  }
+
+  .drink > img {
+    display: block;
+    width: 100%;
+    transform-origin: 50% 100%;
+  }
+
+  .drink > .fresh {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    opacity: 0;
+  }
+
+  .drink[data-watered='shade'] > .dry,
+  .drink[data-watered='stay'] > .dry {
+    opacity: 0;
+  }
+
+  .drink[data-watered='shade'] > .fresh,
+  .shade {
+    filter: brightness(0);
+    opacity: 0.2;
+  }
+
+  .drink[data-watered='stay'] > .fresh {
+    opacity: 1;
+  }
+
+  .drink > .pour {
+    position: absolute;
+    z-index: 3;
+    top: -4%;
+    right: -6%;
+    width: 50%;
+    opacity: 0;
+    transform-origin: 60% 60%;
+  }
+
+  .drink > .drops {
+    position: absolute;
+    z-index: 3;
+    top: 30%;
+    left: 42%;
+    width: 3px;
+    height: 8px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow:
+      6px 5px 0 #fff,
+      -5px 9px 0 #fff;
+    opacity: 0;
+  }
+
+  .drink[data-pouring] > .dry {
+    animation: scene-leave 2.6s ease-in-out var(--wait, 0s) both;
+  }
+
+  .drink[data-pouring][data-watered='shade'] > .fresh {
+    animation: scene-wake 2.6s ease-in-out var(--wait, 0s) both;
+  }
+
+  .drink[data-pouring][data-watered='stay'] > .fresh {
+    animation: scene-perk 2.6s ease-in-out var(--wait, 0s) both;
+  }
+
+  .drink[data-pouring] > .pour {
+    animation: scene-pour 2.6s ease-in-out var(--wait, 0s) both;
+  }
+
+  .drink[data-pouring] > .drops {
+    animation: scene-drops 2.6s ease-in-out var(--wait, 0s) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drink[data-pouring] > * {
+      animation: none;
+    }
+  }
+}
+
+@keyframes scene-leave {
+  0%,
+  42% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes scene-wake {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(1, 0.92);
+    filter: none;
+  }
+  48% {
+    opacity: 1;
+    transform: scale(0.97, 1.07);
+  }
+  56% {
+    transform: scale(1.02, 0.97);
+  }
+  64%,
+  78% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  100% {
+    opacity: 0.2;
+    transform: none;
+    filter: brightness(0);
+  }
+}
+
+@keyframes scene-perk {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(1, 0.92);
+  }
+  48% {
+    opacity: 1;
+    transform: scale(0.97, 1.07);
+  }
+  56% {
+    transform: scale(1.02, 0.97);
+  }
+  64%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes scene-pour {
+  0% {
+    opacity: 0;
+    transform: translate(10px, -4px);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  22%,
+  52% {
+    opacity: 1;
+    transform: rotate(-30deg);
+  }
+  62% {
+    opacity: 1;
+    transform: none;
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: translate(10px, -4px);
+  }
+}
+
+@keyframes scene-drops {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  24% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  35% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  38% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@layer components {
+  /* A sheet's own inset, so the plank at its foot can run past it. */
+  .sheet-pad {
+    --pad: 16px;
+    --foot: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    padding: 14px var(--pad) var(--foot);
+  }
+
+  @media (min-width: 48rem) {
+    .sheet-pad {
+      --pad: 24px;
+    }
+  }
+
+  .plank-foot {
+    position: sticky;
+    z-index: 5;
+    bottom: calc(-1 * var(--foot));
+    width: calc(100% + 2 * var(--pad));
+    margin: 24px calc(-1 * var(--pad)) calc(-1 * var(--foot));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* The wall at the head of a sheet, edge to edge. */
+  .sheet-wall {
+    margin: -14px calc(-1 * var(--pad)) 0;
+  }
+
+  /* The collection: every genus a shelf. A phone sets a genus of one beside
+     the next; from `md` genera share a row by how many plants they hold. */
+  .genera {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 16px;
+  }
+
+  .genus {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .genus-one {
+    grid-column: span 1;
+  }
+
+  @media (min-width: 48rem) {
+    .genera {
+      grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+      gap: 40px 0;
+    }
+
+    .genus {
+      display: grid;
+      grid-column: var(--span);
+      grid-template-columns: subgrid;
+      align-content: start;
+    }
+
+    .genus > * {
+      grid-column: 1 / -1;
+    }
+
+    .genus > .shelves {
+      grid-template-columns: subgrid;
+    }
+  }
+}
+
+@layer components {
+  /* One shelf with everything on it in a single row: Today on a phone, the
+     head of a sheet. The plank runs behind, the names lie on it. */
+  .scene-row {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    height: 142px;
+    align-items: flex-start;
+    padding: 0 4px;
+  }
+
+  .scene-row::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    height: 30px;
+    background: var(--color-wood);
+    border-top: 3px solid var(--color-wood-edge);
+  }
+
+  /* As wide as its plant or its name asks, so a long name takes its room from
+     a short one before it is cut. */
+  .scene-cell {
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 0 2px;
+  }
+
+  .scene-row .plate:not(.plate-lg) {
+    padding: 0 8px;
+  }
+
+  /* A room in 74 pixels. */
+  .thumb {
+    flex-shrink: 0;
+    width: 74px;
+    overflow: hidden;
+    border-radius: 4px 4px 0 0;
+    background: var(--wall);
+    border-bottom: 7px solid var(--color-wood);
+    box-shadow: inset 0 -1.5px 0 var(--color-wood-edge);
+  }
+
+  .thumb > span {
+    display: flex;
+    height: 58px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+}
+
+@layer components {
+  /* Everything you can write down, on two shelves; the word is in the wood. */
+  .sheet-bleed {
+    margin-right: calc(-1 * var(--pad));
+    margin-left: calc(-1 * var(--pad));
+  }
+
+  .things {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--color-wall);
+    overflow: hidden;
+  }
+
+  .thing {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .thing:focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: -3px;
+  }
+
+  .thing-stage {
+    display: flex;
+    height: 84px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .thing-name {
+    box-sizing: border-box;
+    height: 30px;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+    font-size: 15px;
+    line-height: 27px;
+    text-align: center;
+  }
+
+  .thing[aria-checked='true'] .thing-stage {
+    background: rgb(255 255 255 / 0.65);
+  }
+
+  .thing[aria-checked='true'] .thing-name {
+    font-weight: 600;
+    background: var(--color-nameplate);
+    border-top-color: var(--color-nail);
+  }
+
+  /* The empty end of the second shelf is still a shelf. */
+  .things::after {
+    content: '';
+    align-self: end;
+    box-sizing: border-box;
+    height: 30px;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+  }
+}
+
+@layer components {
+  /* --- the plant page's shelf ---------------------------------------------
+
+     Three arrangements of the same wall. A phone hangs the frame at the left
+     and stands the plant at the right, the can under the frame. From `md` the
+     notepad joins the can; from `xl` there is wall enough for three frames. */
+  .bench {
+    position: relative;
+    height: 334px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .bench-wood {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    height: 32px;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+  }
+
+  .bench-sign {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    left: 12px;
+  }
+
+  .bench-tag {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    right: 12px;
+  }
+
+  .bench-frame {
+    position: absolute;
+    top: 72px;
+    left: 16px;
+    width: 138px;
+    height: 148px;
+  }
+
+  .bench-small {
+    display: none;
+  }
+
+  .bench-row {
+    position: absolute;
+    right: 0;
+    bottom: 32px;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 8px 0 44px;
+    /* It is as tall as the plant and lies over the photographs, so only what
+       stands in it can be pressed. */
+    pointer-events: none;
+  }
+
+  .bench-row > button {
+    pointer-events: auto;
+  }
+
+  .bench-can {
+    width: 74px;
+  }
+
+  .bench-plant {
+    position: relative;
+    z-index: 1;
+    width: 158px;
+    margin-left: auto;
+  }
+
+  .bench-plant > .drink {
+    width: 100% !important;
+  }
+
+  .bench-plate {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 5px);
+    left: 50%;
+    display: flex;
+    max-width: 230px;
+    transform: translateX(-50%);
+  }
+
+  @media (max-width: 47.99rem) {
+    /* The name on a phone hangs from the right, so a long one runs back over
+       the plank instead of off the edge. */
+    .bench-plate {
+      right: 0;
+      left: auto;
+      max-width: 220px;
+      transform: none;
+    }
+
+    .bench-plate > .plate {
+      min-width: 158px;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .bench {
+      height: 344px;
+    }
+
+    .bench-wood {
+      height: 38px;
+    }
+
+    .bench-sign {
+      top: 24px;
+      left: 24px;
+    }
+
+    .bench-tag {
+      top: 24px;
+      right: 24px;
+    }
+
+    .bench-frame {
+      top: 84px;
+      left: 32px;
+      width: 180px;
+      height: 188px;
+    }
+
+    .bench-row {
+      bottom: 38px;
+      justify-content: flex-end;
+      gap: 28px;
+      padding: 0 24px 0 0;
+    }
+
+    .bench-can {
+      width: 100px;
+    }
+
+    .bench-plant {
+      width: 212px;
+      margin-left: 0;
+    }
+
+    .bench-plate {
+      top: calc(100% + 6px);
+      max-width: 300px;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .bench-frame {
+      top: 28px;
+      left: 190px;
+      width: 240px;
+      height: 244px;
+    }
+
+    .bench-row {
+      padding-right: 64px;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .bench-frame {
+      width: 320px;
+    }
+
+    .bench-row {
+      gap: 40px;
+      padding-right: 140px;
+    }
+
+    .bench-can {
+      width: 112px;
+    }
+
+    .bench-plant {
+      width: 226px;
+    }
+  }
+
+  /* The two smaller photographs want a shelf long enough for everything else
+     that stands on it. */
+  @media (min-width: 88rem) {
+    .bench-small {
+      position: absolute;
+      top: 28px;
+      left: 530px;
+      display: flex;
+      width: 180px;
+      height: 244px;
+      flex-direction: column;
+      gap: 16px;
+    }
+  }
+
+  .framed-small {
+    box-sizing: border-box;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    background: var(--color-surface);
+    padding: 3px;
+    box-shadow: 0 2px 4px -1px rgb(20 41 31 / 0.4);
+  }
+
+  /* The parts under the shelf: one column, two on a tablet with the last one
+     running under both, three on a desktop. */
+  .plant-parts {
+    display: grid;
+    gap: 32px 48px;
+  }
+
+  .plant-last {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  @media (min-width: 48rem) {
+    .plant-parts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .plant-last {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: start;
+      gap: 32px 48px;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .plant-parts {
+      grid-template-columns: minmax(0, 340fr) minmax(0, 440fr) minmax(0, 340fr);
+      gap: 32px 64px;
+    }
+
+    .plant-last {
+      display: flex;
+      grid-column: auto;
+      align-items: stretch;
+    }
+  }
+
+  /* The family's shelf. A long line goes on along a second shelf, so nobody
+     stands out of sight. */
+  .family {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: hidden;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .kin {
+    display: flex;
+    min-width: 85px;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .kin-stage {
+    display: flex;
+    height: 92px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .kin-wood {
+    display: flex;
+    box-sizing: border-box;
+    height: 30px;
+    justify-content: center;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+    padding: 3px 3px 0;
+    white-space: nowrap;
+  }
+
+  .kin-word {
+    flex: 1;
+    background: var(--color-paper);
+    padding: 4px 4px 0;
+    color: var(--color-ink-muted);
+    font-size: 15px;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+@layer components {
+  /* Photographs as prints on a shelf, the one being looked at lifted off it. */
+  .prints {
+    display: flex;
+    flex-shrink: 0;
+    overflow-x: auto;
+    padding: 8px 16px env(safe-area-inset-bottom, 0px);
+    background: linear-gradient(
+      var(--color-wall) calc(100% - 34px - env(safe-area-inset-bottom, 0px)),
+      var(--color-wood-edge) 0,
+      var(--color-wood-edge) calc(100% - 31px - env(safe-area-inset-bottom, 0px)),
+      var(--color-wood) 0
+    );
+    /* The shelf stays put while the prints slide along it. */
+    background-attachment: scroll;
+    scrollbar-width: none;
+  }
+
+  .print {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 8px;
+  }
+
+  .print .framed-small {
+    transition: transform 180ms ease;
+  }
+
+  .print:hover .framed-small {
+    transform: translateY(-3px);
+  }
+
+  .print[aria-current='true'] .framed-small {
+    transform: translateY(-3px) rotate(-1.5deg);
+    outline: 2px solid var(--color-ink);
+  }
+
+  .print:focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: -2px;
+  }
+
+  .print-day,
+  .print-year {
+    height: 34px;
+    font-size: 14px;
+    line-height: 36px;
+    white-space: nowrap;
+  }
+
+  .print[aria-current='true'] .print-day,
+  .print-year {
+    font-weight: 600;
+  }
+
+  .print-year {
+    padding: 0 8px 0 4px;
+  }
+
+  /* Every drawing there is, three to a shelf on a phone. */
+  .drawings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    overflow: hidden;
+    border-radius: 6px 6px 0 0;
+    background: var(--color-wall);
+  }
+
+  .drawing {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .drawing-stage {
+    display: flex;
+    height: 104px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .drawing-name {
+    display: flex;
+    box-sizing: border-box;
+    min-height: 40px;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+    padding: 2px 4px;
+    font-size: 14px;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .drawing[aria-checked='true'] .drawing-stage {
+    background: rgb(255 255 255 / 0.65);
+  }
+
+  .drawing[aria-checked='true'] .drawing-name {
+    background: var(--color-nameplate);
+    font-weight: 600;
+  }
+
+  .drawing:focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: -3px;
+  }
+}
+
+@layer components {
+  /* A room's paint, over its own strip of plank. */
+  .swatch {
+    box-sizing: border-box;
+    width: 60px;
+    height: 40px;
+    flex-shrink: 0;
+    border-bottom: 6px solid var(--color-wood);
+    border-radius: 3px 3px 0 0;
+  }
+
+  .painted {
+    display: flex;
+    height: 150px;
+    align-items: flex-end;
+    justify-content: space-evenly;
+    overflow: hidden;
+    border-radius: 6px 6px 0 0;
+    transition: background-color 200ms ease;
+  }
+
+  .paints {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 14px 10px;
+  }
+
+  .paint {
+    min-width: 0;
+    font-size: 15px;
+    line-height: 19px;
+    text-align: left;
+  }
+
+  .paint-chip {
+    display: flex;
+    box-sizing: border-box;
+    height: 56px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 6px;
+    border-bottom: 6px solid var(--color-wood);
+    border-radius: 4px 4px 0 0;
+  }
+
+  .paint[aria-checked='true'] .paint-chip,
+  .paint:focus-visible .paint-chip {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .paint:focus-visible {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* --- a wish: a seed packet in a rack --------------------------------------
+
+     `--w` is how wide the packet is and everything on it follows; `--l` is the
+     room for its label, whose foot is behind the bar it stands in. */
+  .packet {
+    --w: 114px;
+    --l: 66px;
+    display: block;
+    width: var(--w);
+    flex: none;
+    filter: drop-shadow(0 3px 3px rgb(20 41 31 / 0.28));
+    text-align: center;
+    transition: transform 0.2s var(--ease-grow);
+  }
+
+  .packet-paper {
+    display: block;
+    overflow: hidden;
+    border-radius: 3px 3px 0 0;
+    background: #fbf7ea;
+  }
+
+  .packet-front {
+    display: block;
+  }
+
+  .packet-front > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 0.93;
+  }
+
+  .packet-flap {
+    display: block;
+    height: calc(var(--w) * 0.13);
+    background:
+      radial-gradient(
+        circle at 50% 52%,
+        var(--color-ink-muted) calc(var(--w) * 0.026),
+        transparent calc(var(--w) * 0.03)
+      ),
+      repeating-linear-gradient(90deg, rgb(20 41 31 / 0.1) 0 2px, transparent 2px 5px), rgb(20 41 31 / 0.14);
+  }
+
+  /* A cultivar goes to the next line whole, rather than in two. */
+  .species-line:not(.truncate) > span {
+    display: inline-block;
+  }
+
+  .packet-label {
+    display: flex;
+    box-sizing: border-box;
+    height: var(--l);
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    border-top: 2px solid rgb(20 41 31 / 0.75);
+    padding: 0 5px 9px;
+    line-height: 1.15;
+  }
+
+  .packet-label > i {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .packet-label > b {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 14px;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  /* The whole name on one label: in Playfair from 20px up, like any heading. */
+  .packet-label > span {
+    display: -webkit-box;
+    overflow: hidden;
+    font: var(--face, 500 var(--f, 14px) / 1.15 var(--font-ui));
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    text-wrap: balance;
+    white-space: normal;
+  }
+
+  .packet-whole {
+    --w: 168px;
+    --l: 80px;
+    --f: 18px;
+  }
+
+  /* The large one has the whole name on it, however long that is. */
+  .packet-whole > .packet-paper > .packet-label {
+    height: auto;
+    min-height: var(--l);
+  }
+
+  .packet-whole > .packet-paper > .packet-label > span {
+    display: block;
+    padding-top: 6px;
+    overflow: visible;
+  }
+
+  /* The bar a packet stands in, in front of its foot, with its number on it. */
+  .bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    box-sizing: border-box;
+    height: 34px;
+    justify-content: center;
+    margin-top: -9px;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+  }
+
+  .bar-long::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 100%;
+    box-sizing: border-box;
+    width: 2400px;
+    height: 34px;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+  }
+
+  /* The number is the handle. 64 by 44 to take hold of, on a 34px bar. */
+  .grip {
+    display: flex;
+    width: 64px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    margin-top: -6px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .grip:active {
+    cursor: grabbing;
+  }
+
+  .grip:disabled {
+    cursor: default;
+  }
+
+  .rack {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--color-wall);
+  }
+
+  .rack-add {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    position: absolute;
+    z-index: 3;
+    top: 20px;
+    right: 16px;
+  }
+
+  .rack-first {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 18px;
+    padding-top: 22px;
+  }
+
+  .rack-title {
+    grid-column: 1 / -1;
+    padding: 0 16px 20px;
+  }
+
+  .rack-first .slot {
+    display: contents;
+  }
+
+  .rack-first .slot-hold {
+    grid-row: 2;
+    padding-left: 16px;
+  }
+
+  .rack-first .packet {
+    --w: min(184px, 47vw);
+  }
+
+  .rack-why {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: end;
+    padding: 0 16px 28px 0;
+  }
+
+  .rack-first .bar {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-left: calc(16px + min(184px, 47vw) / 2 - 32px);
+  }
+
+  .rack-rest {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    overflow: clip;
+    padding-top: 6px;
+  }
+
+  .rack-rest .slot {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding-top: 18px;
+  }
+
+  .rack-rest .slot-hold {
+    display: flex;
+    justify-content: center;
+  }
+
+  .slot-press {
+    display: block;
+    user-select: none;
+    -webkit-touch-callout: none;
+    border-radius: 3px;
+  }
+
+  @media (hover: hover) {
+    .slot-press:hover > .packet {
+      transform: translateY(-6px) rotate(-1deg);
+    }
+  }
+
+  /* Making way for the packet being carried. */
+  .slot-moved > .packet {
+    animation: packet-settle 0.22s var(--ease-grow);
+  }
+
+  /* Its place while it is in the hand: an outline, exactly as large. */
+  .slot-lifted > .packet {
+    outline: 1.5px dashed var(--color-ink-faint);
+    outline-offset: -1.5px;
+    border-radius: 3px 3px 0 0;
+    filter: none;
+  }
+
+  .slot-lifted > .packet > .packet-paper {
+    visibility: hidden;
+  }
+
+  .rack-plus {
+    display: flex;
+    width: 34px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px dashed var(--color-ink-faint);
+    border-radius: 3px;
+  }
+
+  .packet-outline.rack-hollow {
+    --w: 184px;
+    --l: 74px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+  }
+
+  .rack-hollow > img {
+    opacity: 0.8;
+  }
+
+  .packet-carried {
+    position: fixed;
+    z-index: 60;
+    top: 0;
+    left: 0;
+    filter: drop-shadow(0 16px 12px rgb(20 41 31 / 0.4));
+    pointer-events: none;
+    transition: none;
+  }
+
+  @media (min-width: 48rem) {
+    .rack-add {
+      top: 32px;
+      right: 32px;
+    }
+
+    .rack-first {
+      column-gap: 28px;
+      padding-top: 32px;
+    }
+
+    .rack-title {
+      padding: 0 32px 24px;
+    }
+
+    .rack-first .slot-hold {
+      padding-left: 32px;
+    }
+
+    .rack-first .packet {
+      --w: 220px;
+      --l: 96px;
+      --f: 20px;
+      --face: 600 var(--f) / 1.15 var(--font-display);
+    }
+
+    .rack-first .bar {
+      padding-left: 110px;
+    }
+
+    .rack-rest {
+      grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+    }
+
+    .rack-rest .packet {
+      --w: 152px;
+      --l: 64px;
+    }
+  }
+
+  /* Room enough: the one you want most has a wall of its own, and the others
+     come up to its corner. */
+  @media (min-width: 68rem) {
+    .rack {
+      flex-direction: row;
+      align-items: flex-start;
+      background: linear-gradient(90deg, #d8e0cb 31%, var(--color-wall) 31%);
+    }
+
+    .rack-first {
+      display: flex;
+      width: 31%;
+      min-height: 100dvh;
+      flex: none;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      padding-top: 36px;
+    }
+
+    .rack-title {
+      padding: 0 40px 24px;
+    }
+
+    .rack-why {
+      order: 1;
+      align-self: stretch;
+      margin-top: auto;
+      padding: 0 40px 24px;
+    }
+
+    .rack-first .slot {
+      display: block;
+      order: 2;
+    }
+
+    .rack-first .slot-hold {
+      display: flex;
+      justify-content: center;
+      padding-left: 0;
+    }
+
+    .rack-first .packet {
+      --w: min(300px, 21vw, 36dvh);
+      --l: 104px;
+      --f: 23px;
+    }
+
+    .rack-first .bar {
+      justify-content: center;
+      padding-left: 0;
+    }
+
+    .rack-rest {
+      min-height: 100dvh;
+      flex: 1;
+      align-content: end;
+      padding-top: 84px;
+    }
+  }
+
+  /* --- a plant's own sheet: a wall with a shelf, and the form ------------- */
+
+  .sheet-scene {
+    --foot: 0px;
+  }
+
+  .sheet-scene .plank-foot {
+    width: 100%;
+    margin: 0;
+    bottom: 0;
+  }
+
+  .sheet-form {
+    min-width: 0;
+    padding: 14px 16px 24px;
+  }
+
+  .scene-wall {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    transition: background-color 0.35s ease;
+  }
+
+  .scene-stand {
+    position: relative;
+    display: flex;
+    min-height: 176px;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 24px;
+    padding: 0 12px;
+  }
+
+  .scene-stand > .packet {
+    margin: 22px 0 -9px;
+  }
+
+  .scene-bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    box-sizing: border-box;
+    height: 50px;
+    align-items: center;
+    justify-content: center;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+  }
+
+  .scene-pot {
+    width: 146px;
+    height: auto;
+    transform-origin: 50% 100%;
+  }
+
+  .grown {
+    animation: scene-grow 0.6s var(--ease-grow);
+  }
+
+  /* The packet it came out of, set aside. */
+  .packet-spent {
+    --w: 92px;
+    --l: 48px;
+    position: absolute;
+    bottom: 0;
+    left: 14px;
+    transform: rotate(-5deg);
+  }
+
+  .packet-spent > .packet-paper > .packet-label > b {
+    -webkit-line-clamp: 1;
+  }
+
+  .packet-turned {
+    animation: packet-turn 0.55s var(--ease-grow);
+  }
+
+  .plate-field {
+    position: relative;
+    display: inline-flex;
+    width: 210px;
+    max-width: 100%;
+    height: 44px;
+    align-items: center;
+  }
+
+  .plate-field > input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 30px;
+    border-radius: 3px;
+    background: var(--color-nameplate);
+    padding: 0 28px;
+    box-shadow: 0 1px 1px rgb(80 48 16 / 0.5);
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+
+  .plate-field > input::placeholder {
+    color: var(--color-ink-faint);
+    opacity: 1;
+  }
+
+  .plate-field > input:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+
+  .plate-field > svg {
+    position: absolute;
+    right: 9px;
+    pointer-events: none;
+  }
+
+  /* Rooms by the colour of their wall, each over its own piece of shelf. */
+  .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    row-gap: 8px;
+  }
+
+  .room {
+    display: flex;
+    min-width: 0;
+    min-height: 54px;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .room-wall {
+    min-height: 26px;
+    flex: 1;
+  }
+
+  .room-new {
+    border: 1.5px dashed var(--color-ink-faint);
+    border-bottom: 0;
+  }
+
+  .room-name {
+    box-sizing: border-box;
+    min-height: 30px;
+    border-top: 3px solid var(--color-wood-edge);
+    background: var(--color-wood);
+    padding: 4px 4px 5px;
+    font-size: 15px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .room[aria-checked='true'] .room-name {
+    border-top-color: var(--color-nail);
+    background: var(--color-nameplate);
+    font-weight: 600;
+  }
+
+  .room:focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: -2px;
+  }
+
+  .leaves {
+    display: flex;
+    overflow-x: auto;
+    background: var(--color-wall);
+  }
+
+  .leaves > .room {
+    flex: 1 0 66px;
+  }
+
+  .leaves .room-name {
+    font-size: 14px;
+  }
+
+  .leaf-stage {
+    display: flex;
+    height: 74px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .room[aria-checked='true'] .leaf-stage {
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 48rem) {
+    .sheet-halves {
+      display: flex;
+      min-height: 460px;
+    }
+
+    .sheet-halves > .scene-wall {
+      width: 38%;
+      flex: none;
+    }
+
+    .sheet-form {
+      flex: 1;
+      padding: 52px 32px 28px;
+    }
+
+    .scene-pot {
+      width: 230px;
+    }
+
+    .scene-stand > .packet-whole {
+      --w: 220px;
+      --l: 92px;
+      --f: 20px;
+      --face: 600 var(--f) / 1.15 var(--font-display);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grown,
+    .packet-turned,
+    .slot-moved > .packet {
+      animation: none;
+    }
+
+    .packet {
+      transition: none;
+    }
+  }
+}
+
+@keyframes packet-settle {
+  from {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes packet-turn {
+  from {
+    transform: perspective(700px) rotateY(-170deg) scale(0.7);
+  }
+}
+
+@keyframes scene-grow {
+  from {
+    transform: scale(0.9, 0.5);
+  }
+  60% {
+    transform: scale(0.97, 1.06);
+  }
+}
+
+@layer components {
+  .sheet-scene {
+    display: flex;
+    max-height: calc(100dvh - 44px);
+    flex-direction: column;
+  }
+
+  @media (max-width: 47.99rem) {
+    /* Full height from the first letter typed, so nothing jumps when the
+       keyboard comes up. */
+    .sheet-tall {
+      min-height: calc(100dvh - 44px);
+    }
+  }
+
+  .sheet-halves {
+    flex: 1 0 auto;
+  }
+
+  @media (min-width: 48rem) {
+    .sheet-scene {
+      width: calc(100% - 32px);
+    }
+  }
+
+  .sheet-scene .plank-foot {
+    flex: none;
+  }
+
+  /* A notice on butter, from edge to edge of the form. */
+  .sheet-alert {
+    margin: -14px -16px 12px;
+    background: #f8e9b8;
+    padding: 12px 56px 12px 16px;
+  }
+
+  /* No packet yet: where it will hang. */
+  .packet-outline {
+    display: block;
+    width: var(--w);
+    height: calc(var(--w) * 1.06 + var(--l));
+    box-sizing: border-box;
+    margin: 22px 0 0;
+    border: 2px dashed var(--color-ink-faint);
+    border-bottom: 0;
+    border-radius: 3px 3px 0 0;
+  }
+
+  /* A mother and what came off her: the names under the plants they are of. */
+  .scene-pair {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 8px;
+    justify-items: center;
+    padding: 0 8px;
+  }
+
+  .scene-pair > .plate {
+    align-self: center;
+  }
+
+  .found-stage {
+    display: flex;
+    box-sizing: border-box;
+    width: 58px;
+    height: 66px;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 6px solid var(--color-wood);
+    background: var(--color-wall);
+  }
+
+  .kin-scene {
+    display: flex;
+    overflow: hidden;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .kin-scene > .kin {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .kin-scene .kin-stage {
+    height: 130px;
+  }
+
+  @media (min-width: 48rem) {
+    .sheet-alert {
+      margin: -52px -32px 16px;
+      padding: 14px 64px 14px 32px;
+    }
+  }
+}

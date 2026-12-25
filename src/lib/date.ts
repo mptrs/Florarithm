@@ -83,9 +83,18 @@ export function formatMonthYear(iso: string): string {
   return monthYear.format(new Date(iso))
 }
 
+const dayLongMonth = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' })
+
 /** `2 Sep` — for history rows, where the year is obvious from context. */
 export function formatDayMonth(iso: string): string {
   return dayMonth.format(new Date(iso))
+}
+
+/** `14 August`, and the year once it is not this one: since when you have been
+ *  wanting something. */
+export function formatDayLongMonth(iso: string): string {
+  const date = new Date(iso)
+  return date.getFullYear() === new Date().getFullYear() ? dayLongMonth.format(date) : longDate.format(date)
 }
 
 /** `Mon 14 Sep` — a day close enough that its weekday is the useful part:

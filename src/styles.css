@@ -1,98 +1,160 @@
 @import 'tailwindcss';
+@import './scene.css';
 
 /* ---------------------------------------------------------------------------
    Self-hosted webfonts.
 
    Vendored under assets/fonts/ rather than pulled from fonts.googleapis.com —
-   nothing about opening this app should tell Google you did. Newsreader ships
-   from Google as a true variable font (one file covers weight 200–800 and the
-   optical-size axis 6–72; the two-weight range below is that, not a range that
-   happens to interpolate), so there is exactly one file per subset rather than
-   one per weight. IBM Plex Mono is static, so each weight is its own file.
-   `latin` / `latin-ext` mirrors Google's own subsetting — Gruyère's `è` and
-   friends live in `latin-ext`, and a browser only fetches the subset a page
-   actually uses.
+   nothing about opening this app should tell Google you did. Two voices:
+   Playfair Display for headings, and Barlow for everything you read, figures
+   and species included. Both are under the Open Font License, which ships
+   beside them. `latin` /
+   `latin-ext` mirrors Google's own subsetting — Gruyère's `è` and friends live
+   in `latin-ext`, and a browser only fetches the subset a page uses.
 --------------------------------------------------------------------------- */
 
 @font-face {
-  font-family: 'Newsreader';
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('./assets/fonts/newsreader-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Newsreader';
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('./assets/fonts/newsreader-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
-    U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('./assets/fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('./assets/fonts/ibm-plex-mono-400-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
-    U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('./assets/fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('./assets/fonts/ibm-plex-mono-500-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
-    U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
+  font-family: 'Playfair Display';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('./assets/fonts/ibm-plex-mono-600-latin.woff2') format('woff2');
+  src: url('./assets/fonts/playfair-display-latin-600-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
     U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-  font-family: 'IBM Plex Mono';
+  font-family: 'Playfair Display';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('./assets/fonts/ibm-plex-mono-600-latin-ext.woff2') format('woff2');
+  src: url('./assets/fonts/playfair-display-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/playfair-display-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/playfair-display-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/playfair-display-latin-600-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/playfair-display-latin-ext-600-italic.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-ext-500-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-500-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-ext-500-italic.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-600-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-ext-600-italic.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
     U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
     U+2C60-2C7F, U+A720-A7FF;
@@ -103,19 +165,19 @@
 
    Every colour, face and size in the app comes from a `--color-*` /
    `--font-*` / `--text-*` token, never from a literal. Tailwind turns each one
-   into a utility, so `--color-water` gives you `bg-water`, `text-water`,
-   `border-water`.
+   into a utility, so `--color-wood` gives you `bg-wood`, `text-wood`,
+   `border-wood`.
 
-   Each colour carries both themes in one declaration: `light-dark()` picks the
-   arm that matches whatever `color-scheme` is in force, which is set once at
-   the root below. The dark palette used to be a second and third copy of these
-   names — once under `prefers-color-scheme`, once under `[data-theme='dark']` —
-   and a colour added to one copy and not the others simply went missing in that
-   theme, which is exactly what happened to the `-deep` values while they were
-   being written. One name, one line, both themes.
+   There is one theme, and it is daylight. The app is a wall with a shelf on
+   it: the plants are drawn in the colours they have in a lit room, against
+   twelve paints chosen to sit beside each other, and none of that survives
+   being turned down to near-black. A dark version would be a second set of
+   drawings, not a second set of values.
 --------------------------------------------------------------------------- */
 
-@theme {
+/* `static`: the paints are named in code (`wallOf`), where Tailwind would not
+   see them used and would leave them out. */
+@theme static {
   /* Clear Tailwind's stock palette. Not housekeeping: with the defaults gone,
      `bg-red-500` simply does not exist, so every colour in the app has to come
      from a token below. A design system you can step around is a suggestion. */
@@ -123,109 +185,99 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  /* Surfaces, from the page ground up to a raised card. */
-  --color-paper: light-dark(oklch(0.968 0.008 85), oklch(0.19 0.008 80));
-  --color-surface: light-dark(oklch(0.995 0.003 85), oklch(0.238 0.009 80));
-  --color-sunk: light-dark(oklch(0.944 0.01 85), oklch(0.155 0.008 80));
-  --color-line: light-dark(oklch(0.886 0.01 80), oklch(0.322 0.01 80));
-  --color-line-strong: light-dark(oklch(0.8 0.012 80), oklch(0.405 0.012 80));
+  /* Paper, and the two things that lie on it. */
+  --color-paper: #f7f7f1;
+  --color-surface: #ffffff;
+  --color-sunk: #e9ece0;
+  --color-line: #dcded2;
+  --color-line-strong: #9aa596;
 
-  /* Text, from primary down to placeholder. */
-  --color-ink: light-dark(oklch(0.255 0.014 65), oklch(0.945 0.008 85));
-  --color-ink-muted: light-dark(oklch(0.51 0.014 68), oklch(0.735 0.012 80));
-  --color-ink-faint: light-dark(oklch(0.655 0.012 72), oklch(0.575 0.012 78));
+  /* Text, from primary down to placeholder. All three read on paper and on
+     every wall. */
+  --color-ink: #14291f;
+  --color-ink-muted: #3f4c43;
+  --color-ink-faint: #59655c;
 
-  /* One saturated colour per meaning. Leaf and water sit at the same lightness
-     and chroma so neither shouts over the other; ember is deliberately a touch
-     brighter, because a warning that is exactly as loud as everything else is
-     not a warning. */
-  --color-leaf: light-dark(oklch(0.455 0.098 152), oklch(0.76 0.11 152));
-  --color-leaf-tint: light-dark(oklch(0.944 0.026 152), oklch(0.3 0.04 152));
-  --color-water: light-dark(oklch(0.455 0.104 236), oklch(0.76 0.105 236));
-  --color-water-tint: light-dark(oklch(0.944 0.028 236), oklch(0.305 0.042 236));
-  --color-ember: light-dark(oklch(0.52 0.13 47), oklch(0.79 0.12 47));
-  --color-ember-tint: light-dark(oklch(0.948 0.034 47), oklch(0.322 0.048 47));
-  --color-on-accent: light-dark(oklch(0.985 0.004 85), oklch(0.18 0.01 80));
+  /* The one accent is the green the navigation is painted in. There is no blue
+     for water and no red for late: a plant that is late looks thirsty, which
+     says it better than a colour does. `warn` is the brown of the nails, for
+     the few things that are about losing data. */
+  --color-leaf: #1b3a2b;
+  --color-leaf-deep: #10251b;
+  --color-leaf-tint: #dfe6d0;
+  --color-warn: #7d4f14;
+  --color-warn-tint: #f8f0dc;
+  --color-on-accent: #f7f7f1;
+  --color-ink-deep: #0b1812;
 
-  /* Where a filled thing goes when you point at it. A `-tint` is the same
-     colour stepped away from the ink; a `-deep` is the same colour stepped
-     towards it, so a hovered button gains presence rather than losing it.
-     Hovering used to be `opacity-90`, which faded the label along with the
-     ground and read as half-disabled — the one state a button under the
-     cursor should never be in.
+  /* The navigation, a painted board with one lit word on it. */
+  --color-board: #1b3a2b;
+  --color-board-ink: #c9d6c9;
+  --color-sun: #f4dc95;
 
-     Dark is the other way up: a filled button there is light-on-dark, so
-     "towards the ink" means brighter. Same gain in presence, opposite
-     direction, which is the whole reason these are two arms of one token
-     rather than one value nudged at runtime. */
-  --color-leaf-deep: light-dark(oklch(0.405 0.098 152), oklch(0.815 0.11 152));
-  --color-water-deep: light-dark(oklch(0.405 0.104 236), oklch(0.815 0.105 236));
-  --color-ink-deep: light-dark(oklch(0.185 0.014 65), oklch(0.985 0.008 85));
+  /* The shelf and what is screwed to it. */
+  --color-wood: #d2a26c;
+  --color-wood-edge: #e4be90;
+  --color-nail: #a8752f;
+  --color-nameplate: #f8f0dc;
 
-  /* Colours that carry their own transparency.
+  /* The wall behind a shelf that belongs to no room in particular. */
+  --color-wall: #e6eadb;
 
-     These were written as opacity modifiers on the tokens above — ink at 45%
-     for a scrim, surface at 90% for a chip on a photograph. Two reasons they
-     are their own tokens now.
+  /* What a room can be painted. Twelve at one strength, so any of them can
+     hang beside any other and every drawing stands out from all of them. */
+  --color-paint-moss: #cfe0bd;
+  --color-paint-rain: #b9d9e6;
+  --color-paint-butter: #f4dc95;
+  --color-paint-apricot: #f5c3a4;
+  --color-paint-lilac: #dac8ea;
+  --color-paint-linen: #e8dfcd;
+  --color-paint-iris: #bfcbee;
+  --color-paint-clay: #dfc4ad;
+  --color-paint-mint: #b5e0d1;
+  --color-paint-lichen: #d6d9a0;
+  --color-paint-fog: #d5dadb;
+  --color-paint-rose: #f3c8d3;
 
-     The first is that ink is the *text* colour, and dark mode turns it nearly
-     white: a 45% ink veil over a dark page washed the page out instead of
-     dimming it, which is the opposite of what a scrim is for. A scrim is dark
-     in both themes, because its job is to put the page behind it in shadow.
+  /* Colours that carry their own transparency. */
+  --color-scrim: rgb(20 41 31 / 0.5);
+  --color-floating: rgb(247 247 241 / 0.94);
+  --color-veil-strong: rgb(247 247 241 / 0.96);
 
-     The second is mechanical: an opacity modifier compiles to `color-mix()`,
-     and a `light-dark()` inside a `color-mix()` is not recomputed when the
-     colour scheme changes under a page that is already open — so those few
-     elements kept yesterday's theme until something re-rendered them. Baking
-     the alpha in keeps them plain `var()` lookups, which do update. */
-  --color-scrim: light-dark(oklch(0.255 0.014 65 / 0.45), oklch(0.12 0.008 80 / 0.62));
-  --color-floating: light-dark(oklch(0.995 0.003 85 / 0.9), oklch(0.238 0.009 80 / 0.9));
-  --color-veil-strong: light-dark(oklch(0.968 0.008 85 / 0.95), oklch(0.19 0.008 80 / 0.95));
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* The drawn plate's own palette, and the only colours in the app that are
-     not carrying a meaning — they are carrying a picture. A plant with no
-     photograph gets a small portrait of its genus instead of a grey box, and
-     a portrait needs green that is a leaf rather than green that means
-     "growth", and terracotta that is a pot rather than a warning.
+  /* The named type ramp, and the whole of it: `tests/logic.spec.ts` fails on a
+     size that is not a step. Sizes carry their own line height and tracking, so
+     `text-display` is the whole specimen, not just a font-size. From 20px up it
+     is Playfair (`font-display`), under that Barlow. Nothing is set below 14px:
+     this is read at arm's length with wet hands. */
+  --text-poster: 2.75rem; /* 44px — `display`, where there is width for it */
+  --text-poster--line-height: 1.12;
+  --text-poster--letter-spacing: -0.01em;
+  --text-poster--font-weight: 700;
 
-     They live here anyway, under `--color-*`, for the reason every other
-     colour does: so there is one place they are written and one declaration
-     per theme. Nothing outside `ui/Plate.tsx` may use them — a leaf colour
-     spent on a control would be a fourth accent nobody assigned a meaning to.
+  --text-display: 2.25rem; /* 36px — the title of a screen */
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.01em;
+  --text-display--font-weight: 700;
 
-     Dark is not the light values dimmed. A photograph in a dark room is still
-     a photograph, so the wall drops to just above the card it sits in and the
-     greens step towards the light rather than away from it, exactly as the
-     accents do. */
-  --color-plate-ground: light-dark(oklch(0.928 0.016 88), oklch(0.272 0.014 86));
-  --color-plate-shelf: light-dark(oklch(0.878 0.02 84), oklch(0.222 0.012 82));
-  --color-plate-leaf-deep: light-dark(oklch(0.352 0.058 154), oklch(0.44 0.072 154));
-  --color-plate-leaf: light-dark(oklch(0.452 0.072 150), oklch(0.545 0.085 150));
-  --color-plate-leaf-light: light-dark(oklch(0.56 0.086 146), oklch(0.645 0.092 146));
-  --color-plate-stem: light-dark(oklch(0.478 0.054 146), oklch(0.53 0.058 146));
-  --color-plate-pot: light-dark(oklch(0.7 0.07 47), oklch(0.5 0.058 47));
-  --color-plate-pot-rim: light-dark(oklch(0.762 0.06 47), oklch(0.565 0.05 47));
-  --color-plate-bark: light-dark(oklch(0.56 0.04 66), oklch(0.44 0.032 66));
+  --text-sheet: 1.75rem; /* 28px — the title of a sheet, or of a part beside its list */
+  --text-sheet--line-height: 2.125rem;
+  --text-sheet--letter-spacing: -0.01em;
+  --text-sheet--font-weight: 700;
 
-  /* Two webfonts. The interface chrome runs on system-ui, which is SF on both
-     devices this app will ever see, so it feels native and costs nothing. */
-  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --text-title: 1.4375rem; /* 23px — a genus, a part of a page */
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
 
-  /* The named type ramp. Sizes carry their own line height and tracking, so
-     `text-display` is the whole specimen, not just a font-size. */
-  --text-display: 2.125rem;
-  --text-display--line-height: 2.375rem;
-  --text-display--letter-spacing: -0.015em;
-  --text-display--font-weight: 500;
+  --text-room: 1.25rem; /* 20px — a room, a heading inside a part */
+  --text-room--line-height: 1.75rem;
+  --text-room--font-weight: 600;
 
-  --text-title: 1.5rem;
-  --text-title--line-height: 1.8125rem;
-  --text-title--font-weight: 500;
-
-  --text-heading: 1.0625rem;
-  --text-heading--line-height: 1.375rem;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.5rem;
   --text-heading--font-weight: 600;
 
   /* 16px is the floor for anything you can type into: Safari zooms the page in
@@ -233,29 +285,22 @@
   --text-body: 1rem;
   --text-body--line-height: 1.5rem;
 
-  --text-label: 0.75rem;
-  --text-label--line-height: 1rem;
-  --text-label--letter-spacing: 0.09em;
-  --text-label--font-weight: 600;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
 
-  --text-metric: 1.375rem;
-  --text-metric--line-height: 1.5rem;
-  --text-metric--font-weight: 500;
+  --text-code: 0.9375rem;
+  --text-code--line-height: 1.25rem;
+  --text-code--letter-spacing: 0.04em;
+  --text-code--font-weight: 600;
 
-  --text-code: 0.8125rem;
-  --text-code--line-height: 1rem;
-  --text-code--letter-spacing: 0.08em;
-  --text-code--font-weight: 500;
+  --text-micro: 0.875rem;
+  --text-micro--line-height: 1.125rem;
 
-  --text-micro: 0.75rem;
-  --text-micro--line-height: 1rem;
-
-  /* Softer than the ledger this started as: cards group the plant page, and a
-     4px corner on a 16px-padded card reads like a mistake. Chips stay round. */
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 8px;
+  --radius-xl: 14px;
 
   /* Reach. Nothing that writes data goes below `touch`; filter chips are the
      one documented exception at 36px. */
@@ -279,9 +324,8 @@
 
      The phone's fixed chrome is measured once, here, and everything that has
      to clear it is derived from it rather than guessed at. */
-  --spacing-bar: 3.75rem; /* 60px — the tab bar under its hairline: 8 + a 24px icon + 4 + a 16px label + 8 */
-  --spacing-over-bar: calc(var(--spacing-bar) + 1px + 1rem); /* the bar, its hairline, one inset: the drop and the toast */
-  --spacing-under-bar: calc(var(--spacing-bar) + 1px + 3rem); /* the page's foot: the bar, its hairline, a screen-part step */
+  --spacing-bar: 4.75rem; /* 76px — the tab bar: a 30px drawing, its ledge and a word */
+  --spacing-over-bar: calc(var(--spacing-bar) + 1rem); /* the bar and one inset: the toast */
 
   /* One curve for the whole app: quick off the mark, long settle. A plant
      does not bounce into place, and neither does anything here — no spring,
@@ -289,25 +333,9 @@
   --ease-grow: cubic-bezier(0.2, 0.8, 0.24, 1);
 }
 
-/* Which way the tokens above resolve.
-
-   `color-scheme` is the only switch now: the root follows the system unless an
-   explicit choice pins it, and every `light-dark()` above reads that. Setting
-   `data-theme` on <html> is still how a theme toggle would work — nothing in
-   the app sets it yet — and it now costs one line per theme instead of a full
-   copy of the palette. Naming the scheme also tells the browser what to paint
-   form controls, scrollbars and the caret. */
 @layer base {
   :root {
-    color-scheme: light dark;
-  }
-
-  :root[data-theme='light'] {
     color-scheme: light;
-  }
-
-  :root[data-theme='dark'] {
-    color-scheme: dark;
   }
 
   html {
@@ -316,15 +344,10 @@
   }
 
   body {
-    @apply bg-paper text-ink font-ui text-body antialiased;
+    @apply bg-paper text-ink font-ui font-medium text-body antialiased;
     /* Names, places and notes are typed, not chosen: a word too long for its
        line breaks rather than pushing the page sideways. */
     overflow-wrap: break-word;
-  }
-
-  /* Numbers that sit under each other must line up, everywhere. */
-  .font-mono {
-    font-variant-numeric: tabular-nums;
   }
 
   /* Safari renders `date` and `number` inputs with its own chrome and padding;
@@ -417,36 +440,6 @@
 }
 
 /**
- * A drop landing.
- *
- * What the quick water and feed buttons say back. Logging from the dial used
- * to close it and leave the screen exactly as it was, which reads as nothing
- * having happened — the record had changed, but the only place you could see
- * that was a card further down the page.
- *
- * Two rings rather than one, the second a beat behind, because that is what a
- * drop actually does to a still surface; one ring on its own reads as a button
- * flashing. They start slightly inside the button and grow past it, so the
- * mark is clearly *leaving* rather than being drawn on top.
- */
-@keyframes ripple {
-  from {
-    opacity: 0.65;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 0;
-    transform: scale(3.2);
-  }
-}
-
-@utility animate-ripple {
-  /* `both` so a delayed ring holds its opening frame instead of sitting there
-     full-size and opaque until its turn comes. */
-  animation: ripple 720ms var(--ease-grow) both;
-}
-
-/**
  * Opening.
  *
  * Everything that covers the page arrives rather than appears. Three shapes,
@@ -488,74 +481,4 @@
 
 @utility animate-panel-in {
   animation: panel-in 190ms var(--ease-grow) both;
-}
-
-/**
- * The splash.
- *
- * Water thrown outward from the button you pressed, each drop along its own
- * `--dx`/`--dy`. This one *is* on a decelerating curve: the drops leave fast
- * and lose speed on the way out, which is what thrown water does — the ease-in
- * that suits something falling would have them crawl away from the button and
- * then bolt. They shrink as they go, the way a thrown drop does once it is
- * past the throw.
- *
- * The element is centred with the `translate` property and moved with
- * `transform`, which are separate properties and so compose rather than
- * overwrite each other.
- */
-@keyframes splash {
-  from {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.2);
-  }
-  15% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.7);
-  }
-}
-
-@utility animate-splash {
-  animation: splash 500ms cubic-bezier(0.12, 0.8, 0.3, 1) both;
-}
-
-/**
- * Sleep.
- *
- * There is no dormancy glyph in the icon set and there was never going to be
- * one — the mark for asleep is a comic-strip convention, three z's drifting
- * off, not a symbol. So it is drawn in letters and moved in CSS.
- *
- * Each z rises about its own height while it fades, and drifts a little to the
- * right as it goes, because breath does not travel straight up. The three run
- * on one keyframe with staggered delays and a slow cycle: a plant that is
- * resting should look restful, and anything quicker reads as a spinner.
- */
-@keyframes doze {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0.15rem) scale(0.8);
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(0.35rem, -0.85rem) scale(1.1);
-  }
-}
-
-@utility animate-doze {
-  animation: doze 2.8s var(--ease-grow) infinite;
-
-  /* Suppressed, the z's stay put and legible rather than vanishing: the mark
-     is the information, the drift is only the charm. */
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
 }

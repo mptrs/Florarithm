@@ -12,7 +12,7 @@ The builder themself (and possibly a partner sharing the same household), tendin
 
 ## Product Purpose
 
-A plant logbook you open by tapping an NFC tag stuck to the pot. It exists so that logging care (watering, fertilizing, repotting, new leaves, blooming, notes) is as close to zero-friction as possible — tap the tag, tap the drop, done, with no confirmation step. A wrong entry is corrected or removed from the row it is written on rather than through an undo bar. Success is a complete, trustworthy history of each plant's care without the app ever feeling like a chore to update.
+A plant logbook you open by tapping an NFC tag stuck to the pot. It exists so that logging care (watering, fertilizing, repotting, new leaves, blooming, notes) is as close to zero-friction as possible — tap the tag, tap the watering can, done, with no confirmation step. A wrong entry is corrected or removed from the row it is written on rather than through an undo bar. Success is a complete, trustworthy history of each plant's care without the app ever feeling like a chore to update.
 
 ## Positioning
 
@@ -31,11 +31,11 @@ Most plant-care apps push notifications and try to predict when a plant needs wa
 
 - Logs watering, fertilizing, repotting (updates the plant's pot/medium), new leaves, blooming, and free-form notes.
 - Settling in: fixed few-week schedules with a due list on Today — hardening off a plant from tissue culture, watering from the top after a move into pon, and a quarantine that is a place rather than a status.
-- Wishlist entries live in the same table as owned plants; "I have this now" flips a flag and preserves code/name/date.
+- Wishlist entries live in the same table as owned plants; "I have it now" flips a flag and preserves code/name/date.
 - Family lineage: cuttings and corms point at a parent plant; a name generator continues the line (Fluweel, Fluweel II, Fluweel III) so the family tree reads without a diagram.
 - Events are append-only (soft-deleted via a `deleted` flag, never removed) so multi-device sync can merge by union safely.
 - No derived values are ever stored — days since watering, average rhythm, leaves this year, collection value are all computed at render time from the event log, to avoid the log and a cached value disagreeing.
-- A wrong entry is corrected in place: swipe a history row left to delete it, right to edit it (hover buttons instead, from `md` up). No undo bar — a tombstone survives a reload and merges correctly with another device, which a three-second bar does not.
+- A wrong entry is corrected in place: drag a history row left to delete it, right to edit it, or press it to open the entry. No undo bar — a tombstone survives a reload and merges correctly with another device, which a three-second bar does not.
 - Photographs are attached to log entries rather than kept as a gallery of their own, capped at a 1600px JPEG, stored in their own IndexedDB store and synced as one file per event.
 - Four runtime dependencies: React, ReactDOM, `idb` and `qrcode-generator`.
 - Roadmap: M1 (done) single device; M2 (done) private-repo sync; M3 (done) photos + QR fallback for a dead sticker; M4 (under way) multi-generation family tree (done), a collection-wide reminder for the predatory-mite sachets (done), milestones on each plant and for the collection (done), per-plant pest tracking with repeat treatments (still to come).
@@ -48,7 +48,7 @@ Name: Florarithm. Voice is dry, precise, and understated rather than cheerful or
 
 - Live app: https://mptrs.github.io/Florarithm/
 - README.md documents the full feature set, architecture, and conventions in detail.
-- `DESIGN.md` is the design system of record, derived from the shipped code (`src/styles.css` for tokens, `src/ui/` for components). Design canvases under `design/` are a historical record of how each screen was arrived at, not a spec — where they and the code disagree, the code is right.
+- `DESIGN.md` is the design system of record, derived from the shipped code (`src/styles.css` for tokens, `src/ui/` for components). Design canvases under `design/` are a historical record of how each screen was arrived at, not a spec — where they and the code disagree, the code is right. The exception is `design/system/`: a script that draws the living design system page from the code itself.
 - No user testimonials, benchmarks, or third-party evidence exist or should be fabricated — this is a personal project with one (or two) real users.
 
 ## Product Principles
@@ -57,8 +57,8 @@ Name: Florarithm. Voice is dry, precise, and understated rather than cheerful or
 - Show history, don't predict it — the app reflects the user's own fixed watering schedule back at them rather than guessing.
 - No derived state is ever the source of truth; the event log is, always.
 - No account, no server, no dependency the user didn't choose — data stays on-device with an opt-in private sync.
-- One markup serves phone and desktop; layout differs only by breakpoint, never by branching logic.
+- One app serves phone, tablet and desktop. Layout goes by breakpoint; only Today and Settings, where the two layouts are different trees, ask for the width in code.
 
 ## Accessibility & Inclusion
 
-No specific accessibility requirement has been established beyond the general practices already in code: 44px minimum touch targets for anything that writes data (filter chips the one documented exception at 36px), 16px+ inputs to avoid iOS zoom, token-driven colour with a single-declaration dark mode, a visible `leaf` focus ring on every control, and `prefers-reduced-motion` honoured throughout — no state ever depends on movement to read. The known gap is a keyboard route to the swipe row's edit and delete on a phone.
+No specific accessibility requirement has been established beyond the general practices already in code: 44px minimum touch targets for anything that writes data (filter chips the one documented exception at 36px), 16px+ inputs to avoid iOS zoom, token-driven colour in one light theme, a visible `leaf` focus ring on every control, and `prefers-reduced-motion` honoured throughout — no state ever depends on movement to read. A keyboard reaches a history row's edit and delete by opening the entry.

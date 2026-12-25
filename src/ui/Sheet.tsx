@@ -15,7 +15,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '~/lib/cn'
-import { Icon } from './Icon'
+import { IconButton } from './Button'
 
 type SheetProps = {
   open: boolean
@@ -26,13 +26,25 @@ type SheetProps = {
    *  on its own: a form swaps in where the action list was, instead of a second
    *  sheet stacking on top of the first. */
   onBack?: () => void
+  /** Instead of the title and its cross: the plant itself, on its shelf. */
+  head?: ReactNode
+  /** The wall and its shelf that a plant's own sheets open on: above the form
+   *  on a phone, beside it from `md`. It takes the place of the title. */
+  scene?: ReactNode
+  /** With a `scene`: the plank, along the whole foot. */
+  foot?: ReactNode
+  /** Full height on a phone from the start, so a keyboard coming up does not
+   *  move what is being typed into. */
+  tall?: boolean
+  /** Room for a list of plants or drawings rather than a form. */
+  wide?: boolean
   children: ReactNode
 }
 
 /** The sheets that are up, the one on top last. Escape is for that one only. */
 const stack: symbol[] = []
 
-export function Sheet({ open, onClose, title, onBack, children }: SheetProps) {
+export function Sheet({ open, onClose, title, onBack, head, scene, foot, tall = false, wide = false, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null)
 
   // Read through a ref, so the effect below runs when the sheet opens and not
@@ -61,7 +73,8 @@ export function Sheet({ open, onClose, title, onBack, children }: SheetProps) {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', onKeyDown)
-    panel.current?.focus()
+    // Unless a field inside has asked for it already.
+    if (!panel.current?.contains(document.activeElement)) panel.current?.focus()
 
     return () => {
       document.body.style.overflow = previousOverflow
@@ -79,7 +92,7 @@ export function Sheet({ open, onClose, title, onBack, children }: SheetProps) {
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="absolute inset-0 bg-scrim backdrop-blur-sm animate-veil-in motion-reduce:animate-none"
+        className="absolute inset-0 bg-scrim animate-veil-in motion-reduce:animate-none"
       />
 
       <div
@@ -89,46 +102,49 @@ export function Sheet({ open, onClose, title, onBack, children }: SheetProps) {
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'relative max-h-[88vh] w-full overflow-y-auto bg-surface outline-none',
+          'relative w-full overflow-x-hidden overflow-y-auto overscroll-contain bg-paper outline-none',
+          scene ? 'sheet-scene' : 'sheet-pad max-h-[90dvh]',
+          tall && 'sheet-tall',
           // It rises from the edge it is attached to on a phone, and scales up
           // from the middle once a desktop has centred it.
           'animate-rise-in md:animate-panel-in motion-reduce:animate-none',
-          // The device inset adds to the resting padding rather than replacing
-          // it — `safe-bottom` alone would leave the last row flush with the
-          // edge on a phone with no home-indicator inset to speak of.
-          'rounded-t-[1.625rem] border-t border-line px-4 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]',
-          'md:max-w-lg md:rounded-xl md:border md:px-6 md:pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]',
+          'rounded-t-xl md:rounded-xl md:shadow-xl',
+          scene ? 'md:max-w-4xl' : wide ? 'md:max-w-2xl' : 'md:max-w-md',
         )}
       >
-        <div className="mx-auto h-1 w-9 rounded-full bg-line-strong md:hidden" />
-
-        {/* Back on the left, close on the right, title centred between them —
-            so the title stays put as the sheet swaps its contents. */}
-        <div className="mt-3 mb-2 flex items-center justify-between gap-2">
-          {onBack ? (
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label="Back"
-              className="-ml-3 warm flex size-touch items-center justify-center rounded-full text-ink-muted active:opacity-70 hover:bg-sunk hover:text-ink"
-            >
-              <Icon name="chevronLeft" size={23} />
-            </button>
-          ) : (
-            <span className="size-touch" />
-          )}
-          <h2 className="font-display text-[1.625rem] leading-8 font-medium">{title}</h2>
-          <button
-            type="button"
+        {/* A sheet with a wall at its head has the plant standing where the
+            title would be, so its cross lies on the wall. */}
+        {scene ? (
+          <IconButton
+            icon="close"
+            label="Close"
+            size={22}
             onClick={onClose}
-            aria-label="Close"
-            className="-mr-3 warm flex size-touch items-center justify-center rounded-full text-ink-muted active:opacity-70 hover:bg-sunk hover:text-ink"
-          >
-            <Icon name="close" size={22} />
-          </button>
-        </div>
+            className="absolute top-2 right-2 z-10 text-ink"
+          />
+        ) : head ?? (
+          <div className="mb-3 flex min-h-touch items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1">
+              {onBack ? (
+                <IconButton icon="chevronLeft" label="Back" size={22} onClick={onBack} className="-ml-3" />
+              ) : null}
+              <h2 className="min-w-0 font-display text-sheet">{title}</h2>
+            </div>
+            <IconButton icon="close" label="Close" size={22} onClick={onClose} className="-mr-3" />
+          </div>
+        )}
 
-        {children}
+        {scene ? (
+          <>
+            <div className="sheet-halves">
+              {scene}
+              <div className="sheet-form">{children}</div>
+            </div>
+            {foot}
+          </>
+        ) : (
+          children
+        )}
       </div>
     </div>,
     document.body,

@@ -12,8 +12,8 @@
  * entry back out — the same correction-where-you-see-it rule as the history,
  * without a history row to do it from.
  *
- * Not the check mark. On Today a check already means watered, and the two
- * would read as one fact in two places. The glyph is a pot tipped over.
+ * What you press is the thing you do: the pot, tipping. Done, it goes into
+ * shadow like a plant that has had its water.
  */
 
 import { emptyPots, removeEvent, useStore, type State } from '~/data/store'
@@ -23,14 +23,13 @@ import {
   UNEMPTIED_AFTER_DAYS,
   type PotToEmpty,
 } from '~/data/selectors'
+import type { Plant } from '~/data/types'
 import { daysSince } from '~/lib/date'
 import { cn } from '~/lib/cn'
-import { formatSpecies, plural } from '~/lib/format'
-import { Button } from './Button'
-import { Icon } from './Icon'
-import { PlantThumb } from './plantPicture'
-import { Rows } from './primitives'
-import { DrawerLabel } from './rows'
+import { plural } from '~/lib/format'
+import { PlantArt } from '~/art/PlantArt'
+import { Sheet } from './Sheet'
+import { Plank, SpeciesText, Thing } from './shelf'
 
 /**
  * The pots cut into rooms by the ledger's own `groupByPlace` — because emptying
@@ -45,113 +44,99 @@ function potsByPlace(state: State, pots: readonly PotToEmpty[]): [string, PotToE
   ).map(([place, plants]) => [place, plants.map((plant) => byCode.get(plant.code)!)])
 }
 
-/**
- * The pots still to empty, cut into rooms — the rows only. Where they sit is
- * Today's business: a sheet behind a tile on a phone, a section in the column
- * beside the water on a desktop. See `Chores`.
- */
-export function CachepotRows() {
+/** The pots to empty, room by room, and every one still full in one press at
+ *  the foot — only with more than one, or it is the same press as the row's. */
+export function CachepotSheet({ onClose }: { onClose: () => void }) {
   const state = useStore()
   const pots = potsToEmpty(state)
+  const full = pots.filter((pot) => pot.emptied === null)
 
   return (
-    <>
+    <Sheet open onClose={onClose} title="Empty the cachepots">
+      {pots.length === 0 ? <p className="text-ink-muted">Nothing left standing in water.</p> : null}
       {potsByPlace(state, pots).map(([place, members]) => (
-        <div key={place} className="mt-4 first:mt-2">
-          <DrawerLabel name={place} count={members.length} />
-          <Rows className="border-t-0">
-            {members.map((pot) => (
-              <PotRow key={pot.plant.code} pot={pot} />
-            ))}
-          </Rows>
-        </div>
+        <section key={place} className="mt-6 first:mt-0">
+          <h3 className="font-display text-room">{place}</h3>
+          {members.map((pot) => (
+            <PotRow key={pot.plant.code} pot={pot} />
+          ))}
+        </section>
       ))}
-    </>
+      {full.length > 1 ? (
+        <Plank foot onClick={() => void emptyPots(full.map((pot) => pot.plant.code))}>
+          {`Empty all ${full.length}`}
+        </Plank>
+      ) : null}
+    </Sheet>
   )
-}
-
-/** Every pot still owed, in one press — only when there is more than one,
- *  since for a single pot it is the same press as the row's own. */
-export function AllEmptied() {
-  const state = useStore()
-  const waiting = potsToEmpty(state).filter((pot) => pot.emptied === null)
-  if (waiting.length < 2) return null
-
-  return (
-    <Button
-      size="sm"
-      variant="outline"
-      onClick={() => void emptyPots(waiting.map((pot) => pot.plant.code))}
-    >
-      All emptied
-    </Button>
-  )
-}
-
-/** `yesterday`, `3 days ago` — counted from the watering that filled the pot. */
-function wateredPhrase(days: number): string {
-  return days === 1 ? 'yesterday' : `${plural(days, 'day')} ago`
 }
 
 function PotRow({ pot }: { pot: PotToEmpty }) {
   const days = daysSince(pot.wateredAt)
   const emptied = pot.emptied !== null
-  const late = !emptied && days >= UNEMPTIED_AFTER_DAYS
-  const species = formatSpecies(pot.plant)
+  const forgotten = !emptied && days >= UNEMPTIED_AFTER_DAYS
 
   return (
-    <div className="flex min-h-touch items-center gap-3 border-b border-line px-3 py-3">
-      <PlantThumb plant={pot.plant} />
+    <JobRow
+      plant={pot.plant}
+      word={emptied ? 'Emptied' : `Watered ${days === 1 ? 'yesterday' : `${plural(days, 'day')} ago`}`}
+      strong={forgotten}
+      done={emptied}
+      thing="tip"
+      label={`${pot.plant.name}: cachepot emptied`}
+      onPress={() => void (pot.emptied ? removeEvent(pot.emptied.id) : emptyPots([pot.plant.code]))}
+    />
+  )
+}
 
-      <div className={cn('flex min-w-0 flex-1 flex-col', emptied && 'text-ink-faint')}>
-        <span className="truncate font-display text-[1.09375rem] leading-[1.375rem] font-medium">
-          {pot.plant.name}
-        </span>
-        {/* The species, as on every other row; the room is the drawer label. */}
-        {species ? (
-          <span
-            className={cn(
-              'truncate text-[0.8125rem] leading-[1.0625rem]',
-              emptied ? 'text-ink-faint' : 'text-ink-muted',
-            )}
-          >
-            {species}
-          </span>
-        ) : null}
-      </div>
-
-      {/* Since the watering, in ember once it has been forgotten rather than
-          put off. A column from `lg`, under the head that names it. */}
-      <span
-        className={cn(
-          'shrink-0 text-right text-[0.8125rem] whitespace-nowrap',
-          emptied ? 'text-ink-faint' : late ? 'font-semibold text-ember' : 'text-ink-muted',
-        )}
-      >
-        {emptied ? 'emptied' : wateredPhrase(days)}
+/**
+ * One plant with one job: who it is, where the job stands, and the thing that
+ * does it. The whole row presses, because on a round there is nothing else to
+ * do with it.
+ */
+export function JobRow({
+  plant,
+  word,
+  strong = false,
+  done,
+  thing,
+  label,
+  onPress,
+}: {
+  plant: Plant
+  word: string
+  strong?: boolean
+  done: boolean
+  thing: 'tip' | 'lid' | 'can'
+  label: string
+  onPress: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={done}
+      aria-label={label}
+      title={done ? 'Press to take it back' : undefined}
+      onClick={onPress}
+      className="grasp flex w-full items-center gap-3 border-b border-line py-2 text-left focus-visible:outline-2 focus-visible:outline-leaf"
+    >
+      <span className="flex h-16 w-14 shrink-0 items-end justify-center">
+        <PlantArt plant={plant} width={50} shade={done} />
       </span>
-
-      {/* Round because it is an icon alone; outlined while owed and filled
-          with the water tint once done, the way the drop on a plant's page
-          holds its ground after a press. */}
-      <button
-        type="button"
-        aria-pressed={emptied}
-        aria-label={`${pot.plant.name}: cachepot emptied`}
-        title={emptied ? 'Emptied — press to take it back' : 'Emptied'}
-        onClick={() =>
-          void (pot.emptied ? removeEvent(pot.emptied.id) : emptyPots([pot.plant.code]))
-        }
-        className={cn(
-          'lift flex size-touch shrink-0 items-center justify-center rounded-full active:opacity-70',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf',
-          emptied
-            ? 'border border-transparent bg-water-tint text-water'
-            : 'border border-line-strong text-ink-muted hover:border-ink-faint hover:text-ink',
-        )}
-      >
-        <Icon name="drain" size={20} />
-      </button>
-    </div>
+      <span className={cn('min-w-0 flex-1', done && 'text-ink-faint')}>
+        <span className="block truncate font-semibold">{plant.name}</span>
+        <SpeciesText plant={plant} className="truncate" />
+        <span className={cn('block text-label', strong ? 'font-semibold' : 'text-ink-muted')}>{word}</span>
+      </span>
+      {done ? (
+        <span className="shrink-0 underline decoration-line-strong decoration-[1.5px] underline-offset-[5px]">
+          Undo
+        </span>
+      ) : (
+        <span className="takes flex w-12 shrink-0 justify-center">
+          <Thing name={thing} width={44} />
+        </span>
+      )}
+    </button>
   )
 }

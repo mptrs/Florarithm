@@ -8,21 +8,25 @@
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { png } from './imageFixture'
+import { choosePlace, writeNew } from './newPlant'
+
+/** The name plate on the plant page's shelf. The page's heading is the species. */
+function plate(page: Page, name: string): Locator {
+  return page.locator('.bench-plate').getByText(name, { exact: true })
+}
 
 /** Add a plant through the interface and hand back the code it was given.
  *  `species` is "Genus epithet", split across the two fields. */
 async function addPlant(page: Page, species: string, name: string, place = 'Living room') {
-  await page.goto('#new')
+  await writeNew(page)
   const [genus, ...rest] = species.split(' ')
   await page.getByLabel('Genus').fill(genus ?? '')
   await page.getByLabel('Species', { exact: true }).fill(rest.join(' '))
   await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByLabel('Place').fill(place)
-  // Leave the line, so its list is not lying over the button.
-  await page.getByLabel('Place', { exact: true }).press('Tab')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
+  await choosePlace(page, place)
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
 
-  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(plate(page, name)).toBeVisible()
 
   const code = new URL(page.url()).hash.replace('#p=', '')
   expect(code).toMatch(/^[A-Z0-9]{3}-[0-9A-F]{4}$/)
@@ -30,23 +34,16 @@ async function addPlant(page: Page, species: string, name: string, place = 'Livi
 }
 
 /**
- * One of the plant page's actions, ready to press. A phone shows them as they
- * are — the drop, the tab bar's Log. From `md` Log is on the photograph and
- * Water is one of the log sheet's circles, so this opens the sheet first. The
- * copy this viewport does not show is `display: none`, so each role query
- * only ever finds one.
+ * One of the plant page's actions, ready to press: the can on the shelf, and
+ * the notepad beside it, which on a phone is the middle of the tab bar.
  */
 async function plantAction(page: Page, name: 'Water' | 'Log activity'): Promise<Locator> {
-  // A sheet from the press before may still be closing, and its own Water
-  // would be the one found.
+  // A sheet from the press before may still be closing.
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  const button = page.getByRole('button', { name, exact: true })
-  if (name === 'Log activity' || (await button.isVisible())) return button
-  await page.getByRole('button', { name: 'Log activity', exact: true }).click()
-  return page.getByRole('dialog').getByRole('button', { name: 'Water', exact: true })
+  return page.getByRole('button', { name, exact: true }).filter({ visible: true })
 }
 
-/** Water the plant: one press of the drop, or one circle in the log sheet. */
+/** Water the plant: one press of the can. */
 async function water(page: Page) {
   await (await plantAction(page, 'Water')).click()
 }
@@ -68,26 +65,41 @@ async function openLogSheet(page: Page) {
   await (await plantAction(page, 'Log activity')).click()
 }
 
+/** Pick what happened in the log sheet. */
+async function pick(page: Page, kind: string) {
+  await page.getByRole('dialog').getByRole('radio', { name: kind, exact: true }).click()
+}
+
 /** Attach a picture and file it as an entry of its own. */
 async function addPhoto(page: Page, buffer: Buffer, name = 'plant.png') {
   await openLogSheet(page)
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Take a photo' }).click()
+  await pick(page, 'Photo')
   await (await chooser).setFiles({ name, mimeType: 'image/png', buffer })
-  await page.getByRole('button', { name: 'Photo only', exact: true }).click()
+  await expect(page.getByAltText('The photo you picked')).toBeVisible()
+  await page.getByRole('button', { name: 'Save photo', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
+/** Attach a picture to whatever is being logged. */
+async function attachPhoto(page: Page, name: string) {
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add a photo' }).click()
+  await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: png(1200, 1600) })
+  await expect(page.getByAltText('The photo you picked')).toBeVisible()
 }
 
 /**
  * Drag a history row far enough left to open its delete, then take it.
  *
  * Matched on the layer SwipeRow makes draggable rather than by walking up from
- * the title: the plant page has a Water button of its own now, so the title is
- * no longer unique and `getByText('Water').first()` found that button instead.
+ * the title: the plant page has a Water button of its own, so the title is not
+ * unique and `getByText('Water').first()` finds that button instead.
  * Going in through the delete does not work either — it is out of the
  * accessibility tree until the row is open, which is the thing being tested.
  */
 async function removeEntry(page: Page, title: string, deleteName: RegExp) {
-  const row = main(page).locator('div.relative.bg-surface').filter({ hasText: title }).first()
+  const row = entries(page).filter({ hasText: title }).first()
 
   // Dragged open on every screen. Scrolled to the middle first: a row at the
   // foot of a phone is under the tab bar, and a box read before scrolling is
@@ -105,11 +117,16 @@ async function removeEntry(page: Page, title: string, deleteName: RegExp) {
   await page.getByRole('button', { name: deleteName }).filter({ visible: true }).click()
 }
 
-/** A phone tabs between care and history; a desktop shows both at once and has
- *  no tabs to click. */
+/** Every entry, waterings included: without asking, those are only counted. */
 async function openHistory(page: Page) {
-  const tab = page.getByRole('tab', { name: 'history' })
-  if (await tab.isVisible()) await tab.click()
+  await expect(main(page).getByRole('heading', { name: 'History' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await main(page).getByRole('button', { name: /^(All \d+ entries|Show the entry)$/ }).click()
+}
+
+/** The rows of the history that are showing. */
+function entries(page: Page): Locator {
+  return main(page).locator('div.relative.bg-paper')
 }
 
 /** The nav says "Today" too, so anything about a date is scoped to the page. */
@@ -117,30 +134,10 @@ function main(page: Page) {
   return page.getByRole('main')
 }
 
-/**
- * Which of the two readings this run is looking at.
- *
- * Both list screens collapse by breakpoint rather than by prop, and the place
- * is the one fact whose presence differs: `lg` has a column for it, a phone
- * does not and does without. This suite runs at both sizes, so the assertion
- * has to know which one it is in. 1024 is Tailwind's `lg`.
- */
-function isWide(page: Page): boolean {
-  return (page.viewportSize()?.width ?? 0) >= 1024
-}
-
-/**
- * Whether a row is showing the room, at whichever width this run is.
- *
- * Visibility rather than text, because collapsing by breakpoint means the
- * desktop Place cell is in the DOM on a phone too, merely `display: none` —
- * `toContainText` reads straight through that and would pass a row nobody can
- * see the place in.
- */
-async function expectPlaceShown(page: Page, name: RegExp, place: string) {
-  const cell = main(page).getByRole('link', { name }).getByText(place, { exact: true })
-  if (isWide(page)) await expect(cell).toBeVisible()
-  else await expect(cell).toBeHidden()
+/** Below `md` the plants of Today are shelves under each other; from there on
+ *  one room stands beside the list of them. */
+function isPhone(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 0) < 768
 }
 
 test.beforeEach(async ({ page }) => {
@@ -167,11 +164,10 @@ test('a scanned sticker opens the plant with the actions already in view', async
   // Exactly what an NFC tag carries: a cold load straight at the hash.
   await page.goto(`#p=${code}`)
 
-  // The drop on a phone; from `md`, Log on the photograph.
-  const phone = page.getByRole('button', { name: 'Water', exact: true })
-  const action = (await phone.isVisible()) ? phone : page.getByRole('button', { name: 'Log activity', exact: true })
+  const action = page.getByRole('button', { name: 'Water', exact: true })
   await expect(action).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Gruyère' })).toBeVisible()
+  await expect(plate(page, 'Gruyère')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Monstera deliciosa' })).toBeVisible()
 
   // "In view" is the point — it must not need a scroll.
   const box = await action.boundingBox()
@@ -185,13 +181,13 @@ test('a scanned sticker opens the plant with the actions already in view', async
 test('a name already in the collection is caught before it is saved twice', async ({ page }) => {
   const code = await addPlant(page, 'Monstera deliciosa', 'Gruyère')
 
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Alocasia')
   const field = page.getByLabel('Name', { exact: true })
   await field.fill(' gruyère ')
-  await expect(page.getByText(`Gruyère · ${code} already has this name`)).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'Gruyère already has this name.' })).toBeVisible()
   await expect(field).toHaveAttribute('aria-invalid', 'true')
-  const add = page.getByRole('button', { name: 'Add to the collection' })
+  const add = page.getByRole('button', { name: 'Put it on the shelf' })
   await expect(add).toBeDisabled()
 
   await field.fill('Zebra')
@@ -219,7 +215,8 @@ test('watering is one press, with no confirmation', async ({ page }) => {
 
   await water(page)
 
-  // No dialog and no save step: the card is already telling you it happened.
+  // No dialog and no save step: the page is already telling you it happened.
+  await expect(main(page).getByText('Watered today')).toBeVisible()
   await expect(main(page).getByText('today', { exact: true }).first()).toBeVisible()
 })
 
@@ -232,13 +229,16 @@ test('a plant takes water once a day, and a second press folds into the first', 
   // The first two before the first is written: each once looked, found no
   // watering yet, and logged one of its own.
   await pressTwiceAtOnce(await plantAction(page, 'Water'))
-  await water(page)
+  await expect(main(page).getByText('Watered today')).toBeVisible()
+  // The can has nothing left to give today; the log sheet still takes it.
+  await expect(await plantAction(page, 'Water')).toBeDisabled()
+  await openLogSheet(page)
+  await pick(page, 'Water')
+  await page.getByRole('button', { name: 'Save water' }).click()
 
   // Watering something twice in one day is still one watering.
   await openHistory(page)
-  await expect(page.getByText('1 entry')).toBeVisible()
-  // Fertiliser goes in every time, so no row calls it out.
-  await expect(page.getByText('with fertiliser')).toHaveCount(0)
+  await expect(entries(page)).toHaveCount(1)
 })
 
 test('the tab bar adds to what you are looking at', async ({ page }) => {
@@ -251,7 +251,7 @@ test('the tab bar adds to what you are looking at', async ({ page }) => {
   // A plant page: the centre button logs to this plant.
   await page.goto(`#p=${code}`)
   await bar.getByRole('button', { name: 'Log activity' }).click()
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Log activity' })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Log for Velours' })).toBeVisible()
   await page.keyboard.press('Escape')
 
   // The wishlist: it adds a wish.
@@ -279,12 +279,12 @@ test('a history entry is removed by dragging it out of the way', async ({ page }
   await water(page)
 
   await openHistory(page)
-  await expect(page.getByText('1 entry')).toBeVisible()
+  await expect(entries(page)).toHaveCount(1)
 
   // There is no undo bar behind this any more, so the gesture has to be
   // deliberate: a drag past the halfway point, and then the button under it.
   await removeEntry(page, 'Water', /^Delete water/)
-  await expect(page.getByText('Nothing logged yet')).toBeVisible()
+  await expect(page.getByText(/^Nothing yet\./)).toBeVisible()
 })
 
 test('a row that has not been dragged has nothing hidden to press', async ({ page }) => {
@@ -294,19 +294,23 @@ test('a row that has not been dragged has nothing hidden to press', async ({ pag
   await openHistory(page)
 
   // All along the end of the row, where an unseen Delete used to take the click.
-  const row = main(page).locator('div.relative.bg-surface').filter({ hasText: 'Water' }).first()
+  const row = entries(page).first()
   await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   const box = await row.boundingBox()
   if (!box) throw new Error('no row to press')
   for (const inset of [20, 38, 60, 84]) {
     await page.mouse.click(box.x + box.width - inset, box.y + box.height / 2)
+    // A press opens the entry. It never takes it away.
+    await expect(page.getByRole('dialog', { name: 'Water' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   }
-  await expect(page.getByText('1 entry')).toBeVisible()
+  await expect(entries(page)).toHaveCount(1)
 
-  // A keyboard still gets there without a drag.
-  if ((page.viewportSize()?.width ?? 0) < 768) return
-  await page.getByRole('button', { name: /^Delete water/ }).press('Enter')
-  await expect(page.getByText('Nothing logged yet')).toBeVisible()
+  // A keyboard gets there without a drag, through the entry.
+  await row.getByRole('button').press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove from the history' }).press('Enter')
+  await expect(page.getByText(/^Nothing yet\./)).toBeVisible()
 })
 
 test('deleting a plant forever tombstones it rather than erasing it outright', async ({ page }) => {
@@ -316,7 +320,7 @@ test('deleting a plant forever tombstones it rather than erasing it outright', a
 
   // At the foot of the plant's page, on its own: never one slip from a Save.
   await page.goto(`#p=${code}`)
-  await page.getByRole('button', { name: 'Delete this plant for good' }).click()
+  await page.getByRole('button', { name: 'Delete this plant' }).click()
   // A native confirm() is a silent no-op in an installed, standalone PWA on
   // iOS, so the confirmation is an in-app sheet rather than window.confirm.
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
@@ -332,7 +336,7 @@ test('deleting a plant forever tombstones it rather than erasing it outright', a
 })
 
 test('a cross is written on the species line, and a × is what makes it one', async ({ page }) => {
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Anthurium')
 
   // No switch. Typing a plain x is what the keyboard offers; the line makes it
@@ -341,9 +345,8 @@ test('a cross is written on the species line, and a × is what makes it one', as
   await expect(page.getByLabel('Cross', { exact: true })).toHaveValue('papillilaminum × crystallinum')
 
   await page.getByLabel('Name', { exact: true }).fill('Vlek')
-  await page.getByLabel('Place').fill('Living room')
-  await page.getByLabel('Place', { exact: true }).press('Tab')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
+  await choosePlace(page, 'Living room')
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
 
   // No quotes anywhere: nobody registered this variety.
   await expect(page.getByText('Anthurium papillilaminum × crystallinum')).toBeVisible()
@@ -359,13 +362,22 @@ test('a cutting starts as what its parent is, under the next name in the line', 
 
   await page.goto(`#new/from/${parent}`)
   // What it is and the next name in the line, filled in already.
-  await expect(page.getByLabel('Genus')).toHaveValue('Monstera')
-  await expect(page.getByLabel('Species', { exact: true })).toHaveValue('deliciosa')
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('heading', { name: 'A cutting of Fluweel' })).toBeVisible()
+  await expect(sheet.getByText('Monstera deliciosa')).toBeVisible()
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Fluweel II')
   // Where it lives is not the parent's: a cutting roots somewhere of its own.
-  await expect(page.getByLabel('Place')).toHaveValue('')
-  // And it is not a wish: a cutting is in your hand.
-  await expect(page.getByRole('radio', { name: 'A wish' })).toHaveCount(0)
+  await expect(sheet.getByRole('button', { name: /^Place/ })).toContainText('Choose')
+  await sheet.getByRole('radio', { name: 'Seed' }).click()
+  await expect(sheet.getByRole('heading', { name: 'A seedling of Fluweel' })).toBeVisible()
+
+  // Still open to be corrected: a sport is not quite its mother.
+  await sheet.getByRole('button', { name: 'Change' }).click()
+  await expect(page.getByLabel('Genus', { exact: true })).toHaveValue('Monstera')
+  await page.getByLabel('Cultivar', { exact: true }).fill('Sport')
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, 'Fluweel II')).toBeVisible()
+  await expect(main(page).getByRole('link', { name: /Fluweel(?! II)/ })).toBeVisible()
 })
 
 test('a plant is given its parent from its own Family card', async ({ page }) => {
@@ -373,14 +385,18 @@ test('a plant is given its parent from its own Family card', async ({ page }) =>
   const child = await addPlant(page, 'Monstera deliciosa', 'Kaas', 'Kitchen')
 
   await page.goto(`#p=${child}`)
-  await page.getByRole('button', { name: 'Edit family' }).click()
+  await page.getByRole('button', { name: /^Add parent/ }).click()
   await page.getByLabel('Propagated from').click()
   await page.getByRole('option', { name: /Fluweel/ }).click()
   await page.getByRole('radio', { name: 'Division' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(main(page).getByRole('link', { name: /Fluweel/ })).toBeVisible()
-  await expect(main(page).getByText(/division off Fluweel/)).toBeVisible()
+  await expect(main(page).getByRole('button', { name: 'Change parent' })).toBeVisible()
+
+  // And from the parent's own page it stands beside it, as what it is.
+  await main(page).getByRole('link', { name: /Fluweel/ }).click()
+  await expect(main(page).getByRole('link', { name: /Kaas/ })).toContainText('division')
 })
 
 test('a plant page propagates from the log sheet and from its family', async ({ page }) => {
@@ -388,14 +404,15 @@ test('a plant page propagates from the log sheet and from its family', async ({ 
 
   // From the sheet: you have just taken one, and that is where you are.
   await openLogSheet(page)
-  await page.getByRole('button', { name: 'Propagate' }).click()
+  await pick(page, 'Propagate')
+  await page.getByRole('button', { name: 'Add the new plant' }).click()
   await expect(page).toHaveURL(new RegExp(`#new/from/${parent}$`))
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Marla II')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
-  await expect(page.getByRole('heading', { name: 'Marla II' })).toBeVisible()
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, 'Marla II')).toBeVisible()
 
-  // From the rail: a plant with no family yet still gets the card, with the
-  // next one already named where it will hang.
+  // From its family: the jar at the end of the shelf, with the next one
+  // already named.
   await page.goto(`#p=${parent}`)
   const next = page.getByRole('link', { name: /Propagate/ })
   await expect(next).toContainText('Marla III')
@@ -407,12 +424,12 @@ test('a repot can move the plant into another system', async ({ page }) => {
   const code = await addPlant(page, 'Philodendron gloriosum', 'Glory')
 
   await openLogSheet(page)
-  await page.getByRole('button', { name: 'Repot' }).click()
+  await pick(page, 'Repot')
   await page.getByRole('radio', { name: 'Soil' }).click()
-  await page.getByRole('button', { name: 'Log repot' }).click()
+  await page.getByRole('button', { name: 'Save repot' }).click()
 
-  await openHistory(page)
-  await expect(main(page).getByText('Hydro → Soil').first()).toBeVisible()
+  await entries(page).filter({ hasText: 'Repot' }).click()
+  await expect(page.getByRole('dialog').getByText('Hydro to soil')).toBeVisible()
 
   // The plant itself is in soil now, not just the entry that says so.
   await page.goto(`#edit/${code}/lives`)
@@ -426,22 +443,22 @@ test('off soil into passive hydro, the weeks of water from the top are ticked fo
 
   // Into soil first: from hydro, nothing to settle into.
   await openLogSheet(page)
-  await page.getByRole('button', { name: 'Repot', exact: true }).click()
+  await pick(page, 'Repot')
   const intoPon = page.getByRole('checkbox', { name: 'Settle into pon' })
   await page.getByRole('radio', { name: 'Soil' }).click()
   await expect(intoPon).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('button', { name: 'Log repot' }).click()
+  await page.getByRole('button', { name: 'Save repot' }).click()
 
   // Then off soil into passive hydro: ticked, and unticked again if it goes back.
   await page.goto(`#p=${code}`)
   await openLogSheet(page)
-  await page.getByRole('button', { name: 'Repot', exact: true }).click()
+  await pick(page, 'Repot')
   await page.getByRole('radio', { name: 'Passive hydro' }).click()
   await expect(intoPon).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('radio', { name: 'Soil' }).click()
   await expect(intoPon).toHaveAttribute('aria-checked', 'false')
   await page.getByRole('radio', { name: 'Passive hydro' }).click()
-  await page.getByRole('button', { name: 'Log repot' }).click()
+  await page.getByRole('button', { name: 'Save repot' }).click()
 
   await page.goto(`#p=${code}`)
   await expect(main(page).getByText('Water from the top')).toBeVisible()
@@ -455,7 +472,7 @@ test('genus, species and cultivar are offered back off the collection', async ({
   await addPlant(page, 'Monstera deliciosa', 'Fluweel')
   await addPlant(page, 'Alocasia zebrina', 'Streep')
 
-  await page.goto('#new')
+  await writeNew(page)
   /** What the field's list opens on, by the serif line of each row. */
   const offered = async (field: string) => {
     await page.getByLabel(field, { exact: true }).focus()
@@ -478,14 +495,13 @@ test('genus, species and cultivar are offered back off the collection', async ({
 })
 
 test('a cross is read back as a cross, and taking the × out makes it a species', async ({ page }) => {
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Anthurium')
   await page.getByLabel('Species', { exact: true }).fill('warocqueanum × papillilaminum')
   await page.getByLabel('Name', { exact: true }).fill('Koningin')
-  await page.getByLabel('Place').fill('Living room')
-  await page.getByLabel('Place', { exact: true }).press('Tab')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
-  await expect(page.getByRole('heading', { name: 'Koningin' })).toBeVisible()
+  await choosePlace(page, 'Living room')
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, 'Koningin')).toBeVisible()
 
   const code = new URL(page.url()).hash.replace('#p=', '')
   await page.goto(`#edit/${code}`)
@@ -497,53 +513,192 @@ test('a cross is read back as a cross, and taking the × out makes it a species'
   // Without a × it is a species, and the cross is gone rather than hidden.
   await line.fill('warocqueanum')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'Koningin' })).toBeVisible()
+  await expect(plate(page, 'Koningin')).toBeVisible()
   await expect(page.getByText('Anthurium warocqueanum').first()).toBeVisible()
   await expect(page.getByText('papillilaminum')).toHaveCount(0)
 })
 
 test('promoting a wish keeps its code and its history', async ({ page }) => {
-  await page.goto('#new/wish')
+  await writeNew(page, '#new/wish')
   await page.getByLabel('Genus').fill('Philodendron')
   await page.getByLabel('Species', { exact: true }).fill('spiritus-sancti')
-  await page.getByLabel('Note').fill('One day')
-  // A wish is the species and a note, nothing else: there is no name field
-  // here, so the name it carries is the one its species makes.
-  await page.getByRole('button', { name: 'Add to wishlist' }).click()
+  await page.getByLabel('Why this one?').fill('One day')
+  // A wish has no name of its own, so there is nowhere to type one.
+  await expect(page.getByLabel('Name', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Put it in the rack' }).click()
 
-  // Saving a wish returns to the Wishlist it was added from — it has no
-  // detail page of its own to land on instead.
+  // It hangs in the rack, as number 1, with the reason beside it.
   await expect(page.getByRole('heading', { name: 'Wishlist' })).toBeVisible()
-  const addLink = page.getByRole('link', { name: 'Add to collection' })
-  await expect(addLink).toBeVisible()
-
-  // The row's own link carries the wish's code; that link is the one way
-  // from here into the collection.
-  const code = new URL(await addLink.getAttribute('href') as string, page.url()).hash.replace(
-    '#have/',
-    '',
+  await expect(main(page).getByText('One day')).toBeVisible()
+  const code = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open('florarithm')
+        open.onsuccess = () => {
+          const read = open.result.transaction('plants').objectStore('plants').getAllKeys()
+          read.onsuccess = () => resolve(String(read.result[0]))
+        }
+      }),
   )
   expect(code).toMatch(/^[A-Z0-9]{3}-[0-9A-F]{4}$/)
 
-  // A wish has no name of its own — the species is all it carries until you
-  // own it, so naming it is part of taking it into the collection.
-  await addLink.click()
+  await main(page).getByRole('button', { name: 'Philodendron spiritus-sancti', exact: true }).click()
+  await expect(page.getByRole('dialog').getByText('It would be your first Philodendron.')).toBeVisible()
+  await page.getByRole('button', { name: 'I have it now' }).click()
+  await page.getByLabel('Name', { exact: true }).fill('Ranker')
+  await choosePlace(page, 'Kitchen')
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
 
-  // Promoting is the first moment a name can be typed, and the form opens
-  // holding the one the wish already had rather than an empty field.
-  const nameField = page.getByLabel('Name', { exact: true })
-  await expect(nameField).toHaveValue('Philodendron spiritus-sancti')
-  await nameField.fill('Ranker')
-  await page.getByRole('button', { name: 'Add to the collection' }).click()
-
-  // Wait for the save to land before reading the URL, or you are asserting on
-  // the form you were still standing on.
-  // The care card only exists for a plant you actually have.
+  // The care facts only exist for a plant you actually have.
   await expect(main(page).getByText('Last watered')).toBeVisible()
-
   // Same record, same code: a promotion is one flag, not a new plant.
   await expect(page).toHaveURL(new RegExp(`#p=${code}$`))
-  await expect(page.getByRole('heading', { name: 'Ranker' })).toBeVisible()
+  await expect(plate(page, 'Ranker')).toBeVisible()
+  // Why it was wanted went along, into its history.
+  await expect(main(page).getByText('One day')).toBeVisible()
+  await page.goto('#wishlist')
+  await expect(page.getByRole('heading', { name: 'Which plant would you love to have?' })).toBeVisible()
+})
+
+/** Hang wishes in the rack, in this order. */
+async function hangWishes(page: Page, genera: readonly string[]) {
+  for (const genus of genera) {
+    await writeNew(page, '#new/wish')
+    await page.getByLabel('Genus').fill(genus)
+    await page.getByRole('button', { name: 'Put it in the rack' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(packets(page).filter({ hasText: genus })).toBeVisible()
+  }
+}
+
+/** The packets in the rack, and what each is, first to last. */
+const packets = (page: Page) => main(page).locator('.slot-press')
+const rack = (page: Page) =>
+  packets(page).evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')))
+
+test('the rack is put in order with the arrow keys, by dragging and from the packet', async ({ page }) => {
+  await hangWishes(page, ['Hoya', 'Monstera', 'Alocasia', 'Calathea'])
+  expect(await rack(page)).toEqual(['Hoya', 'Monstera', 'Alocasia', 'Calathea'])
+
+  // The number goes along with the packet, so pressing on moves it on.
+  await page.getByRole('button', { name: /^Alocasia, number 3 of 4/ }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(() => rack(page)).toEqual(['Alocasia', 'Hoya', 'Monstera', 'Calathea'])
+  await expect(page.getByRole('button', { name: /^Alocasia, number 1 of 4/ })).toBeFocused()
+
+  // Dragged by its number, to the place of another.
+  const grip = page.getByRole('button', { name: /^Calathea, number 4/ })
+  await grip.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  const from = (await grip.boundingBox())!
+  const to = (await packets(page).nth(1).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 10, from.y - 10, { steps: 3 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height - 10, { steps: 6 })
+  await expect(page.locator('.packet-carried')).toBeVisible()
+  await page.mouse.up()
+  await expect.poll(() => rack(page)).toEqual(['Alocasia', 'Calathea', 'Hoya', 'Monstera'])
+
+  // From the packet: one place at a time, or straight to the front.
+  await packets(page).nth(3).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Want it more' }).click()
+  await expect.poll(() => rack(page)).toEqual(['Alocasia', 'Calathea', 'Monstera', 'Hoya'])
+  await sheet.getByRole('button', { name: 'Make it number 1' }).click()
+  await expect.poll(() => rack(page)).toEqual(['Monstera', 'Alocasia', 'Calathea', 'Hoya'])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => rack(page)).toEqual(['Alocasia', 'Calathea', 'Monstera', 'Hoya'])
+
+  await page.reload()
+  await expect.poll(() => rack(page)).toEqual(['Alocasia', 'Calathea', 'Monstera', 'Hoya'])
+})
+
+test('a wish taken off the list can be put back where it hung', async ({ page }) => {
+  await hangWishes(page, ['Hoya', 'Monstera'])
+
+  await packets(page).first().click()
+  await page.getByRole('button', { name: 'Remove this wish' }).click()
+  await expect.poll(() => rack(page)).toEqual(['Monstera'])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => rack(page)).toEqual(['Hoya', 'Monstera'])
+
+  await page.reload()
+  await expect.poll(() => rack(page)).toEqual(['Hoya', 'Monstera'])
+})
+
+test('a wish can go to the front as it is made, and is corrected on its packet', async ({ page }) => {
+  await hangWishes(page, ['Hoya'])
+  await writeNew(page, '#new/wish')
+  await page.getByLabel('Genus').fill('Monstera')
+  await page.getByRole('radio', { name: 'Number 1' }).click()
+  await page.getByRole('button', { name: 'Put it in the rack' }).click()
+  await expect.poll(() => rack(page)).toEqual(['Monstera', 'Hoya'])
+
+  await packets(page).first().click()
+  await page.getByRole('button', { name: 'Write down why you want it' }).click()
+  await page.getByLabel('Why this one?').fill('For the big window')
+  await page.getByRole('button', { name: /^Variegation/ }).click()
+  await page.getByRole('radio', { name: 'albo' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  // Back at the packet, which now says so.
+  const sheet = page.getByRole('dialog', { name: 'Monstera albo' })
+  await expect(sheet.getByText('For the big window')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  await expect(main(page).getByText('For the big window')).toBeVisible()
+})
+
+test('a link to a wish opens its packet, and closing it leaves you at the rack', async ({ page }) => {
+  await hangWishes(page, ['Hoya'])
+  await packets(page).first().waitFor()
+  const code = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open('florarithm')
+        open.onsuccess = () => {
+          const read = open.result.transaction('plants').objectStore('plants').getAllKeys()
+          read.onsuccess = () => resolve(String(read.result[0]))
+        }
+      }),
+  )
+  await page.goto(`#p=${code}`)
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'I have it now' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/#wishlist/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('New finds what you have by any part of its name, and fills in the rest', async ({ page }) => {
+  await addPlant(page, 'Monstera deliciosa', 'Gruyère', 'Kitchen')
+  await hangWishes(page, ['Hoya'])
+
+  await page.goto('#new')
+  const search = page.getByLabel('Genus, species or cultivar')
+  await expect(search).toBeFocused()
+  const found = page.getByRole('list', { name: 'Plants found' }).getByRole('button')
+  await search.fill('hoy')
+  await expect(found).toContainText(['On your wishlist, number 1'])
+  await search.fill('delic')
+  await expect(found).toHaveCount(1)
+  await expect(found).toContainText('You have one, Gruyère')
+  await search.press('Enter')
+
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('heading', { name: 'Monstera deliciosa' })).toBeVisible()
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('')
+  await page.getByLabel('Name', { exact: true }).fill('Kaas')
+  await choosePlace(page, 'Kitchen')
+  await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  await expect(plate(page, 'Kaas')).toBeVisible()
+})
+
+test('what was typed into the search goes along when you write it yourself', async ({ page }) => {
+  await page.goto('#new')
+  await page.getByLabel('Genus, species or cultivar').fill("anthurium papillilaminum x crystallinum 'Dark Mama'")
+  await page.getByRole('button', { name: 'Not in the list? Write it yourself' }).click()
+  await expect(page.getByLabel('Genus', { exact: true })).toHaveValue('Anthurium')
+  await expect(page.getByLabel('Cross', { exact: true })).toHaveValue('papillilaminum × crystallinum')
+  await expect(page.getByLabel('Cultivar', { exact: true })).toHaveValue('Dark Mama')
 })
 
 test('where it came from is written on the page, in its own sheet, once the plant exists', async ({ page }) => {
@@ -552,7 +707,7 @@ test('where it came from is written on the page, in its own sheet, once the plan
 
   // New asked only for what a plant needs to exist; the page says what is not
   // written down yet, where it will be read.
-  await page.getByRole('button', { name: 'Add where it came from' }).click()
+  await page.getByRole('button', { name: 'Edit where it came from' }).click()
   const from = page.getByLabel('From whom', { exact: true })
   await from.fill('Anna')
   await from.press('Tab')
@@ -560,37 +715,38 @@ test('where it came from is written on the page, in its own sheet, once the plan
   await page.getByRole('radio', { name: 'Gift' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
 
-  await expect(main(page).getByText('Gift · Anna')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add where it came from' })).toHaveCount(0)
+  await expect(main(page).getByText('Anna, gift')).toBeVisible()
 })
 
-test('a place typed once is offered the next time', async ({ page }) => {
+test('a place typed once is a wall to pick the next time', async ({ page }) => {
   await addPlant(page, 'Monstera deliciosa', 'Kolos', 'Hallway · floor')
 
-  // The whole list opens on focus — you need not remember how it starts.
-  await page.goto('#new')
-  await page.getByLabel('Place').click()
-  const offered = page.getByRole('option', { name: /Hallway · floor/ })
-  await expect(offered).toHaveCount(1)
-  await offered.click()
-  await expect(page.getByLabel('Place')).toHaveValue('Hallway · floor')
+  await writeNew(page)
+  const row = page.getByRole('dialog').getByRole('button', { name: /^Place/ })
+  await row.click()
+  await page.getByRole('radio', { name: 'Hallway · floor' }).click()
+  // Picking one closes the list, and the row says which it is.
+  await expect(row).toContainText('Hallway · floor')
+  await expect(page.getByRole('radio', { name: 'New place' })).toHaveCount(0)
 
-  // Something new is offered as new, rather than silently matching nothing.
-  await page.getByLabel('Place').fill('Balkon')
-  await expect(page.getByRole('option', { name: /Add as a new place/ })).toBeVisible()
+  // Another is written in the same place.
+  await row.click()
+  await page.getByRole('radio', { name: 'New place' }).click()
+  await page.getByLabel('Name of the place').fill('Balkon')
+  await expect(row).toContainText('Balkon')
 })
 
 test('a plant you have fills in what it is, and only that', async ({ page }) => {
   await addPlant(page, 'Monstera deliciosa', 'Gruyère', 'Kitchen')
 
-  await page.goto('#new')
+  await writeNew(page)
   await page.getByLabel('Genus').fill('Mon')
   await page.getByRole('option', { name: /Gruyère/ }).click()
 
   await expect(page.getByLabel('Genus')).toHaveValue('Monstera')
   await expect(page.getByLabel('Species', { exact: true })).toHaveValue('deliciosa')
   // Where it lives is the new plant's own, and so is its name.
-  await expect(page.getByLabel('Place')).toHaveValue('')
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Place/ })).toContainText('Choose')
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('')
 
   await page.getByRole('button', { name: 'Undo' }).click()
@@ -684,7 +840,7 @@ test('the collection cuts itself into genera, and sweeps up the tail', async ({ 
 
   // Two of a genus is a run, and the drawer label says it once for the whole
   // run \u2014 so the row underneath drops the genus and shows the epithet alone.
-  await expect(main(page).getByText('Anthurium', { exact: true })).toBeVisible()
+  await expect(main(page).getByRole('heading', { name: /^Anthurium/ })).toBeVisible()
   const fluweel = main(page).getByRole('link', { name: /Fluweel/ })
   await expect(fluweel).toContainText('clarinervium')
   await expect(fluweel).not.toContainText('Anthurium clarinervium')
@@ -697,67 +853,42 @@ test('the collection cuts itself into genera, and sweeps up the tail', async ({ 
     .allInnerTexts()
   expect(run[0]).toContain('Fluweel')
 
-  // The one Monstera is not a run. It goes to the drawer at the foot, which is
-  // not a genus \u2014 so its row puts the genus back.
-  await expect(main(page).getByText('One of each', { exact: true })).toBeVisible()
-  await expect(main(page).getByRole('link', { name: /Gruy\u00e8re/ })).toContainText(
-    'Monstera deliciosa',
-  )
+  // A genus of one has a shelf of its own like any other, so its label says
+  // the genus and the plant only what kind of it.
+  await expect(main(page).getByRole('heading', { name: 'Monstera' })).toBeVisible()
+  await expect(main(page).getByRole('link', { name: /Gruy\u00e8re/ })).toContainText('deliciosa')
 
-  // Nothing above a row is saying where the plant stands, so the Place column
-  // says it.
-  await expectPlaceShown(page, /Fluweel/, 'Living room')
+  // Nothing above a plant is saying where it stands, so it says so itself.
+  await expect(fluweel).toContainText('Living room')
 })
 
-/** The line under the water that today's waterings fold into. */
-function wateredLine(page: Page) {
-  return main(page).getByRole('button', { name: /^Watered today/ })
+/** A plant on Today: pressing it waters it, and a second press takes it back. */
+function onShelf(page: Page, name: string): Locator {
+  // By its state, since a shelf's can has the same name when one plant is left.
+  return main(page).getByRole('button', { name: `Water ${name}` }).and(page.locator('[aria-pressed]'))
 }
 
-/** Picks a room on Today, from the list under the room's name. */
-async function pickRoom(page: Page, room: string) {
-  await main(page).getByRole('button', { name: /^Room: / }).click()
-  await page.getByRole('option', { name: new RegExp(`^${room}`) }).click()
-}
-
-test('Today leads with the species, and a room is a filter', async ({ page }) => {
+test('Today is the rooms with water owed, and a room is one press away', async ({ page }) => {
   await addPlant(page, 'Monstera deliciosa', 'Gruy\u00e8re', 'Living room')
   await addPlant(page, 'Alocasia zebrina', 'Zebra', 'Bedroom')
 
   await page.goto('#today')
-  const gruyere = main(page).getByRole('link', { name: /Gruy\u00e8re/ })
-  const zebra = main(page).getByRole('link', { name: /Zebra/ })
+  await expect(page.getByRole('heading', { name: '2 plants need water' })).toBeVisible()
+  const living = main(page).getByRole('link', { name: /^Living room/ })
+  await expect(living).toContainText('Not watered yet')
 
-  // Every room: the species first, the name and the room under it.
-  await expect(gruyere).toContainText('Monstera deliciosa')
-  await expect(gruyere).toContainText('Gruy\u00e8re \u00b7 Living room')
-
-  // A room picked is that room alone, and the room no longer repeats in it.
-  const room = main(page).getByRole('button', { name: /^Room: / })
-  await pickRoom(page, 'Bedroom')
-  await expect(gruyere).toBeHidden()
-  await expect(zebra).toBeVisible()
-  await expect(zebra).not.toContainText('Bedroom')
+  await living.click()
+  await expect(page.getByRole('heading', { name: 'Living room', level: 1 })).toBeVisible()
+  await expect(onShelf(page, 'Gruy\u00e8re')).toBeVisible()
+  await expect(onShelf(page, 'Zebra')).toHaveCount(0)
 
   // Into a plant and back, it is still the round in hand.
-  await zebra.click()
+  await main(page).getByRole('button', { name: 'About Gruy\u00e8re' }).click()
+  await page.getByRole('dialog').getByRole('link', { name: 'Open plant page' }).click()
+  await expect(plate(page, 'Gruy\u00e8re')).toBeVisible()
   await page.goBack()
-  await expect(room).toHaveAccessibleName('Room: Bedroom')
-  await expect(gruyere).toBeHidden()
-
-  // The app opened again opens on every room.
-  await page.reload()
-  await expect(gruyere).toBeVisible()
-  await expect(room).toHaveAccessibleName('Room: Every room')
-
-  // The keys go through the list as they would a select's.
-  await room.focus()
-  await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('listbox', { name: 'Room' })).toBeVisible()
-  await page.keyboard.press('End')
-  await page.keyboard.press('Enter')
-  await expect(room).toHaveAccessibleName('Room: Living room')
-  await expect(page.getByRole('listbox', { name: 'Room' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Living room', level: 1 })).toBeVisible()
+  await expect(onShelf(page, 'Gruy\u00e8re')).toBeVisible()
 })
 
 test('a search on the collection is still there after opening a plant', async ({ page }) => {
@@ -768,6 +899,7 @@ test('a search on the collection is still there after opening a plant', async ({
   // The suggestions put away, the way reading on past them does.
   await page.keyboard.press('Escape')
   await main(page).getByRole('link', { name: /Gruy\u00e8re/ }).click()
+  await expect(plate(page, 'Gruy\u00e8re')).toBeVisible()
   await page.goBack()
 
   await expect(page.getByRole('combobox', { name: 'Search the collection' })).toHaveValue(
@@ -775,33 +907,25 @@ test('a search on the collection is still there after opening a plant', async ({
   )
 })
 
-test('a plant watered today shows a mark instead of a nought', async ({ page }) => {
+test('a plant watered on its own page is watered on Today', async ({ page }) => {
   const code = await addPlant(page, 'Hoya carnosa', 'Nore', 'Living room')
-  const figure = main(page).getByRole('button', { name: 'Nore: watered today' })
+  await addPlant(page, 'Hoya linearis', 'Olga', 'Living room')
 
-  // Nothing logged is not the same fact as a long time ago, and says so.
   await page.goto('#today')
-  await expect(figure).toContainText('never')
-  await expect(figure).toHaveAttribute('aria-pressed', 'false')
+  await expect(onShelf(page, 'Nore')).toHaveAttribute('aria-pressed', 'false')
 
   await page.goto(`#p=${code}`)
   await water(page)
+  await expect(main(page).getByText('Watered today')).toBeVisible()
 
-  // Watered at the plant, it has left the columns, and carries the same mark
-  // under "Watered today".
+  // It keeps its place on the shelf, in shadow.
   await page.goto('#today')
-  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 1')
-  await expect(figure).toHaveCount(0)
-  await wateredLine(page).click()
-  await expect(figure).toHaveAttribute('aria-pressed', 'true')
-  await expect(figure).not.toContainText('days')
+  await expect(onShelf(page, 'Nore')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: '1 plant needs water' })).toBeVisible()
 })
 
-/**
- * The round from the list: the figure is the button, the row moves to "Watered
- * today", a press there takes it back, and a room picked goes in one.
- */
-test('watering from Today is a press on the figure, and another takes it back', async ({
+/** The round itself: one plant, one room, and either of them taken back. */
+test('watering from Today is a press on the plant or on its can, and can be taken back', async ({
   page,
 }) => {
   await addPlant(page, 'Monstera deliciosa', 'Gruy\u00e8re', 'Living room')
@@ -809,73 +933,31 @@ test('watering from Today is a press on the figure, and another takes it back', 
   await addPlant(page, 'Alocasia zebrina', 'Zebra', 'Living room')
   await page.goto('#today')
 
-  const figures = main(page).getByRole('button', { name: /: watered today$/ })
-  const gruyere = main(page).getByRole('button', { name: 'Gruy\u00e8re: watered today' })
-
-  // None logged, so all three are due and tie: the bedroom first, then the
-  // living room by name.
-  await expect(figures.nth(1)).toHaveAccessibleName('Gruy\u00e8re: watered today')
-
+  const gruyere = onShelf(page, 'Gruy\u00e8re')
   await gruyere.click()
-  // Ticked where it stands first, then gone to the line, which only counts it
-  // once it has arrived.
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
-  await expect(wateredLine(page)).toHaveText('Watered today')
-  await expect(gruyere).toHaveCount(0)
-  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 1')
 
-  // It is a real entry, and the next visit opens with it under the line.
+  // It is a real entry, still there on the next visit.
   await page.reload()
-  await expect(wateredLine(page)).toHaveAttribute('aria-expanded', 'false')
-  // Already there as the screen opens, not travelling there again: asked once,
-  // without waiting for it to leave.
-  expect(await gruyere.count()).toBe(0)
-  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 1')
-  await wateredLine(page).click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
 
-  // Pressed again, it is taken back, to the place it had.
+  // Pressed again, it is taken back.
   await gruyere.click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'false')
-  await expect(figures.nth(1)).toHaveAccessibleName('Gruy\u00e8re: watered today')
-  await expect(wateredLine(page)).toHaveCount(0)
 
-  // Every room is not one press; a room picked, with more than one owed, is.
-  await expect(main(page).getByRole('button', { name: /^Water \d/ })).toHaveCount(0)
-  await pickRoom(page, 'Living room')
-  const all = main(page).getByRole('button', { name: 'Water 2' })
-  await expect(all).toHaveCount(1)
+  // The whole room in one press, and only that room: a phone has a can on
+  // each shelf, and the open room beside the list has a plank at its foot.
+  const all = isPhone(page)
+    ? main(page).getByRole('button', { name: 'Water all 2 in Living room' })
+    : main(page).getByRole('button', { name: 'Water 2', exact: true })
   await all.click()
-  await expect(wateredLine(page)).toHaveText('Watered today \u00b7 2')
-  await expect(main(page).getByText('All done')).toBeVisible()
-  await wateredLine(page).click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
-  await expect(main(page).getByRole('button', { name: 'Zebra: watered today' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-  await expect(all).toBeHidden()
-  // Nore, in the bedroom, was not in it.
-  await pickRoom(page, 'Every room')
-  await expect(main(page).getByRole('button', { name: 'Nore: watered today' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  )
-})
+  await expect(onShelf(page, 'Zebra')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: '1 plant needs water' })).toBeVisible()
 
-test('a column of Today keeps the plants of a room together', async ({ page }) => {
-  await addPlant(page, 'Monstera deliciosa', 'Brie', 'Living room')
-  await addPlant(page, 'Hoya carnosa', 'Comté', 'Bedroom')
-  await addPlant(page, 'Alocasia zebrina', 'Zebra', 'Living room')
-  await addPlant(page, 'Hoya linearis', 'Nore', 'Bedroom')
-  await page.goto('#today')
-
-  // By name alone the two rooms would be shuffled through each other.
-  const figures = main(page).getByRole('button', { name: /: watered today$/ })
-  await expect(figures).toHaveCount(4)
-  expect(await figures.evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')))).toEqual(
-    ['Comté', 'Nore', 'Brie', 'Zebra'].map((name) => `${name}: watered today`),
-  )
+  await main(page).getByRole('button', { name: 'Undo the water in Living room' }).click()
+  await expect(gruyere).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('heading', { name: '3 plants need water' })).toBeVisible()
 })
 
 /**
@@ -929,41 +1011,36 @@ test('Today holds each plant to its own rhythm, and says how long the rest have 
   })
   await page.reload()
 
-  const figure = (name: string) => main(page).getByRole('button', { name: `${name}: watered today` })
-  const column = (title: string) =>
-    // The innermost section: the whole list is one too, and holds every heading.
-    main(page)
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
-      .last()
-  // A phone folds Later into one line under the water; a desktop shows it.
-  const openLater = async (count: number) => {
-    const line = main(page).getByRole('button', { name: `${count} for later` })
-    // Asked of the viewport rather than of the page, so a line not drawn yet
-    // is waited for instead of taken for a desktop. 1280 is `xl`.
-    if (page.viewportSize()!.width < 1280) await line.click()
-  }
+  // Owed: the one nearest its gap is due once its week is up, so only the
+  // plant never watered is asking today.
+  await expect(page.getByRole('heading', { name: '1 plant needs water' })).toBeVisible()
+  await expect(onShelf(page, 'Comté')).toBeVisible()
 
-  await expect(column('Tomorrow')).toContainText('Gruyère')
-  await expect(figure('Gruyère')).toContainText('/7')
-  await expect(column('Due')).toContainText('Comté')
+  // The rest is folded under the room, each with when it is next.
+  await main(page).getByRole('link', { name: /^No place/ }).click()
+  await main(page).getByRole('button', { name: /^3 others, next due tomorrow/ }).click()
+  const about = (name: string) => main(page).getByRole('button', { name: `About ${name}` })
+  await expect(about('Gruyère')).toContainText('Tomorrow')
+  await expect(about('Brie')).toContainText(weekday(2))
+  await expect(about('Emmentaler')).toContainText(weekday(3))
 
-  // Not near their gap yet, each with how many days it has to go.
-  await openLater(2)
-  await expect(figure('Emmentaler')).toContainText('in 3')
-  await expect(figure('Brie')).toContainText('in 2')
-
-  // Always, from Settings: a plant with no rhythm yet is due, and Later holds
-  // only the one that has one and is not near it.
-  await page.goto('#settings')
-  await page.getByLabel('A plant without a rhythm yet').selectOption('0')
+  // Always, from Settings: a plant with no rhythm yet is due, and what waits
+  // is only what has one and is not near it.
+  await page.goto('#settings/new-plants')
+  await page.getByRole('radio', { name: 'Always on Today' }).click()
   await page.goto('#today')
-  await expect(column('Due')).toContainText('Brie')
-  await openLater(1)
-  await expect(figure('Emmentaler')).toContainText('in 3')
+  await expect(page.getByRole('heading', { name: '2 plants need water' })).toBeVisible()
+  await expect(onShelf(page, 'Brie')).toBeVisible()
 })
 
-test('a late plant still wet is dragged right into Later, and taken back from there', async ({
+/** The name of the day so many from now, as Today says it. */
+const weekday = (days: number) => {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date.toLocaleDateString('en-GB', { weekday: 'long' })
+}
+
+test('a late plant still moist is left for later, and taken back from there', async ({
   page,
 }) => {
   await page.goto('#today')
@@ -998,39 +1075,21 @@ test('a late plant still wet is dragged right into Later, and taken back from th
   })
   await page.reload()
 
-  const column = (title: string) =>
-    main(page)
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
-      .last()
-  await expect(column('Late')).toContainText('Gruyère')
+  await expect(page.getByRole('heading', { name: '1 plant needs water' })).toBeVisible()
+  await main(page).getByRole('button', { name: 'About Gruyère' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('3 days late')
 
-  // The same drag on a phone and a desktop: a mouse drags a row now too.
-  const row = main(page).locator('div.relative.bg-paper').filter({ hasText: 'Gruyère' }).first()
-  const box = await row.boundingBox()
-  if (!box) throw new Error('no row to drag')
-  const y = box.y + box.height / 2
-  await page.mouse.move(box.x + 60, y)
-  await page.mouse.down()
-  await page.mouse.move(box.x + 110, y)
-  await page.mouse.move(box.x + 180, y)
-  await page.mouse.up()
-  await page.getByRole('button', { name: /^Gruyère: still moist, look again in 4 days/ }).click()
+  // Felt and still moist: not owed any more, and looked at again in half its
+  // rhythm.
+  await dialog.getByRole('button', { name: 'Not yet, still moist' }).click()
+  await expect(dialog).toContainText(`Still moist, look again ${weekday(4)}`)
+  // Not a watering: the days still count on.
+  await expect(dialog).toContainText('10 days ago')
 
-  // Out of Late at once, and the drag did not open the plant on its way.
-  // A phone drops an emptied column altogether, so it is the row's own figure
-  // that is looked for, not the column.
-  await expect(page).toHaveURL(/#today/)
-  await expect(main(page).getByRole('button', { name: 'Gruyère: watered today' })).toHaveCount(0)
-  const line = main(page).getByRole('button', { name: '1 for later' })
-  if (page.viewportSize()!.width < 1280) await line.click()
-  const check = main(page).getByRole('button', { name: 'Gruyère: still moist today' })
-  await expect(check).toContainText('in 4')
-
-  // Not a watering: the history has nothing new, and the days still count on.
-  await check.click()
-  await expect(column('Late')).toContainText('Gruyère')
-  await expect(main(page).getByRole('button', { name: 'Gruyère: watered today' })).toContainText('10')
+  // Taken back, it is as late as it was.
+  await dialog.getByRole('button', { name: 'Undo' }).click()
+  await expect(dialog).toContainText('3 days late')
 })
 
 test('an archived plant is out of the way but still findable', async ({ page }) => {
@@ -1066,60 +1125,78 @@ test('a dormant plant stays on the shelf, asleep rather than archived', async ({
   await page.getByRole('button', { name: 'Save' }).click()
 
   // The plant page says it is asleep without saying it is gone.
-  await expect(main(page).getByRole('img', { name: 'Dormant' })).toBeVisible()
+  await expect(main(page).getByText('Asleep')).toBeVisible()
 
   await page.goto('#collection')
   // Still in the collection, unfiltered — not behind the archive word.
-  await expect(main(page).getByRole('link', { name: /Winter/ })).toBeVisible()
-  await expect(main(page).getByRole('img', { name: 'Dormant' }).first()).toBeVisible()
+  await expect(main(page).getByRole('link', { name: /Winter/ })).toContainText('Asleep')
 
   // And out of the list you water from.
   await page.goto('#today')
-  await expect(main(page).getByRole('link', { name: /Winter/ })).toBeHidden()
+  await expect(main(page).getByText('Winter')).toHaveCount(0)
 })
 
 test('Settings says which version is running', async ({ page }) => {
   await page.goto('#settings')
-  await expect(page.getByText(/^(Version \d+\.\d+\.\d+|Local build) · What changed$/)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'What changed' })).toHaveAttribute(
+  await expect(page.getByText(/^(Version \d+\.\d+\.\d+|Local build), what changed$/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'what changed' })).toHaveAttribute(
     'href',
     /\/releases$/,
   )
 })
 
-test('a new screen starts at its top, not where the last one was left', async ({ page }) => {
-  await addPlant(page, 'Monstera deliciosa', 'Gruy\u00e8re', 'Living room')
+/** Enough species that the collection is longer than any screen here. */
+async function fillCollection(page: Page) {
+  await page.evaluate(async () => {
+    const at = new Date().toISOString()
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('florarithm')
+      open.onsuccess = () => {
+        const transaction = open.result.transaction('plants', 'readwrite')
+        for (let i = 0; i < 60; i += 1) {
+          transaction.objectStore('plants').put({
+            code: `MON-${String(i).padStart(4, '0')}`, name: `Plant ${i}`, genus: `Genus${i % 12}`,
+            species: '', cross: '', cultivar: '', variegation: '',
+            locationId: null, system: 'hydro', potSize: null, mediumId: null,
+            origin: { type: null, from: '', date: null, price: null }, parent: null,
+            status: 'active', wish: false, wishNote: '', createdAt: at, updatedAt: at,
+          })
+        }
+        transaction.oncomplete = () => resolve()
+        transaction.onerror = () => reject(transaction.error)
+      }
+      open.onerror = () => reject(open.error)
+    })
+  })
+  await page.reload()
+}
 
-  // Settings is the one screen long enough to scroll at either size.
-  await page.goto('#settings')
+test('a new screen starts at its top, not where the last one was left', async ({ page }) => {
+  await page.goto('#collection')
+  await fillCollection(page)
+  await expect(main(page).getByText('Plant 59')).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 400))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
 
   // A real click on the nav, not page.goto: a browser navigation would not
   // exercise the thing under test.
-  await page.getByRole('link', { name: 'Collection' }).first().click()
-  await expect(page).toHaveURL(/#collection/)
+  await page.getByRole('link', { name: 'Wishlist' }).filter({ visible: true }).click()
+  await expect(page).toHaveURL(/#wishlist/)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
 test('going back puts you where you were', async ({ page }) => {
-  // Only observable on a phone. The desktop sidebar sits in normal flow, so
-  // reaching the nav from halfway down a screen means scrolling up to it
-  // first — by the time the link is clicked the page is already at its top,
-  // and there is no position left to restore.
-  test.skip(isWide(page), 'the desktop nav cannot be reached from a scrolled page')
-
-  await addPlant(page, 'Monstera deliciosa', 'Gruy\u00e8re', 'Living room')
-
-  await page.goto('#settings')
+  await page.goto('#collection')
+  await fillCollection(page)
+  await expect(main(page).getByText('Plant 59')).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 400))
   const parked = await page.evaluate(() => window.scrollY)
 
-  await page.getByRole('link', { name: 'Collection' }).first().click()
-  await expect(page).toHaveURL(/#collection/)
+  await page.getByRole('link', { name: 'Wishlist' }).filter({ visible: true }).click()
+  await expect(page).toHaveURL(/#wishlist/)
 
   await page.goBack()
-  await expect(page).toHaveURL(/#settings/)
+  await expect(page).toHaveURL(/#collection/)
   // Polled: the screen has to mount before the offset is reachable, and
   // WebKit puts the page back at 0 after the handler has already run.
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(parked)
@@ -1172,15 +1249,20 @@ test('logging still works with every request failing', async ({ page, context })
   await context.unroute('**/*')
 })
 
-test('light and dark are both painted, and neither is transparent', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.goto('#today')
+test('the page is painted, and stays light when the device is dark', async ({ page }) => {
+  const paint = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement)
+      return [getComputedStyle(document.body).backgroundColor, style.colorScheme]
+    })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('#today')
+  const light = await paint()
+  expect(light[0]).not.toBe('rgba(0, 0, 0, 0)')
 
-    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-    expect(background).not.toBe('rgba(0, 0, 0, 0)')
-    expect(background).not.toBe('transparent')
-  }
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  expect(await paint()).toEqual(light)
 })
 
 /** Photograph the plant, which is now one of the things the sheet logs. */
@@ -1211,8 +1293,7 @@ test('a photograph becomes the plant, and is shrunk on the way in', async ({ pag
 
   // The picture is an entry, not a property: it is in the log, and removing it
   // there is what takes it off the plant.
-  await openHistory(page)
-  await expect(main(page).getByText('Photo', { exact: true })).toBeVisible()
+  await expect(entries(page).getByText('Photo', { exact: true })).toBeVisible()
 
   await removeEntry(page, 'Photo', /Delete photo of/)
   await expect(photo).toBeHidden()
@@ -1223,18 +1304,18 @@ test('a double tap in the log sheet logs one entry', async ({ page }) => {
   await page.goto(`#p=${code}`)
 
   await openLogSheet(page)
-  await pressTwiceAtOnce(page.getByRole('button', { name: 'New leaf', exact: true }))
+  await pressTwiceAtOnce(page.getByRole('button', { name: 'Save new leaf', exact: true }))
 
-  await openHistory(page)
-  await expect(page.getByText('1 entry')).toBeVisible()
+  await expect(entries(page)).toHaveCount(1)
 })
 
 test('a place added twice at once is one place', async ({ page }) => {
-  await page.goto('#settings')
-  await page.getByLabel('New place').fill('Balkon')
+  await page.goto('#settings/places')
+  await page.getByRole('button', { name: 'Add a place' }).click()
+  await page.getByRole('dialog').getByLabel('Name').fill('Balkon')
   await pressTwiceAtOnce(page.getByRole('button', { name: 'Add place' }))
 
-  await expect(page.getByLabel('Rename Balkon')).toHaveCount(1)
+  await expect(main(page).getByRole('button', { name: /^Balkon/ })).toHaveCount(1)
 })
 
 test('a photo attached to a new leaf is one entry, not two', async ({ page }) => {
@@ -1246,19 +1327,15 @@ test('a photo attached to a new leaf is one entry, not two', async ({ page }) =>
 
   // Attach the photograph first, then say what it was — the sheet treats it as
   // a property of the entry, like the date.
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Take a photo' }).click()
-  await (await chooser).setFiles({
-    name: 'leaf.png',
-    mimeType: 'image/png',
-    buffer: png(1200, 1600),
-  })
+  await attachPhoto(page, 'leaf.png')
+  await pick(page, 'New leaf')
+  await page.getByRole('button', { name: 'Save new leaf' }).click()
 
-  await page.getByRole('button', { name: 'New leaf', exact: true }).click()
-
-  await openHistory(page)
-  await expect(main(page).getByText('New leaf', { exact: true })).toHaveCount(1)
-  await expect(main(page).getByRole('img', { name: /Photographed/ })).toBeVisible()
+  await expect(entries(page)).toHaveCount(1)
+  await expect(entries(page).getByText('New leaf', { exact: true })).toBeVisible()
+  await entries(page).first().click()
+  await expect(page.getByRole('dialog').getByRole('img', { name: /Photographed/ })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   // One entry carrying a picture, so it is also the plant's picture now.
   await expect(page.getByRole('img', { name: /Gruyère, photographed/ })).toBeVisible()
@@ -1269,42 +1346,34 @@ test('a note opens under the photo it belongs to, and is one entry with it', asy
   await page.goto(`#p=${code}`)
   await openLogSheet(page)
 
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Take a photo' }).click()
-  await (await chooser).setFiles({ name: 'aerial.png', mimeType: 'image/png', buffer: png(1200, 1600) })
+  await attachPhoto(page, 'aerial.png')
 
   // The form opens in place: the photo is still on screen above it, and the
   // sheet never went anywhere a back arrow would return from.
-  await page.getByRole('button', { name: 'Note', exact: true }).click()
+  await pick(page, 'Note')
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('button', { name: 'Retake' })).toBeVisible()
+  await expect(dialog.getByAltText('The photo you picked')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Back' })).toHaveCount(0)
 
-  await dialog.getByLabel('Note').fill('First aerial root')
+  await dialog.getByRole('textbox', { name: 'Note' }).fill('First aerial root')
   await dialog.getByRole('button', { name: 'Save note' }).click()
 
-  // A phone lands on History by itself, where the entry just written is.
-  const historyTab = page.getByRole('tab', { name: 'history' })
-  if (await historyTab.isVisible()) await expect(historyTab).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText('1 entry')).toBeVisible()
-  await expect(main(page).getByText('First aerial root')).toBeVisible()
-  await expect(main(page).getByRole('img', { name: /Photographed/ })).toBeVisible()
+  await expect(entries(page)).toHaveCount(1)
+  await expect(entries(page).getByText('First aerial root')).toBeVisible()
+  await entries(page).first().click()
+  await expect(page.getByRole('dialog').getByRole('img', { name: /Photographed/ })).toBeVisible()
 })
 
 test('editing a note has no way back to the actions', async ({ page }) => {
   const code = await addPlant(page, 'Monstera deliciosa', 'Gruyère')
   await page.goto(`#p=${code}`)
   await openLogSheet(page)
-  await page.getByRole('button', { name: 'Note', exact: true }).click()
-  await page.getByRole('dialog').getByLabel('Note').fill('Moved to the window')
+  await pick(page, 'Note')
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Note' }).fill('Moved to the window')
   await page.getByRole('button', { name: 'Save note' }).click()
 
-  await openHistory(page)
-  const edit = page.getByRole('button', { name: /^Change note of/ })
-  // A phone reaches it by dragging the row; this checks the sheet, not the
-  // gesture, so it takes the desktop's keyboard button.
-  if ((page.viewportSize()?.width ?? 0) < 768) return
-  await edit.press('Enter')
+  await entries(page).filter({ hasText: 'Moved to the window' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit note' }).click()
 
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Edit note' })).toBeVisible()
@@ -1320,51 +1389,18 @@ test('a photo on a second watering follows the entry it folds into', async ({ pa
 
   await openLogSheet(page)
 
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Take a photo' }).click()
-  await (await chooser).setFiles({
-    name: 'wet.png',
-    mimeType: 'image/png',
-    buffer: png(1200, 1600),
-  })
-  await page.getByRole('dialog').getByRole('button', { name: 'Water', exact: true }).click()
+  await attachPhoto(page, 'wet.png')
+  await pick(page, 'Water')
+  await page.getByRole('button', { name: 'Save water' }).click()
 
   // Still one watering — and the picture came with it. Photographs are filed
   // under an event id, so the bytes have to move to the entry that stands or
   // the row promises a picture that never loads.
   await openHistory(page)
-  await expect(page.getByText('1 entry')).toBeVisible()
-  await expect(main(page).getByRole('img', { name: /Photographed/ })).toBeVisible()
+  await expect(entries(page)).toHaveCount(1)
   await expect(page.getByRole('img', { name: /Gruyère, photographed/ })).toBeVisible()
-})
-
-test("the picture that stands for the plant is chosen from the photograph's corner", async ({ page }) => {
-  const code = await addPlant(page, 'Monstera deliciosa', 'Gruyère')
-  await page.goto(`#p=${code}`)
-
-  // Two photographs, taken the same day, told apart by their shape: landscape
-  // first, then portrait. Both would print the same date, so the assertion
-  // reads the stored pixels instead.
-  await addPhotoFromHero(page, png(2400, 1200)) // kept at 1600 × 800
-  await addPhotoFromHero(page, png(1200, 2400)) // kept at 800 × 1600
-
-  const hero = page.getByRole('img', { name: /Gruyère, photographed/ })
-  const heroWidth = () => hero.evaluate((image) => (image as HTMLImageElement).naturalWidth)
-
-  // The newest wins on its own, with nothing chosen.
-  await expect.poll(heroWidth).toBe(800)
-
-  await page.getByRole('button', { name: "Choose the plant's photo" }).filter({ visible: true }).click()
-  const choices = page.getByRole('radiogroup', { name: "The plant's photo" }).getByRole('radio')
-  await expect(choices).toHaveCount(3) // "Newest", then the two photographs
-
-  // Index 2 is the older, landscape one: the list runs newest first after
-  // "Newest" itself.
-  await choices.nth(2).click()
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-
-  await expect(hero).toBeVisible()
-  await expect.poll(heroWidth).toBe(1600)
+  await entries(page).first().click()
+  await expect(page.getByRole('dialog').getByRole('img', { name: /Photographed/ })).toBeVisible()
 })
 
 test('every photograph opens in one viewer, and one of them can be made the plant', async ({ page }) => {
@@ -1374,22 +1410,19 @@ test('every photograph opens in one viewer, and one of them can be made the plan
   await addPhotoFromHero(page, png(2400, 1200)) // kept at 1600 × 800
   await addPhotoFromHero(page, png(1200, 2400)) // kept at 800 × 1600
 
-  // A desktop says it in words under the photograph; a phone and the size in
-  // between make the photograph itself the way in.
-  if (isWide(page)) await page.getByRole('link', { name: 'All photos', exact: true }).click()
-  else await page.getByRole('link', { name: 'All photos of Gruyère' }).click()
+  await page.getByRole('link', { name: 'All 2 photos' }).click()
 
   // It opens at the plant's own photo — the newest — and counts oldest first.
   const picture = page.getByRole('img', { name: /Gruyère, photographed/ })
   const pictureWidth = () => picture.evaluate((image) => (image as HTMLImageElement).naturalWidth)
   await expect.poll(pictureWidth).toBe(800)
-  await expect(page.getByText('The plant’s photo').filter({ visible: true })).toBeVisible()
+  await expect(page.getByText('On the plant’s page').filter({ visible: true })).toBeVisible()
 
   // Step back to the older one and make it the plant's.
   await page.getByRole('button', { name: /^Photographed/ }).first().click()
   await expect.poll(pictureWidth).toBe(1600)
-  await page.getByRole('button', { name: 'Use as the plant’s photo' }).click()
-  await expect(page.getByText('The plant’s photo').filter({ visible: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Use as the plant’s photo' }).filter({ visible: true }).click()
+  await expect(page.getByText('On the plant’s page').filter({ visible: true })).toBeVisible()
 
   // Escape leaves in one step, however many photographs were looked at.
   await page.keyboard.press('Escape')
@@ -1405,15 +1438,20 @@ test('every photograph opens in one viewer, and one of them can be made the plan
  * month back rather than by waiting four weeks, which is the only part of this
  * a test cannot do honestly.
  */
-test('the sachets count down on Today, ask to be replaced, and reset in one sheet', async ({
+test('the sachets count down in Settings, ask on Today to be replaced, and reset in one sheet', async ({
   page,
 }) => {
-  await page.goto('#settings')
+  await page.goto('#settings/sachets')
   await page.getByRole('button', { name: 'Sachets are hanging' }).click()
   await page.getByRole('button', { name: 'Hang them' }).click()
 
+  await expect(page.getByRole('button', { name: /28 days left/ })).toBeVisible()
+
+  // Nothing to do about them yet, so Today keeps quiet.
+  await addPlant(page, 'Monstera deliciosa', 'Gruyère')
   await page.goto('#today')
-  await expect(page.getByText(/Sachets from week \d+ · 28 days left/)).toBeVisible()
+  await expect(main(page).getByText('Gruyère').first()).toBeVisible()
+  await expect(main(page).getByText(/sachets/)).toHaveCount(0)
 
   // Written straight to the record rather than through the calendar, so the
   // assertions are about the counting and not about the date picker.
@@ -1438,44 +1476,32 @@ test('the sachets count down on Today, ask to be replaced, and reset in one shee
   // weekday the test happens to run on. Owed something now, they are a chore:
   // a tile on a phone, a section beside the water on a desktop.
   await hungDaysAgo(27)
-  await openChore(page, 'Sachets')
-  await expect(
-    page.getByText('Order new sachets: the ones from week 34 run out tomorrow.').filter({ visible: true }),
-  ).toBeVisible()
+  await expect(main(page).getByRole('button', { name: /^Order sachets.*tomorrow/ })).toBeVisible()
 
   await hungDaysAgo(31)
-  await openChore(page, 'Sachets')
-  await expect(
-    page
-      .getByText('The sachets from week 34 ran out 3 days ago. Hang the next ones.')
-      .filter({ visible: true }),
-  ).toBeVisible()
+  await openChore(page, 'Hang new sachets')
+  await expect(page.getByText(/from week 34 ran out 3 days ago/)).toBeVisible()
 
   // The reset opens on this week and today, not on what is hanging — the old
   // batch is the thing being replaced.
-  await page.getByRole('button', { name: 'New sachets hung' }).click()
   await expect(page.getByRole('dialog', { name: 'New sachets' })).toBeVisible()
   await expect(page.getByLabel('Week on the packet')).not.toHaveValue('34')
   await page.getByRole('button', { name: 'Hang them' }).click()
 
-  await expect(page.getByText(/28 days left/)).toBeVisible()
-  await expect(page.getByText('Hang the next ones.')).toBeHidden()
+  await expect(main(page).getByText(/sachets/)).toHaveCount(0)
 
   // Taking them down is what switches the reminder off: there is no second
   // state where a record exists and Today says nothing about it.
-  await page.goto('#settings')
+  await page.goto('#settings/sachets')
+  await expect(page.getByRole('button', { name: /28 days left/ })).toBeVisible()
   await page.getByRole('button', { name: 'Take down' }).click()
   await page.getByRole('button', { name: 'Take them down' }).click()
-  await page.goto('#today')
-  await expect(page.getByText(/28 days left/)).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Sachets are hanging' })).toBeVisible()
 })
 
-/**
- * Open a chore on Today: a tile that opens its rows in a sheet, under the
- * title on a phone and in the title's row on a desktop.
- */
+/** Open one of the other jobs on Today: a line under the water. */
 async function openChore(page: Page, title: string) {
-  await page.getByRole('button', { name: new RegExp(`^${title}: `) }).click()
+  await page.getByRole('button', { name: new RegExp(`^${title}`) }).click()
 }
 
 /**
@@ -1519,7 +1545,7 @@ test('the cachepots are owed the day after, ticked off on Today, and taken back 
   })
   await page.reload()
 
-  await openChore(page, 'Empty the cachepots')
+  await openChore(page, 'Empty cachepots')
   const gruyere = page.getByRole('button', { name: 'Gruyère: cachepot emptied' })
   await expect(gruyere).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('button', { name: 'Emmentaler: cachepot emptied' })).toBeVisible()
@@ -1530,7 +1556,7 @@ test('the cachepots are owed the day after, ticked off on Today, and taken back 
   await gruyere.click()
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
-  await openChore(page, 'Empty the cachepots')
+  await openChore(page, 'Empty cachepots')
   await expect(gruyere).toHaveAttribute('aria-pressed', 'true')
 
   // Pressed again, it is taken back.
@@ -1538,15 +1564,16 @@ test('the cachepots are owed the day after, ticked off on Today, and taken back 
   await expect(gruyere).toHaveAttribute('aria-pressed', 'false')
 
   // All of them in one press; done, the chore folds to a line that says so.
-  await page.getByRole('button', { name: 'All emptied' }).click()
+  await page.getByRole('button', { name: 'Empty all 2' }).click()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Cachepots done for today' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Empty cachepots.*done/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Gruyère: cachepot emptied' })).toBeHidden()
 
   // The emptying is a chore, not a moment in the plant's life.
   await page.goto('#p=MON-0001')
   await openHistory(page)
-  await expect(main(page).getByText('Pot emptied')).toBeHidden()
+  await expect(entries(page)).toHaveCount(1)
+  await expect(main(page).getByText('Pot emptied')).toHaveCount(0)
 })
 
 // --- names from outside --------------------------------------------------------
@@ -1587,7 +1614,7 @@ test.describe('names from outside', () => {
       },
     })
 
-    await page.goto('#new')
+    await writeNew(page)
     await page.getByLabel('Genus').fill('mini monst')
     const listbox = page.getByRole('listbox', { name: 'Suggestions' })
     await expect(listbox.getByRole('group', { name: 'iNaturalist · fills in what it is' })).toBeVisible()
@@ -1597,6 +1624,29 @@ test.describe('names from outside', () => {
     await listbox.getByRole('option', { name: /Rhaphidophora tetrasperma/ }).click()
     await expect(page.getByLabel('Genus')).toHaveValue('Rhaphidophora')
     await expect(page.getByLabel('Species', { exact: true })).toHaveValue('tetrasperma')
+  })
+
+  test('the search asks outside as well, and a genus alone goes on to the fields', async ({ page }) => {
+    await answerNames(page, {
+      inaturalist: {
+        'mini monst': [
+          { name: 'Rhaphidophora tetrasperma', rank: 'species', preferred_common_name: 'mini monstera' },
+          { name: 'Rhaphidophora', rank: 'genus' },
+        ],
+      },
+    })
+
+    await page.goto('#new')
+    await page.getByLabel('Genus, species or cultivar').fill('mini monst')
+    const found = page.getByRole('list', { name: 'Plants found' }).getByRole('button')
+    await expect(found.first()).toContainText('mini monstera, from iNaturalist')
+    await found.nth(1).click()
+    await expect(page.getByLabel('Genus', { exact: true })).toHaveValue('Rhaphidophora')
+
+    await page.getByRole('button', { name: 'Search instead' }).click()
+    await page.getByLabel('Genus, species or cultivar').fill('mini monst')
+    await found.first().click()
+    await expect(page.getByRole('heading', { name: 'Rhaphidophora tetrasperma' })).toBeVisible()
   })
 
   test('a genus already here is not offered a second time from outside', async ({ page }) => {
@@ -1612,7 +1662,7 @@ test.describe('names from outside', () => {
       },
     })
 
-    await page.goto('#new')
+    await writeNew(page)
     await page.getByLabel('Genus').fill('Mons')
     const outside = page.getByRole('group', { name: 'iNaturalist · fills in what it is' })
     await expect(outside.getByRole('option')).toHaveCount(2)
@@ -1628,7 +1678,7 @@ test.describe('names from outside', () => {
       },
     })
 
-    await page.goto('#new')
+    await writeNew(page)
     await page.getByLabel('Genus').fill('Anthurim')
     const meant = page.getByRole('group', { name: 'GBIF · did you mean' }).getByRole('option')
     await expect(meant).toContainText('Anthurium')
@@ -1648,7 +1698,7 @@ test.describe('names from outside', () => {
       },
     })
 
-    await page.goto('#new')
+    await writeNew(page)
     await page.getByLabel('Genus').fill('Rhaphidophora')
     await page.keyboard.press('Escape')
     await page.getByLabel('Species', { exact: true }).focus()
@@ -1680,7 +1730,7 @@ test.describe('names from outside', () => {
       },
     })
 
-    await page.goto('#settings')
+    await page.goto('#settings/names')
     await expect(page.getByText('GBIF spells it')).toBeVisible()
     await page.getByRole('button', { name: 'Fix Anthurim' }).click()
 
@@ -1741,7 +1791,7 @@ test('a word with nowhere to break does not push the plant page sideways', async
   const word = 'Rhaphidophorawithoutasinglespaceanywhereinthisremarkablylongname'
   const code = await addPlant(page, `${word} ${word}`, 'Gruyère', word)
   await page.goto(`#p=${code}`)
-  await expect(page.getByRole('heading', { name: 'Gruyère' })).toBeVisible()
+  await expect(plate(page, 'Gruyère')).toBeVisible()
   const over = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
@@ -1761,7 +1811,7 @@ test('Today never says it is empty while the collection is still being read', as
   })
   await page.goto('#today')
   await page.reload()
-  await expect(main(page).getByRole('link', { name: /Gruyère/ })).toBeVisible()
+  await expect(main(page).getByRole('button', { name: 'Water Gruyère' }).first()).toBeVisible()
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen.join())
   expect(seen).not.toContain('Nothing here yet')
 })
