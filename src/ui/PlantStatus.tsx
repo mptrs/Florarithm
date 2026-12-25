@@ -51,10 +51,12 @@ export function PlantStatus({
           : each.late > 0 || each.days === null
             ? standingWord(each)
             : 'Needs water today'
+  // The same brown as on Today, and only for the same words.
+  const late = !each.watered && !resting && !wet && each.due && each.late > 0
 
   return (
     <div className={cn('flex min-h-touch flex-wrap items-center justify-between gap-x-6', className)}>
-      <p className="text-heading">{word}</p>
+      <p className={cn('text-heading', late && 'text-late')}>{word}</p>
       {each.watered ? (
         <TextLink aria-label={`Undo ${plant.name}'s water`} onClick={() => watering.toggle(plant)}>
           Undo
