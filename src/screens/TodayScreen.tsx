@@ -59,7 +59,6 @@ import {
   Fact,
   NamePlate,
   Shelves,
-  SpeciesText,
   Stand,
   TextLink,
   Thing,
@@ -514,7 +513,6 @@ function RoomBody({
               <NamePlate>{each.plant.name}</NamePlate>
             </span>
             <Standing each={each} />
-            <SpeciesText plant={each.plant} quiet className="mt-1" />
           </button>
         </Stand>
       ))}

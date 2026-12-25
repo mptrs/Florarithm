@@ -146,8 +146,9 @@ Everything else is quiet paper, so the shelf is what the eye goes to.
 - **Wood** (`wood`, `wood-edge`, `nail`) and the cream `nameplate`.
 - **Warn** (`warn`, `warn-tint`): the brown of the nails, for the few things
   that are about losing data or a sync that stopped. Never for a plant.
-- **Late** (`late`): dry earth, for the days a plant is late on Today. Nothing
-  else there has coloured words, so it is what the eye finds first.
+- **Late** (`late`): dry earth, for the days a plant is late: on Today, in its
+  short sheet and on its own page. Nothing else there has coloured words, so it
+  is what the eye finds first.
 - **Twelve wall paints** (`paint-*`, listed in `src/art/paint.ts`), at one
   strength so any room can hang above any other. A new room takes the next
   paint in line; Settings › Places repaints it. There is no free colour picker,
@@ -201,8 +202,9 @@ a whole name. The F in the rail is the one exception.
 
 **Under a pot on Today** size stays level and tone does the ranking. How a plant
 stands is `body`, 600 when it is due and in `late` when it is late, figure and
-words alike; the species is `label` in `ink-muted`. What can wait is folded into
-one `micro` line, no wider than its words.
+words alike. The species is not said there: the name plate opens the short sheet,
+which leads with it. What can wait is folded into one `micro` line, no wider than
+its words.
 
 A size in brackets or off this table fails `tests/logic.spec.ts`. Nothing is set
 under 14px but the date stamped on the back of a packet (10, in capitals, with
