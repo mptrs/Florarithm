@@ -12,6 +12,8 @@
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -22,6 +24,9 @@ const vite = await createServer({ root, server: { middlewareMode: true }, appTyp
 const { draw } = await vite.ssrLoadModule('/src/art/draw.ts')
 const { KINDS, KIND_IDS, kindOf, patternsOf } = await vite.ssrLoadModule('/src/art/kinds.ts')
 const { PAINTS } = await vite.ssrLoadModule('/src/art/paint.ts')
+const { Rosette, PlantMarker } = await vite.ssrLoadModule('/src/art/Rosette.tsx')
+const rosette = (ribbon, figure, width) => renderToStaticMarkup(createElement(Rosette, { ribbon, figure, width }))
+const marker = (words) => renderToStaticMarkup(createElement(PlantMarker, null, words))
 await vite.close()
 
 // --- what the app says -------------------------------------------------------
@@ -114,8 +119,16 @@ const GRAMMAR = [
   ['<span class="plate">Gruyère</span>', 'A cream name plate', 'Is the plant. Press it to open the plant.'],
   ['<span class="sign"><span>Collection</span></span>', 'A wooden pointer', 'Goes back, and says where to.'],
   ['<span class="tag"><span>Tag</span></span>', 'A paper label', 'The tag on the pot: its code, the QR and the link.'],
+  [rosette('plants', '50', 70), 'A rosette', 'Says what the plant beside it won. The plant is what you press.'],
   [fact('Place', 'Living room'), 'A dotted leader', 'A row that opens something. Without dots it only tells you.'],
   ['<span class="link">Not yet, still moist</span>', 'An underlined word', 'A quiet choice, never as loud as the thing beside it.'],
+]
+
+const PRIZES = [
+  ['plants', '1 yr', plant('Philodendron', 'gloriosum'), 'Velours', 'One year here', 'Plum: plants, genera and years'],
+  ['grown', '10', plant('Monstera', 'deliciosa', '', '', 2), 'Gruyère', 'The 10th new leaf', 'Green: leaves, families, grown here'],
+  ['bloom', '1st', plant('Hoya', 'carnosa', '', '', 3), 'Oma', 'First bloom', 'Terracotta: blooms'],
+  ['log', '1,000', plant('Alocasia', 'baginda', 'Dragon Scale'), 'Marla', 'The 1,000th watering', 'Ochre: waterings and photographs'],
 ]
 
 const step = (name) => token[`--text-${name}`]
@@ -182,12 +195,13 @@ nav a:hover{color:var(--color-sun)}
 .hero .foot{background:var(--color-paper);padding-block:12px}
 .stand .plate-row{position:relative}
 .grammar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,236px),1fr));gap:40px 32px;margin-top:32px}
-.show{display:flex;height:96px;align-items:center}
-.show>.plank{width:220px}.show>.fact{width:100%}
+.specimen{display:flex;height:96px;align-items:center}
+.specimen>.plank{width:220px}.specimen>.fact{width:100%}
 .on-shelf{display:flex;align-items:flex-end;justify-content:center;width:150px;height:92px;line-height:0;border-bottom:16px solid var(--color-wood);background:var(--color-paint-moss)}
 .grammar h3{font-size:1.25rem}.grammar p{margin-top:4px;color:var(--color-ink-muted)}
 .fact{display:flex;align-items:baseline;gap:8px;line-height:28px;padding-block:4px}
 .fact>span:first-child{color:var(--color-ink-muted)}.fact b{font-weight:600;text-align:right}.gap{flex:1}
+.prize{align-items:center}.prize .dots{align-self:center}
 .link{text-decoration:underline;text-decoration-color:var(--color-line-strong);text-decoration-thickness:1.5px;text-underline-offset:5px}
 .paints{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:24px 0;margin-top:32px}
 .paints li>span{display:flex;height:164px;align-items:flex-end;justify-content:center;border-bottom:18px solid var(--color-wood)}
@@ -210,6 +224,8 @@ nav a:hover{color:var(--color-sun)}
 .kinds i,.paints i{display:block;padding:8px 6px 0;font:italic 500 1rem/1.25rem var(--font-ui)}
 .kinds .plate-row{height:30px}
 @media(max-width:640px){.kinds{--cell:104px;--rise:122px}.kinds .art{width:88px}.kinds i{font-size:.9375rem}}
+.prizes{--cell:168px;--rise:176px;margin-top:24px;row-gap:16px}.prizes .art{width:116px}
+.prizes .name{display:block;padding:0 6px;margin-top:8px;font-weight:600;line-height:20px}
 .tools{--cell:112px;--rise:96px;margin-top:24px;row-gap:16px}
 .tools .name{display:block;padding:38px 4px 0;font-size:15px;line-height:20px}
 .tools .stand>.stage{line-height:0}
@@ -237,13 +253,13 @@ ${scene}
   <div class="foot"><p class="in note">Press it again to take the water back. A thirsty plant hangs its leaves. That is all the warning there is.</p></div>
 </header>
 <nav aria-label="Parts"><div class="in">
-  <a href="#press">What you press</a><a href="#walls">Walls</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#plants">Plants</a><a href="#things">Things</a><a href="#sheets">Sheets and rows</a><a href="#measure">Measure</a><a href="#rules">Rules</a>
+  <a href="#press">What you press</a><a href="#walls">Walls</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#plants">Plants</a><a href="#rosettes">Rosettes</a><a href="#things">Things</a><a href="#sheets">Sheets and rows</a><a href="#measure">Measure</a><a href="#rules">Rules</a>
 </div></nav>
 
 <section id="press"><div class="in">
   <h2>You can tell what a thing does by what it is made of</h2>
-  <p>Seven looks, and each means one thing on every screen. There is no filled or outlined button beside a plant.</p>
-  <div class="grammar">${GRAMMAR.map(([show, name, what]) => `<div><div class="show">${show}</div><h3>${name}</h3><p>${what}</p></div>`).join('')}</div>
+  <p>${['Seven', 'Eight', 'Nine'][GRAMMAR.length - 7]} looks, and each means one thing on every screen. There is no filled or outlined button beside a plant.</p>
+  <div class="grammar">${GRAMMAR.map(([show, name, what]) => `<div><div class="specimen">${show}</div><h3>${name}</h3><p>${what}</p></div>`).join('')}</div>
 </div></section>
 
 <section id="walls" class="wall"><div class="in">
@@ -294,6 +310,16 @@ ${scene}
   <div class="shelves kinds">${KIND_IDS.map((id) => `<div class="stand"><span class="stage">${still({ kind: id, patterns: [], nth: 1, seed: id })}</span><span class="plate-row"></span><i>${KINDS[id].label}</i></div>`).join('')}</div>
 </div></section>
 
+<section id="rosettes"><div class="in">
+  <h2>A rosette says what a plant won, never how well</h2>
+  <p>Every milestone is the plant that reached it. The ribbon is the kind, the figure is what for, and the words say it as well. There are no goals, and none makes way for a later one.</p>
+  <div class="shelves prizes">${PRIZES.map(([ribbon, figure, drawing, name, title, what]) => `<div class="stand"><span class="stage"><span class="won">${still(drawing)}${rosette(ribbon, figure, 66)}</span></span><span class="plate-row"><span class="plate">${name}</span></span><span class="name">${title}</span><span class="note">${what}</span></div>`).join('')}</div>
+  <div class="two">
+    <div><h3>Before the first year</h3><p class="note">Beside its pot a plant has its whole years. Until there is one, a marker says since when, so there is always something.</p><div class="specimen">${marker('Since Jun')}</div></div>
+    <div><h3>In a row</h3><p class="note">Small and without a figure: the row says it.</p><div class="fact prize"><b>First bloom</b><span class="dots"></span>${rosette('bloom', undefined, 30)}<span>29 Sept</span></div></div>
+  </div>
+</div></section>
+
 <section id="things" class="wall"><div class="in">
   <h2>What stands beside a plant is what you can do for it</h2>
   <p>Each is drawn like the can: flat shapes, light from the left, one shaded side. Under a pointer it lifts a hair off the shelf.</p>
@@ -302,7 +328,7 @@ ${scene}
 
 <section id="sheets"><div class="in">
   <h2>Work happens in a sheet, and one plank ends it</h2>
-  <p>It rises from the foot on a phone and is a panel in the middle from 768px. Only a delete asks whether you are sure. Anything else has an Undo.</p>
+  <p>It rises from the foot on a phone and is a panel in the middle from 768px. Only a delete asks whether you are sure. Watering and the wishlist have an Undo; an entry is changed on its own row.</p>
   <div class="two">
     <div class="sheet">
       <div class="body"><h3>Log for Gruyère</h3></div>
@@ -339,8 +365,8 @@ ${scene}
 <section id="rules" class="board"><div class="in">
   <h2>What keeps it calm</h2>
   <div class="do">
-    <div><h3>Do</h3><ul><li>Give every action on a plant a thing on its shelf.</li><li>Write “3 days late”, not “17 / 14”.</li><li>Keep a name plate under its own pot, with room for the whole name.</li><li>Put the plant’s own name wherever the plant is.</li></ul></div>
-    <div><h3>Don’t</h3><ul><li>Use red, or blue for water.</li><li>Put a boxed button on or beside a plant.</li><li>Put a photograph in a list. It hangs framed on the plant’s own page.</li><li>Give two choices on one line the same weight.</li></ul></div>
+    <div><h3>Do</h3><ul><li>Give every action on a plant a thing on its shelf.</li><li>Write “3 days late”, not “17 / 14”.</li><li>Keep a name plate under its own pot, with room for the whole name.</li><li>Put the plant’s own name wherever the plant is.</li><li>Say in words what a rosette is for.</li></ul></div>
+    <div><h3>Don’t</h3><ul><li>Use red, or blue for water.</li><li>Put a boxed button on or beside a plant.</li><li>Put a photograph in a list. It hangs framed on the plant’s own page.</li><li>Show a milestone still to be reached as a goal.</li><li>Give two choices on one line the same weight.</li></ul></div>
   </div>
 </div></section>
 <script>
@@ -439,6 +465,8 @@ const sidecar = {
     component('Back sign', 'nav', 'back-sign', 'A wooden pointer that goes back and says where to.', '<a class="sign"><span>Collection</span></a>', rules('sign')),
     component('Tag', 'button', 'tag', 'The paper label on the pot: code, QR and link.', '<span class="tag"><span>Tag</span></span>', rules('tag')),
     component('Fact row', 'custom', 'fact', 'A name and its value. Dots mean the row opens something.', '<div class="fact"><span>Place</span><span class="dots"></span><b>Living room</b></div>', `${rules('dots')} .fact { display: flex; align-items: baseline; gap: 8px; line-height: 28px; } .fact b { font-weight: 600; }`),
+    component('Rosette', 'custom', 'rosette', 'What the plant beside it won. The ribbon is the kind, the figure what for.', rosette('plants', '50', 76), rules('rosette-figure')),
+    component('Plant marker', 'custom', 'plant-marker', 'Since when a plant is here, in its first year.', marker('Since Jun'), rules('marker')),
     component('Watering can', 'button', 'thing', 'A thing on the shelf acts on the plant at once.', `<button class="thing-can" aria-label="Water">${art('can')}</button>`, '.thing-can { width: 74px; border: 0; padding: 0; background: none; cursor: pointer; } .thing-can svg { display: block; width: 100%; height: auto; }'),
   ],
   narrative: {

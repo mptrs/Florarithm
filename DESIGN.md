@@ -294,9 +294,12 @@ phone, which has no hover, presses the block.
 
 **Undo over asking.** Watering is one press and `Undo` stands where the can
 stood. A wish taken off the list or sent to number 1 can be undone from the
-toast. The toast is also where a milestone is said, once, with `See it`;
-Today itself shows none. Only deleting a plant is confirmed, in a sheet, because its history goes
+toast. Only deleting a plant is confirmed, in a sheet, because its history goes
 with it.
+
+**Saying a milestone.** A toast says it once, when the entry that reached it is
+written, with `See it` to the page (`announce`). It takes the place of "Written
+down". A sync or a restored backup says nothing, and Today shows no rosette.
 
 **Rows drag.** Left removes, right does something ordinary (`SwipeRow`).
 
@@ -327,6 +330,9 @@ The figure is what for. Beside a pot on its own page stand its whole years, and
 in the first year a marker with the month it came. In a row the rosette is small
 and has no figure, because the row says it. No goals and nothing left to unlock.
 
+The four ribbons are colours of a drawing, like the greens of a leaf, so they
+live with it and are not tokens.
+
 ### Screens
 
 - **Today** counts who needs water, then shows the rooms that owe any, latest
@@ -347,8 +353,12 @@ and has no figure, because the row says it. No goals and nothing left to unlock.
 - **New** asks one question first, "What is it?", and the answer fills in every
   name. Then the plant stands on its wall and you write its name on the plate.
 - **The plant page** is a shelf with the plant, its photographs and what you can
-  do for it, over its facts. History counts the waterings in the month's line
-  and gives everything else a line of its own; "All entries" lists every one.
+  do for it, over its facts. Beside the pot stands how long it is here. History
+  counts the waterings in the month's line and gives everything else a line of
+  its own; "All entries" lists every one.
+  Milestones is the plant's own chronicle, with a small rosette on what counted
+  for the whole collection. With only its arrival to tell, it adds the day it
+  will be a year here.
 - **Sheets** (`Sheet`) rise from the foot on a phone and are a centred panel from
   768. One plank commits. A sheet about the plant itself opens on its wall
   (`SceneWall`), above the form on a phone and beside it from 768. Its rows have
@@ -364,11 +374,13 @@ and has no figure, because the row says it. No goals and nothing left to unlock.
 - **Do** say it in words a person would use: "3 days late", not "17 / 14".
 - **Do** keep a name plate under its own pot, with room for the whole name.
 - **Do** put the plant's own name wherever the plant is.
+- **Do** say in words what a rosette is for.
 
 ### Don't
 - **Don't** use red, or blue for water.
 - **Don't** put a filled or outlined button on or beside a plant.
 - **Don't** put a photograph in a list.
+- **Don't** show a milestone that is still to be reached as a goal.
 - **Don't** give two choices on one line the same weight.
 - **Don't** pass utility classes to change how a component looks. `className` is
   for placement; `cn` joins and does not merge.
