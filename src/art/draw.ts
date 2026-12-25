@@ -103,8 +103,10 @@ function growLeaves(kind: Extract<Kind, { form: 'leaves' }>, look: number, dry: 
       const off = 180 - Math.abs(dir)
       if (kind.shape === 'sword' && !kind.cane) bend *= 1 + 3 * dry
       else {
-        dir = side * (180 - (off + 22 * dry))
-        bend = off < 5 ? 0.55 * dry : bend - side * 0.75 * dry * (off > 50 ? 0.4 : 1)
+        // Long blades already lean: as much again and they leave the picture.
+        const give = kind.shape === 'blade' ? 0.35 : 1
+        dir = side * (180 - (off + 22 * dry * give))
+        bend = off < 5 ? 0.55 * dry : bend - side * 0.75 * dry * (off > 50 ? 0.4 : 1) * give
       }
     } else if (dry && !kind.potInFront) {
       const side = Math.sign(x - 200) || 1
