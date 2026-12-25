@@ -16,8 +16,8 @@ export const ROW_FACE = cn(
   'warm hover:border-ink-faint focus-within:border-ink',
 )
 export const ROW_VALUE = 'min-h-touch text-right text-body font-semibold text-ellipsis placeholder:font-medium'
-/** A genus or an epithet, in the one face that says so. */
-export const ROW_SPECIES = 'min-h-touch text-ellipsis font-species text-[1.1875rem] font-medium italic'
+/** A part of a botanical name. The Latin parts add `italic`. */
+export const ROW_SPECIES = 'min-h-touch text-ellipsis text-heading font-medium'
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf'
 

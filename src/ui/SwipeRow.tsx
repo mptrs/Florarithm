@@ -218,7 +218,7 @@ export function SwipeRow({
             )}
           >
             <Icon name={start.icon} size={20} />
-            <span className="text-[0.875rem] font-semibold">{start.label}</span>
+            <span className="text-micro font-semibold">{start.label}</span>
           </button>
         ) : null}
         <div className="flex-1" />
@@ -231,7 +231,7 @@ export function SwipeRow({
             className="flex w-[5.5rem] shrink-0 flex-col items-center justify-center gap-1 bg-warn-tint text-warn"
           >
             <Icon name={end.icon} size={20} />
-            <span className="text-[0.875rem] font-semibold">{end.label}</span>
+            <span className="text-micro font-semibold">{end.label}</span>
           </button>
         ) : null}
       </div>

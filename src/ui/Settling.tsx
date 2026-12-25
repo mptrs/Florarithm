@@ -31,7 +31,7 @@ import {
 } from '~/data/store'
 import { addDays, formatDayMonth } from '~/lib/date'
 import { cn } from '~/lib/cn'
-import { formatSpecies, plural } from '~/lib/format'
+import { plural } from '~/lib/format'
 import { navigate, routes } from '~/lib/router'
 import { PlantArt } from '~/art/PlantArt'
 import { JobRow } from './EmptyPots'
@@ -281,7 +281,7 @@ export function SettlingSheet({ onClose }: { onClose: () => void }) {
         if (members.length === 0) return null
         return (
           <section key={kind} className="mt-6 first:mt-0">
-            <h3 className="font-display text-[1.1875rem] leading-7 font-semibold">{name}</h3>
+            <h3 className="font-display text-room">{name}</h3>
             {members.map((item) => (
               <SettlingRow key={item.plant.code} item={item} />
             ))}
@@ -336,7 +336,7 @@ function SettlingRow({ item }: { item: Settling }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{plant.name}</span>
-          <SpeciesText className="truncate">{formatSpecies(plant)}</SpeciesText>
+          <SpeciesText plant={plant} className="truncate" />
           <span className="block text-label text-ink-muted">{rowText(item)}</span>
         </span>
       </a>

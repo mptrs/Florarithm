@@ -527,7 +527,7 @@ function RepotForm({
       {editing ? null : (
         <div className="-mt-2">
           <LineCheck label="Settle into pon" checked={intoPon} onChange={setIntoPon} />
-          <p className="-mt-1 text-[0.9375rem] leading-5 text-ink-muted text-pretty">
+          <p className="-mt-1 text-label text-ink-muted text-pretty">
             Water from the top every {PON_EVERY_DAYS} days for {PON_DAYS / 7} weeks, the
             reservoir empty till then.
           </p>

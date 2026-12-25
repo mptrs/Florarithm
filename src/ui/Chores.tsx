@@ -39,7 +39,7 @@ export function OtherJobs() {
 
   return (
     <section>
-      <PartTitle className="mb-1 text-[1.25rem]">Other jobs</PartTitle>
+      <PartTitle className="mb-1">Other jobs</PartTitle>
       {pots.length > 0 ? (
         <Fact name="Empty cachepots" chevron onPress={() => setOpen('cachepots')}>
           {full > 0 ? plural(full, 'plant') : 'done'}

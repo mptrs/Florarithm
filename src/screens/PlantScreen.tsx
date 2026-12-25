@@ -65,6 +65,7 @@ import {
   NamePlate,
   Part,
   Plank,
+  SpeciesName,
   TextLink,
   Thing,
 } from '~/ui/shelf'
@@ -121,8 +122,8 @@ export function PlantScreen({ code, part }: { code: string; part?: SheetPart }) 
         <div className="flex flex-col gap-1 xl:flex-row xl:items-center xl:justify-between xl:gap-8">
           {/* What it is, what it is called and its status, in one sheet. */}
           <Part label="Edit what it is" onEdit={() => setSheet('what')} className="min-w-0">
-            <h1 className="pr-8 font-display text-[2rem] leading-[1.15] font-semibold text-balance break-words italic md:text-[2.75rem]">
-              {species || plant.name}
+            <h1 className="pr-8 font-display text-display font-semibold text-balance break-words md:text-poster">
+              {species ? <SpeciesName plant={plant} /> : plant.name}
             </h1>
           </Part>
           <PlantStatus plant={plant} watering={watering} className="xl:shrink-0" />
@@ -949,7 +950,7 @@ function UnknownPlant({ code, ready }: { code: string; ready: boolean }) {
 
   return (
     <Page className="flex flex-col gap-6">
-      <p className="text-code text-[1.625rem]">{code}</p>
+      <p className="text-sheet font-semibold tracking-[0.04em]">{code}</p>
       <EmptyState
         title="No plant with this code"
         description="Either this sticker belongs to someone else, or you have not added this one yet."

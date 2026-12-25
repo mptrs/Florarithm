@@ -45,7 +45,7 @@ export function Field({
     <div className={cn('flex flex-col gap-2', className)}>
       {label ? <Label id={labelId} htmlFor={htmlFor}>{label}</Label> : null}
       {children}
-      {hint ? <p className="text-[0.9375rem] leading-5 text-ink-muted">{hint}</p> : null}
+      {hint ? <p className="text-label text-ink-muted">{hint}</p> : null}
     </div>
   )
 }

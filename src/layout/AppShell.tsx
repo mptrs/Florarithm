@@ -101,7 +101,7 @@ function PlaceArt({ place, on }: { place: Place; on: boolean }) {
 }
 
 const STOP =
-  'flex flex-col items-center justify-center gap-2 text-[0.875rem] leading-4 active:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sun'
+  'flex flex-col items-center justify-center gap-2 text-micro leading-4 active:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sun'
 
 function Rail({ active }: { active: Place | null }) {
   const syncStatus = useSyncStatus()
@@ -122,7 +122,7 @@ function Rail({ active }: { active: Place | null }) {
     <aside className="sticky top-0 hidden h-dvh w-22 shrink-0 flex-col items-center overflow-y-auto bg-board pt-4 pb-4 text-board-ink md:flex">
       <span
         title="Florarithm"
-        className="pb-3 font-display text-[2.375rem] leading-11 font-semibold text-sun italic"
+        className="pb-3 font-display text-display font-semibold text-sun italic"
       >
         F
       </span>

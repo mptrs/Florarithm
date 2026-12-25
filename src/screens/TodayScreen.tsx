@@ -38,7 +38,7 @@ import { NEUTRAL_WALL, wallFor } from '~/art/paint'
 import { PlantArt } from '~/art/PlantArt'
 import { cn } from '~/lib/cn'
 import { daysSince } from '~/lib/date'
-import { formatSpecies, plural } from '~/lib/format'
+import { plural } from '~/lib/format'
 import { useWide } from '~/lib/media'
 import { useHeld } from '~/lib/remembered'
 import { navigate, NO_ROOM, redirect, routes } from '~/lib/router'
@@ -138,7 +138,7 @@ function PhoneToday({ rooms, ...acts }: { rooms: readonly Room[] } & Acts) {
 
   return (
     <Page className="flex flex-col gap-6">
-      <h1 className="font-display text-[2.125rem] leading-[1.12] font-bold tracking-[-0.01em] text-balance">
+      <h1 className="font-display text-display text-balance">
         {headline(rooms)}
       </h1>
       <Notices />
@@ -178,7 +178,7 @@ function RoomShelf({ room, wide, watering, onPeek }: { room: Room; wide: boolean
     <section className={cn('min-w-0', wide && 'col-span-2')}>
       <div className="flex items-end justify-between gap-2">
         <a href={href} className="block min-h-touch min-w-0 rounded-sm active:opacity-60">
-          <h2 className="flex items-center gap-1 font-display text-[1.25rem] leading-7 font-semibold">
+          <h2 className="flex items-center gap-1 font-display text-room">
             <span className="truncate">{room.name}</span>
             <Icon name="chevronRight" size={17} className="text-ink-muted" />
           </h2>
@@ -390,7 +390,7 @@ function RoomBody({
             <span className={cn('mt-1 block text-body leading-5', due && !each.watered ? '' : 'text-ink-muted')}>
               {standingWord(each)}
             </span>
-            <SpeciesText className="mt-1 text-ink-muted">{formatSpecies(each.plant)}</SpeciesText>
+            <SpeciesText plant={each.plant} className="mt-1 text-ink-muted" />
           </button>
         </Stand>
       ))}
@@ -463,7 +463,7 @@ function WideToday({ rooms, open, ...acts }: { rooms: readonly Room[]; open: Roo
   return (
     <div className="flex flex-1 items-stretch">
       <div className="sticky top-0 h-dvh w-66 shrink-0 overflow-y-auto pt-6 pb-8 lg:w-92 xl:w-103">
-        <h1 className="px-4 font-display text-[1.75rem] leading-[1.12] font-bold tracking-[-0.01em] text-balance lg:px-6 lg:text-[2.125rem]">
+        <h1 className="px-4 font-display text-sheet text-balance lg:px-6 lg:text-display">
           {headline(rooms)}
         </h1>
         <div className="mt-4 px-4 lg:px-6">
@@ -531,7 +531,7 @@ function RoomRow({ room, selected, watering }: { room: Room; selected: boolean; 
           </span>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-[1.25rem] leading-7 font-semibold">{room.name}</span>
+          <span className="block truncate font-display text-room">{room.name}</span>
           <span className="block text-label text-ink-muted">{roomWord(room)}</span>
         </span>
       </a>

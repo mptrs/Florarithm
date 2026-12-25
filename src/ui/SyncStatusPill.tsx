@@ -41,9 +41,9 @@ export function SyncStatusPill({
             <Icon name="alert" size={15} className="text-warn" />
           </span>
           <div className="flex-1">
-            <span className="text-[0.9375rem] leading-5 text-ink">{status.message}</span>
+            <span className="text-label text-ink">{status.message}</span>
             {status.pendingCount > 0 ? (
-              <p className="text-[0.9375rem] leading-5 text-ink-muted">
+              <p className="text-label text-ink-muted">
                 {status.pendingCount} change{status.pendingCount === 1 ? '' : 's'} still waiting to
                 sync — nothing has been lost.
               </p>
@@ -58,7 +58,7 @@ export function SyncStatusPill({
             href={routes.settings('sync')}
             className={cn(
               'warm flex h-touch shrink-0 items-center self-end rounded-sm px-4',
-              'text-[0.9375rem] font-semibold text-warn',
+              'text-label font-semibold text-warn',
               'active:opacity-70 hover:bg-warn hover:text-on-accent',
             )}
           >
@@ -105,7 +105,7 @@ function RailStatus({
   status: Exclude<SyncStatus, { kind: 'unconfigured' }>
   className?: string
 }) {
-  const word = 'flex w-16 flex-col items-center gap-1 text-center text-[0.875rem] leading-4'
+  const word = 'flex w-16 flex-col items-center gap-1 text-center text-micro leading-4'
 
   if (status.kind === 'error') {
     return (

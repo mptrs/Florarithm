@@ -50,9 +50,9 @@ const FACES = [
   ['Playfair Display', 'normal', 600, 'playfair-display-latin-600-normal'],
   ['Playfair Display', 'normal', 700, 'playfair-display-latin-700-normal'],
   ['Playfair Display', 'italic', 600, 'playfair-display-latin-600-italic'],
-  ['Newsreader', 'italic', '200 800', 'newsreader-latin-italic'],
   ['Barlow', 'normal', 500, 'barlow-latin-500-normal'],
   ['Barlow', 'normal', 600, 'barlow-latin-600-normal'],
+  ['Barlow', 'italic', 500, 'barlow-latin-500-italic'],
 ]
 const faces = FACES.map(
   ([family, style, weight, file]) =>
@@ -122,9 +122,11 @@ const step = (name) => token[`--text-${name}`]
 const line = (name) => token[`--text-${name}--line-height`]
 
 const TYPE = [
-  ['display', 'font-display', `Playfair Display 700, ${step('display')} / ${line('display')}`, '29 plants need water', 'Screen titles.'],
-  ['title', 'font-display', `Playfair Display 600, ${step('title')} / ${line('title')}`, 'The Green Sanctuary', 'Rooms, genera, the parts of a page.'],
-  ['species', 'font-species', 'Newsreader italic', 'Anthurium papillilaminum × crystallinum', 'What a plant botanically is.'],
+  ['display', 'font-display', `Playfair Display 700, ${step('display')} / ${line('display')}`, '29 plants need water', 'The title of a screen; 44px where there is width for it.'],
+  ['sheet', 'font-display', `Playfair Display 700, ${step('sheet')} / ${line('sheet')}`, 'Where it came from', 'The title of a sheet.'],
+  ['title', 'font-display', `Playfair Display 600, ${step('title')} / ${line('title')}`, 'The Green Sanctuary', 'Genera, the parts of a page.'],
+  ['room', 'font-display', `Playfair Display 600, ${step('room')} / ${line('room')}`, 'Living room', 'Rooms, a heading inside a part.'],
+  ['species', 'font-ui', `Barlow italic 500, ${step('body')} / ${line('body')}`, "Alocasia baginda <span style='font-style:normal'>'Dragon Scale' albo</span>", 'Latin leans, a cultivar and its variegation stand up.'],
   ['heading', 'font-ui', `Barlow 600, ${step('heading')} / ${line('heading')}`, 'Needs water today', 'How a plant stands.'],
   ['body', 'font-ui', `Barlow 500, ${step('body')} / ${line('body')}`, 'Water from the top every few days, the reservoir empty till then.', 'Everything else, figures included. 16px is the floor for what you type into.'],
   ['label', 'font-ui', `Barlow 500, ${step('label')} / ${line('label')}`, '6 plants, up to 3 days late', 'The line under a name.'],
@@ -205,7 +207,7 @@ nav a:hover{color:var(--color-sun)}
 .states h3{margin-top:12px;font-size:1.25rem}.states p{color:var(--color-ink-muted)}
 .kinds{--cell:124px;--rise:150px;margin-top:24px;row-gap:16px}
 .kinds .art{width:104px}
-.kinds i,.paints i{display:block;padding:8px 6px 0;font:italic 500 1rem/1.25rem var(--font-species)}
+.kinds i,.paints i{display:block;padding:8px 6px 0;font:italic 500 1rem/1.25rem var(--font-ui)}
 .kinds .plate-row{height:30px}
 @media(max-width:640px){.kinds{--cell:104px;--rise:122px}.kinds .art{width:88px}.kinds i{font-size:.9375rem}}
 .tools{--cell:112px;--rise:96px;margin-top:24px;row-gap:16px}
@@ -271,9 +273,9 @@ ${scene}
 
 <section id="type" class="wall"><div class="in">
   <h2>Three voices</h2>
-  <p>Playfair Display speaks first and only in large sizes. Newsreader italic is botany. Barlow does the rest. Nothing is set under 14px.</p>
+  <p>From 20px up it is Playfair Display, and that is a heading. Under that it is Barlow, and that is something you read. Italic means Latin and nothing else. Nothing is set under 14px.</p>
   <ul class="type">${TYPE.map(([name, family, spec, sample, what]) => {
-    const look = name === 'species' ? 'font-style:italic;font-size:1.1875rem;line-height:1.5rem' : `font-size:var(--text-${name});line-height:var(--text-${name}--line-height);font-weight:${token[`--text-${name}--font-weight`] ?? 500}`
+    const look = name === 'species' ? 'font-style:italic;font-size:1rem;line-height:1.5rem' : `font-size:var(--text-${name});line-height:var(--text-${name}--line-height);font-weight:${token[`--text-${name}--font-weight`] ?? 500}`
     return `<li><span style="font-family:var(--${family});${look}">${sample}</span><div><b>${name}</b><div class="note">${spec}</div><div class="note">${what}</div></div></li>`
   }).join('')}</ul>
 </div></section>

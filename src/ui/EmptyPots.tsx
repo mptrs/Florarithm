@@ -26,7 +26,7 @@ import {
 import type { Plant } from '~/data/types'
 import { daysSince } from '~/lib/date'
 import { cn } from '~/lib/cn'
-import { formatSpecies, plural } from '~/lib/format'
+import { plural } from '~/lib/format'
 import { PlantArt } from '~/art/PlantArt'
 import { Sheet } from './Sheet'
 import { Plank, SpeciesText, Thing } from './shelf'
@@ -56,7 +56,7 @@ export function CachepotSheet({ onClose }: { onClose: () => void }) {
       {pots.length === 0 ? <p className="text-ink-muted">Nothing left standing in water.</p> : null}
       {potsByPlace(state, pots).map(([place, members]) => (
         <section key={place} className="mt-6 first:mt-0">
-          <h3 className="font-display text-[1.1875rem] leading-7 font-semibold">{place}</h3>
+          <h3 className="font-display text-room">{place}</h3>
           {members.map((pot) => (
             <PotRow key={pot.plant.code} pot={pot} />
           ))}
@@ -125,7 +125,7 @@ export function JobRow({
       </span>
       <span className={cn('min-w-0 flex-1', done && 'text-ink-faint')}>
         <span className="block truncate font-semibold">{plant.name}</span>
-        <SpeciesText className="truncate">{formatSpecies(plant)}</SpeciesText>
+        <SpeciesText plant={plant} className="truncate" />
         <span className={cn('block text-label', strong ? 'font-semibold' : 'text-ink-muted')}>{word}</span>
       </span>
       {done ? (

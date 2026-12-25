@@ -41,11 +41,23 @@ colors:
   floating: "rgb(247 247 241 / 0.94)"
   veil-strong: "rgb(247 247 241 / 0.96)"
 typography:
+  poster:
+    fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif"
+    fontSize: "2.75rem"
+    fontWeight: 700
+    lineHeight: "1.12"
+    letterSpacing: "-0.01em"
   display:
     fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif"
     fontSize: "2.25rem"
     fontWeight: 700
     lineHeight: "1.12"
+    letterSpacing: "-0.01em"
+  sheet:
+    fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif"
+    fontSize: "1.75rem"
+    fontWeight: 700
+    lineHeight: "2.125rem"
     letterSpacing: "-0.01em"
   title:
     fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif"
@@ -53,6 +65,11 @@ typography:
     fontWeight: 600
     lineHeight: "1.75rem"
     letterSpacing: "-0.01em"
+  room:
+    fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: "1.75rem"
   heading:
     fontFamily: "Barlow, system-ui, sans-serif"
     fontSize: "1.125rem"
@@ -141,16 +158,30 @@ values.
 
 ## Typography
 
-- **Playfair Display** for titles, rooms and genera, and in italic for the
-  species at the head of a plant's page. Nowhere else: it loses its rest in
-  small sizes.
-- **Newsreader italic** (`font-species`, `SpeciesText`) for a species in
-  running size.
-- **Barlow** for everything else, figures and plant names included.
+Two faces, and size decides between them. From 20px up it is Playfair, and
+that is a heading. Under that it is Barlow, and that is something you read.
 
-Nothing is set under 14px, and nothing you can type into under 16px, or Safari
-zooms in on focus. All three faces are self-hosted under the Open Font License,
-which ships beside them in `src/assets/fonts/OFL.txt`.
+| Step | Size | Face | For |
+|---|---|---|---|
+| `poster` | 44 | Playfair 700 | the title of a screen from 768, and the species on a plant's page (600) |
+| `display` | 36 | Playfair 700 | the same on a phone |
+| `sheet` | 28 | Playfair 700 | the title of a sheet; a species at the head of one (600) |
+| `title` | 23 | Playfair 600 | a genus, a part of a page |
+| `room` | 20 | Playfair 600 | a room, a heading inside a part |
+| `heading` | 18 | Barlow 600, or 500 | how a plant stands; a species in a row |
+| `body` | 16 | Barlow 500 | everything else, a species in a list included |
+| `label` | 15 | Barlow 500 | the line under a name, a name on its plate |
+| `micro` | 14 | Barlow 500 | navigation, a small packet |
+
+**Italic means Latin, and nothing else.** Genus and epithet lean, a cross
+included; a cultivar and its variegation stand up: *Alocasia baginda*
+'Dragon Scale' albo. `SpeciesName` sets it, at every size; never put `italic` on
+a whole name. The F in the rail is the one exception.
+
+A size in brackets or off this table fails `tests/logic.spec.ts`. Nothing is set
+under 14px, and nothing you can type into under 16px, or Safari zooms in on
+focus. Both faces are self-hosted under the Open Font License, which ships
+beside them in `src/assets/fonts/OFL.txt`.
 
 ## Layout
 

@@ -16,7 +16,7 @@ export function Page({ children, className }: { children: ReactNode; className?:
 
 export function ScreenTitle({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <h1 className={cn('min-w-0 font-display text-[2.25rem] leading-[1.12] font-bold tracking-[-0.01em] break-words md:text-[2.75rem]', className)}>
+    <h1 className={cn('min-w-0 font-display text-display break-words md:text-poster', className)}>
       {children}
     </h1>
   )

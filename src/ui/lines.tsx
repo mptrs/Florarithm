@@ -21,12 +21,11 @@ import {
 import { cn } from "~/lib/cn";
 import { Icon } from "./Icon";
 
-export type LineSize = "big" | "mid" | "body";
+export type LineSize = "mid" | "body";
 
-/** The type a line is written in, by size. The name of the plant is `big`. */
+/** The type a line is written in, by size. */
 export const LINE_TYPE: Record<LineSize, string> = {
-  big: "font-display text-[1.875rem] leading-10 font-medium",
-  mid: "font-display text-[1.3125rem] leading-7 font-medium",
+  mid: "font-display text-room",
   body: "text-body",
 };
 
@@ -47,7 +46,7 @@ export function Caption({
   id?: string;
 }) {
   const className =
-    "text-[0.875rem] leading-4 font-semibold text-ink-faint";
+    "text-micro leading-4 font-semibold text-ink-faint";
   // A label only where there is a control to name; a set of options is named
   // by `aria-labelledby` pointing here instead.
   return htmlFor ? (
@@ -86,7 +85,7 @@ export function LineField({
         </Caption>
       ) : null}
       {hint ? (
-        <p className="text-[0.9375rem] leading-5 text-ink-muted text-pretty">
+        <p className="text-label text-ink-muted text-pretty">
           {hint}
         </p>
       ) : null}
@@ -140,7 +139,7 @@ export function LineInput({
           {...rest}
         />
         {unit ? (
-          <span className="shrink-0 text-[1rem] text-ink-faint">
+          <span className="shrink-0 text-body text-ink-faint">
             {unit}
           </span>
         ) : null}
@@ -217,7 +216,7 @@ export function LineOptions<T extends string>({
               aria-checked={on}
               onClick={() => onChange(on && clearable ? null : option.value)}
               className={cn(
-                "warm group flex min-h-touch items-center gap-2 text-[1.0625rem]",
+                "warm group flex min-h-touch items-center gap-2 text-body",
                 on ? "font-semibold text-ink" : "text-ink-muted hover:text-ink",
               )}
             >
@@ -256,7 +255,7 @@ export function LineCheck({
       role="checkbox"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="warm group flex min-h-touch items-center gap-3 text-[1.0625rem] text-ink"
+      className="warm group flex min-h-touch items-center gap-3 text-body text-ink"
     >
       <span
         aria-hidden

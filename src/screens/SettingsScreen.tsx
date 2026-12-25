@@ -40,7 +40,7 @@ import { DEFAULT_QUARANTINE_WEEKS } from '~/data/settling'
 import { SACHET_DAYS, type Plant, type VocabItem, type VocabKind } from '~/data/types'
 import { cn } from '~/lib/cn'
 import { daysSince, formatDate, formatDayMonth, formatRelative } from '~/lib/date'
-import { formatSpecies, plural } from '~/lib/format'
+import { plural } from '~/lib/format'
 import { useMedia } from '~/lib/media'
 import { routes, SETTINGS_PARTS, type SettingsPart } from '~/lib/router'
 import { respell } from '~/lib/taxa'
@@ -54,7 +54,7 @@ import { LineInput, LineOptions } from '~/ui/lines'
 import { Page, ScreenTitle } from '~/ui/primitives'
 import { SachetSheet, sachetSummary, sachetsDue } from '~/ui/Sachets'
 import { Sheet } from '~/ui/Sheet'
-import { BackSign, Fact, Plank, TextLink } from '~/ui/shelf'
+import { BackSign, Fact, Plank, SpeciesName, TextLink } from '~/ui/shelf'
 import { SyncStatusPill } from '~/ui/SyncStatusPill'
 import { showToast } from '~/ui/toast'
 
@@ -77,7 +77,7 @@ export function SettingsScreen({ part }: { part: SettingsPart | null }) {
 
   const opened = shown ? (
     <section key={shown} className="max-w-2xl">
-      <h2 className="mb-3 font-display text-[2rem] leading-10 font-bold">{PARTS[shown].title}</h2>
+      <h2 className="mb-3 font-display text-sheet">{PARTS[shown].title}</h2>
       {PARTS[shown].body()}
     </section>
   ) : null
@@ -404,7 +404,7 @@ function ListRow({
       className="flex min-h-14 w-full items-center gap-3 rounded-sm text-left active:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf [&:hover_.dots]:border-ink-muted"
     >
       {leading}
-      <span className={cn('min-w-0 font-display text-[1.25rem] font-semibold', item.archived && 'text-ink-muted')}>
+      <span className={cn('min-w-0 font-display text-room', item.archived && 'text-ink-muted')}>
         {item.name}
       </span>
       <span className="dots self-center" />
@@ -624,7 +624,7 @@ function GenusEntry({
           className="warm flex min-w-0 flex-1 items-center gap-3 self-stretch text-left"
         >
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-species text-[1.125rem] leading-6 italic">{genus.name}</span>
+            <span className="truncate text-heading font-medium italic">{genus.name}</span>
             {fix ? <SpelledAs name={fix} /> : null}
           </span>
           <span className="shrink-0 tabular-nums text-micro text-ink-muted">{genus.plants.length}</span>
@@ -659,7 +659,7 @@ function GenusEntry({
           ))}
           {genus.unnamed > 0 ? (
             <div className="flex min-h-13 items-center gap-3 border-b border-line py-2 last:border-b-0">
-              <span className="flex-1 text-[1rem] text-ink-muted">Crosses and unnamed</span>
+              <span className="flex-1 text-body text-ink-muted">Crosses and unnamed</span>
               <span className="tabular-nums text-micro text-ink-muted">{genus.unnamed}</span>
               {/* Where the other rows have their button, so the counts line up. */}
               <span aria-hidden className="w-control shrink-0" />
@@ -711,7 +711,7 @@ function SpeciesEntry({
   return (
     <div className="flex min-h-13 items-center gap-3 border-b border-line py-2">
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-species text-[1.0625rem] leading-[1.375rem] italic">{species}</span>
+        <span className="truncate text-body italic">{species}</span>
         {fix ? <SpelledAs name={fix} /> : null}
       </span>
       <span className="shrink-0 tabular-nums text-micro text-ink-muted">{plants.length}</span>
@@ -728,10 +728,10 @@ function SpeciesEntry({
 
 function SpelledAs({ name }: { name: string }) {
   return (
-    <span className="flex items-center gap-2 text-[0.9375rem] leading-5 text-warn">
+    <span className="flex items-center gap-2 text-label text-warn">
       <Icon name="pencil" size={13} />
       <span>
-        GBIF spells it <i className="font-species">{name}</i>
+        GBIF spells it <i>{name}</i>
       </span>
     </span>
   )
@@ -780,7 +780,7 @@ function RenameName({
       <div className="flex flex-col gap-2">
         <label htmlFor={id} className="text-label text-ink-muted">
           {kind}, now spelled{' '}
-          <i className="font-species">{from}</i>
+          <i>{from}</i>
         </label>
         <input
           id={id}
@@ -793,19 +793,19 @@ function RenameName({
           }}
           spellCheck={false}
           autoComplete="off"
-          className="h-touch w-full border-b border-line-strong bg-transparent font-species text-[1.25rem] text-ink italic focus:border-leaf focus:outline-none"
+          className="h-touch w-full border-b border-line-strong bg-transparent text-heading font-medium text-ink italic focus:border-leaf focus:outline-none"
         />
       </div>
 
       {unchanged ? null : (
         <div className="flex flex-col gap-3 py-1">
-          <p className="text-[1.0625rem] leading-[1.375rem] text-ink text-pretty">
+          <p className="text-body text-ink text-pretty">
             {joins ? (
               <>
-                <i className="font-species">{spelled}</i> is already{' '}
+                <i>{spelled}</i> is already{' '}
                 {within ? (
                   <>
-                    a species of <i className="font-species">{within}</i>
+                    a species of <i>{within}</i>
                   </>
                 ) : (
                   'a genus'
@@ -828,8 +828,8 @@ function RenameName({
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   {plant.name || plant.code}
                 </span>
-                <span className="shrink-0 font-species text-[1rem] text-ink-muted italic">
-                  {formatSpecies(plant)}
+                <span className="shrink-0 text-ink-muted">
+                  <SpeciesName plant={plant} />
                 </span>
               </div>
             ))}

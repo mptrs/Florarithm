@@ -58,7 +58,7 @@ export function MilestonesScreen() {
                 <div className="flex items-baseline justify-between gap-3">
                   <PartTitle>{String(year.year)}</PartTitle>
                   {year.year === thisYear ? (
-                    <span className="text-[0.9375rem] text-ink-faint">the year so far</span>
+                    <span className="text-label text-ink-faint">the year so far</span>
                   ) : null}
                 </div>
                 <div className="mt-1">

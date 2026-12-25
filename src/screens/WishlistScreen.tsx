@@ -98,7 +98,7 @@ function EmptyRack() {
       </div>
       <div className="wood" />
       <div className="flex flex-1 flex-col items-center px-6 pt-6 pb-8 text-center">
-        <h2 className="font-display text-[1.625rem] leading-8 font-semibold text-balance">
+        <h2 className="font-display text-sheet text-balance">
           Which plant would you love to have?
         </h2>
         <p className="mt-2 max-w-md text-ink-muted text-pretty">
@@ -288,8 +288,8 @@ function Rack({ wishes, onOpen }: { wishes: readonly Plant[]; onOpen: (code: str
         <ScreenTitle className="rack-title">Wishlist</ScreenTitle>
         {slot(0)}
         <div className="rack-why">
-          <h2 className="font-display text-title md:text-[1.75rem] md:leading-9">Most wanted</h2>
-          {first.wishNote ? <p className="mt-2 text-[1.0625rem] text-pretty">{first.wishNote}</p> : null}
+          <h2 className="font-display text-title md:text-sheet">Most wanted</h2>
+          {first.wishNote ? <p className="mt-2 text-body text-pretty">{first.wishNote}</p> : null}
           <p className="mt-1 text-label text-ink-muted">Since {formatDayLongMonth(first.createdAt)}</p>
         </div>
       </div>
@@ -444,7 +444,7 @@ function PacketSheet({
       }
     >
       {plant.wishNote ? (
-        <p className="text-[1.125rem] leading-[1.625rem] font-semibold text-pretty md:pr-8">{plant.wishNote}</p>
+        <p className="text-heading text-pretty md:pr-8">{plant.wishNote}</p>
       ) : (
         <TextLink onClick={onEdit}>Write down why you want it</TextLink>
       )}
@@ -458,7 +458,7 @@ function PacketSheet({
 
       {kin.length > 0 ? (
         <>
-          <h3 className="mt-3 mb-2 font-display text-[1.25rem] leading-[1.625rem] font-semibold">
+          <h3 className="mt-3 mb-2 font-display text-room">
             It would stand beside
           </h3>
           <div className="kin-scene bg-wall">
@@ -486,7 +486,7 @@ function PacketSheet({
           {kin.length > 3 ? <p className="mt-2 text-label text-ink-muted">And {kin.length - 3} more.</p> : null}
         </>
       ) : plant.genus ? (
-        <p className="mt-4 text-[1.125rem] font-semibold">It would be your first {plant.genus}.</p>
+        <p className="mt-4 text-heading">It would be your first {plant.genus}.</p>
       ) : null}
 
       <TextLink className="mt-4 text-ink-muted" onClick={() => void remove()}>

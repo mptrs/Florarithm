@@ -18,6 +18,7 @@
  * The look is in `scene.css`, drawn in pixels.
  */
 
+import { type SpeciesFields, speciesParts } from '~/lib/format'
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
 import bloom from '~/assets/art/o-bloom.svg'
 import camera from '~/assets/art/o-cam.svg'
@@ -361,11 +362,35 @@ export function StandingPlant({
   )
 }
 
-/** What a plant botanically is, in the one face that says so. */
-export function SpeciesText({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * What a plant botanically is. Genus and epithet in italic, a cultivar and its
+ * variegation upright, at every size: the one place that sets it, so it never
+ * leans on one screen and stands on the next.
+ */
+export function SpeciesName({ plant, genus = true }: { plant: SpeciesFields; genus?: boolean }) {
+  const { latin, rest } = speciesParts(genus ? plant : { ...plant, genus: '' })
   return (
-    <span className={cn('block font-species text-[1.03rem] leading-[1.3rem] italic text-balance', className)}>
-      {children}
+    <>
+      {latin ? <i>{latin}</i> : null}
+      {latin && rest ? ' ' : null}
+      {rest ? <span>{rest}</span> : null}
+    </>
+  )
+}
+
+/** That name as the line under a plant. */
+export function SpeciesText({
+  plant,
+  genus,
+  className,
+}: {
+  plant: SpeciesFields
+  genus?: boolean
+  className?: string
+}) {
+  return (
+    <span className={cn('species-line block text-body leading-5 text-balance', className)}>
+      <SpeciesName plant={plant} genus={genus} />
     </span>
   )
 }

@@ -19,7 +19,7 @@ import { IconButton } from './Button'
 import { Icon } from './Icon'
 import { daysAgo, PlantStatus } from './PlantStatus'
 import { Sheet } from './Sheet'
-import { DrinkingPlant, Fact, NamePlate, Thing } from './shelf'
+import { DrinkingPlant, Fact, NamePlate, SpeciesName, Thing } from './shelf'
 import type { Watering } from './watering'
 
 export function PeekSheet({
@@ -100,8 +100,8 @@ export function PeekSheet({
       }
     >
       <div className="pt-4">
-        <h2 className="font-display text-[1.625rem] leading-8 font-semibold text-balance italic">
-          {species || plant.name}
+        <h2 className="font-display text-sheet font-semibold text-balance">
+          {species ? <SpeciesName plant={plant} /> : plant.name}
         </h2>
         <PlantStatus plant={plant} watering={watering} />
         <Fact name="Last watered" strong>
@@ -112,7 +112,7 @@ export function PeekSheet({
         </Fact>
         <a
           href={routes.plant(plant.code)}
-          className="mt-3 flex min-h-control items-center justify-between border-t border-line pt-1 font-display text-[1.1875rem] font-semibold active:opacity-60"
+          className="mt-3 flex min-h-control items-center justify-between border-t border-line pt-1 text-heading active:opacity-60"
         >
           Open plant page
           <Icon name="chevronRight" size={19} />

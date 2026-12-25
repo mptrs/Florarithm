@@ -30,7 +30,7 @@ import {
 import { useStore } from '~/data/store'
 import { SYSTEMS, type Plant, type System } from '~/data/types'
 import { cn } from '~/lib/cn'
-import { formatEpithet, formatSpecies, label, plural } from '~/lib/format'
+import { label, plural, speciesParts } from '~/lib/format'
 import { useHeld, useTyped } from '~/lib/remembered'
 import { navigate, routes, type CollectionFilter } from '~/lib/router'
 import { Button } from '~/ui/Button'
@@ -186,7 +186,7 @@ function Genus({ name, plants }: { name: string; plants: readonly Plant[] }) {
         {plants.map((plant) => (
           <StandingPlant key={plant.code} plant={plant} width={104}>
             {name === NO_GENUS ? null : (
-              <SpeciesText className="mt-1">{formatEpithet(plant)}</SpeciesText>
+              <SpeciesText plant={plant} genus={false} className="mt-1" />
             )}
             <span className="mt-1 block text-label text-ink-muted">
               {plant.status === 'dormant'
@@ -264,8 +264,7 @@ function searchSuggestions(
       items: found.slice(0, 4).map((plant) => ({
         key: plant.code,
         value: plant.name,
-        detail: formatSpecies(plant),
-        detailItalic: true,
+        species: speciesParts(plant),
         meta: plant.code,
         // Already matched by the collection's own search, which knows about
         // codes and places, so the row needs no matching of its own.
@@ -304,9 +303,9 @@ function Mark({ icon }: { icon: IconName }) {
 /** A filter sitting in the field, with its own way out. */
 function ScopeTag({ part, onRemove }: { part: Scope; onRemove: () => void }) {
   return (
-    <span className="flex h-8 max-w-[10rem] shrink-0 items-center gap-2 rounded-md bg-leaf-tint pl-3 text-[1rem] text-ink">
+    <span className="flex h-8 max-w-[10rem] shrink-0 items-center gap-2 rounded-md bg-leaf-tint pl-3 text-body text-ink">
       <Icon name={SCOPE_ICONS[part.kind]} size={14} className="shrink-0 text-leaf" />
-      <span className={cn('truncate', part.kind === 'genus' && 'font-species text-[1.0625rem] italic')}>
+      <span className={cn('truncate', part.kind === 'genus' && 'italic')}>
         {part.label}
       </span>
       <button
@@ -338,7 +337,7 @@ function Archive({ plants, query }: { plants: readonly Plant[]; query: string })
       <Shelves cell={106} rise={140} className="gap-y-6">
         {plants.map((plant) => (
           <StandingPlant key={plant.code} plant={plant} width={104} shade>
-            <SpeciesText className="mt-1">{formatSpecies(plant)}</SpeciesText>
+            <SpeciesText plant={plant} className="mt-1" />
             <span className="mt-1 block text-label text-ink-muted">{label(plant.status)}</span>
           </StandingPlant>
         ))}

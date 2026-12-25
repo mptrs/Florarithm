@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T22:56:58.043Z",
+  "generatedAt": "2026-12-25T00:41:49.338Z",
   "title": "Design System: Florarithm",
   "extensions": {
     "colorMeta": {
@@ -308,15 +308,23 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Screen titles."
+        "purpose": "The title of a screen; 44px where there is width for it."
+      },
+      "sheet": {
+        "displayName": "Sheet",
+        "purpose": "The title of a sheet."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Rooms, genera, the parts of a page."
+        "purpose": "Genera, the parts of a page."
+      },
+      "room": {
+        "displayName": "Room",
+        "purpose": "Rooms, a heading inside a part."
       },
       "species": {
         "displayName": "Species",
-        "purpose": "What a plant botanically is."
+        "purpose": "Latin leans, a cultivar and its variegation stand up."
       },
       "heading": {
         "displayName": "Heading",

@@ -91,7 +91,7 @@ export function DatePicker({
         >
           <Icon name="chevronLeft" size={21} />
         </button>
-        <span className="font-display text-[1.1875rem] font-medium">
+        <span className="font-display text-room">
           {MONTH_YEAR.format(cursor)}
         </span>
         <button
@@ -110,7 +110,7 @@ export function DatePicker({
           <div
             key={index}
             aria-hidden
-            className="py-2 text-center tabular-nums text-[0.875rem] text-ink-faint"
+            className="py-2 text-center tabular-nums text-micro text-ink-faint"
           >
             {day}
           </div>
@@ -134,7 +134,7 @@ export function DatePicker({
               onClick={() => pick(day)}
               aria-current={isSelected ? 'date' : undefined}
               className={cn(
-                'warm flex h-10 items-center justify-center rounded-lg tabular-nums text-[1.0625rem]',
+                'warm flex h-10 items-center justify-center rounded-lg tabular-nums text-body',
                 isSelected
                   ? 'bg-board font-semibold text-sun'
                   : isFuture

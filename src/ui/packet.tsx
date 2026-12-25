@@ -13,13 +13,11 @@ import { useStore } from '~/data/store'
 import type { Plant } from '~/data/types'
 import { cn } from '~/lib/cn'
 import { formatEpithet, formatSpecies } from '~/lib/format'
+import { SpeciesName } from './shelf'
 
 /** What the small label says under the genus: the part that tells it from the
  *  others, so the cultivar wins from the species. */
-function shortName(plant: Plant): string {
-  if (!plant.cultivar) return formatEpithet(plant)
-  return [`‘${plant.cultivar}’`, plant.variegation].filter(Boolean).join(' ')
-}
+const shortName = (plant: Plant) => (plant.cultivar ? { ...plant, species: '', cross: '' } : plant)
 
 export function Packet({
   plant,
@@ -34,7 +32,6 @@ export function Packet({
   style?: CSSProperties
 }) {
   const state = useStore()
-  const species = formatSpecies(plant) || plant.name
   const short = shortName(plant)
   return (
     <span className={cn('packet', whole && 'packet-whole', className)} style={style}>
@@ -44,11 +41,14 @@ export function Packet({
           <img src={packetDrawing(state, plant)} alt="" draggable={false} />
         </span>
         <span className="packet-label">
-          {whole || !plant.genus || !short ? (
-            <i>{species}</i>
+          {whole || !plant.genus || !formatEpithet(short) ? (
+            <span>{formatSpecies(plant) ? <SpeciesName plant={plant} /> : plant.name}</span>
           ) : (
             <>
-              <i>{plant.genus}</i> <b>{short}</b>
+              <i>{plant.genus}</i>{' '}
+              <b>
+                <SpeciesName plant={short} genus={false} />
+              </b>
             </>
           )}
         </span>

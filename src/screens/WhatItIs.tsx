@@ -12,12 +12,12 @@ import { PlantArt } from '~/art/PlantArt'
 import { isArchived, ownedPlants, wishlist } from '~/data/selectors'
 import { useStore, type State } from '~/data/store'
 import type { Plant } from '~/data/types'
-import { formatSpecies, normalizeCross, plural } from '~/lib/format'
+import { formatSpecies, normalizeCross, plural, speciesParts } from '~/lib/format'
 import { respell, searchTaxa, speciesOf, useLookup, type Taxon } from '~/lib/taxa'
 import { Icon } from '~/ui/Icon'
 import { ROW_FACE, ROW_SPECIES } from '~/ui/formRows'
 import { PlantThumb } from '~/ui/plantPicture'
-import { TextLink } from '~/ui/shelf'
+import { SpeciesName, TextLink } from '~/ui/shelf'
 import { plants as plantCount, SuggestField, type Usage } from '~/ui/suggest'
 import { cn } from '~/lib/cn'
 
@@ -179,7 +179,7 @@ export function FindWhat({
 
   return (
     <div>
-      <h2 className="pr-12 font-display text-[1.625rem] leading-8 font-bold">What is it?</h2>
+      <h2 className="pr-12 font-display text-sheet">What is it?</h2>
       <div className={cn(ROW_FACE, 'mt-1')}>
         <Icon name="search" size={22} className="shrink-0" />
         <input
@@ -216,8 +216,8 @@ export function FindWhat({
                 <PlantArt plant={drawnFrom(row.what)} width={46} />
               </span>
               <span className="min-w-0">
-                <span className="block font-species text-[1.125rem] leading-[1.4rem] font-medium italic">
-                  {formatSpecies(whatItIsDraft(row.what))}
+                <span className="block text-heading font-medium">
+                  <SpeciesName plant={whatItIsDraft(row.what)} />
                 </span>
                 <span className="block text-label text-ink-muted">{row.say}</span>
               </span>
@@ -293,7 +293,7 @@ export function WhatItIsFields({
 
       <SuggestField
         face="row"
-        species
+        species="latin"
         label="Genus"
         value={what.genus}
         onChange={(genus) => set({ genus })}
@@ -314,8 +314,7 @@ export function WhatItIsFields({
               .map((plant) => ({
                 key: plant.code,
                 value: plant.name,
-                detail: formatSpecies(plant),
-                detailItalic: true,
+                species: speciesParts(plant),
                 meta: plant.code,
                 leading: <PlantThumb plant={plant} />,
                 search: `${formatSpecies(plant)} ${plant.code}`,
@@ -367,7 +366,7 @@ export function WhatItIsFields({
           which has none. */}
       <SuggestField
         face="row"
-        species
+        species="latin"
         label={isCross ? 'Cross' : 'Species'}
         value={what.epithet}
         onChange={(epithet) => set({ epithet: normalizeCross(epithet) })}
@@ -382,7 +381,7 @@ export function WhatItIsFields({
                     ? `Crosses of ${what.genus.trim()}`
                     : 'Crosses',
                   items: known.crosses.map((usage) =>
-                    nameRow(usage, what.epithet, false),
+                    nameRow(usage, what.epithet, true),
                   ),
                 },
               ]
@@ -426,7 +425,7 @@ export function WhatItIsFields({
 
       <SuggestField
         face="row"
-        species
+        species="cultivar"
         label="Cultivar"
         value={what.cultivar}
         onChange={(cultivar) => set({ cultivar })}

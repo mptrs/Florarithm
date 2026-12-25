@@ -1102,7 +1102,6 @@
   .packet {
     --w: 114px;
     --l: 66px;
-    --f: 15px;
     display: block;
     width: var(--w);
     flex: none;
@@ -1140,6 +1139,11 @@
       repeating-linear-gradient(90deg, rgb(20 41 31 / 0.1) 0 2px, transparent 2px 5px), rgb(20 41 31 / 0.14);
   }
 
+  /* A cultivar goes to the next line whole, rather than in two. */
+  .species-line:not(.truncate) > span {
+    display: inline-block;
+  }
+
   .packet-label {
     display: flex;
     box-sizing: border-box;
@@ -1154,8 +1158,7 @@
 
   .packet-label > i {
     overflow: hidden;
-    font-family: var(--font-species);
-    font-size: var(--f);
+    font-size: 14px;
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1171,8 +1174,11 @@
     text-wrap: balance;
   }
 
-  .packet-label > i:only-child {
+  /* The whole name on one label: in Playfair from 20px up, like any heading. */
+  .packet-label > span {
     display: -webkit-box;
+    overflow: hidden;
+    font: var(--face, 500 var(--f, 14px) / 1.15 var(--font-ui));
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     text-wrap: balance;
@@ -1191,7 +1197,7 @@
     min-height: var(--l);
   }
 
-  .packet-whole > .packet-paper > .packet-label > i {
+  .packet-whole > .packet-paper > .packet-label > span {
     display: block;
     padding-top: 6px;
     overflow: visible;
@@ -1406,7 +1412,8 @@
     .rack-first .packet {
       --w: 220px;
       --l: 96px;
-      --f: 22px;
+      --f: 20px;
+      --face: 600 var(--f) / 1.15 var(--font-display);
     }
 
     .rack-first .bar {
@@ -1468,7 +1475,7 @@
     .rack-first .packet {
       --w: min(300px, 21vw, 36dvh);
       --l: 104px;
-      --f: 26px;
+      --f: 23px;
     }
 
     .rack-first .bar {
@@ -1549,7 +1556,6 @@
   .packet-spent {
     --w: 92px;
     --l: 48px;
-    --f: 14px;
     position: absolute;
     bottom: 0;
     left: 14px;
@@ -1581,7 +1587,7 @@
     background: var(--color-nameplate);
     padding: 0 28px;
     box-shadow: 0 1px 1px rgb(80 48 16 / 0.5);
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 600;
     text-align: center;
     text-overflow: ellipsis;
@@ -1698,7 +1704,8 @@
     .scene-stand > .packet-whole {
       --w: 220px;
       --l: 92px;
-      --f: 22px;
+      --f: 20px;
+      --face: 600 var(--f) / 1.15 var(--font-display);
     }
   }
 

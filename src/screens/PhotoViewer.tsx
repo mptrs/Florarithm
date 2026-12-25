@@ -234,7 +234,7 @@ function Facts({ plant, event, state }: { plant: Plant; event: PlantEvent; state
 
   return (
     <div className="min-w-0">
-      <h2 className="font-display text-[1.625rem] leading-8 font-bold">{formatLongDate(event.date)}</h2>
+      <h2 className="font-display text-sheet">{formatLongDate(event.date)}</h2>
       {age ? <p className="text-ink-muted">{age}</p> : null}
       {entry ? <p className="mt-1 font-semibold">{entry}</p> : null}
       {detail ? <p className="line-clamp-3 text-ink-muted">{detail}</p> : null}

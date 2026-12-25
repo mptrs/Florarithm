@@ -128,7 +128,7 @@ export function Sheet({ open, onClose, title, onBack, head, scene, foot, tall = 
               {onBack ? (
                 <IconButton icon="chevronLeft" label="Back" size={22} onClick={onBack} className="-ml-3" />
               ) : null}
-              <h2 className="min-w-0 font-display text-[1.625rem] leading-8 font-bold">{title}</h2>
+              <h2 className="min-w-0 font-display text-sheet">{title}</h2>
             </div>
             <IconButton icon="close" label="Close" size={22} onClick={onClose} className="-mr-3" />
           </div>

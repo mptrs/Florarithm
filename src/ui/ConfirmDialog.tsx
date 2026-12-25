@@ -37,7 +37,7 @@ export function useConfirm(): {
 
   const dialog = pending ? (
     <Sheet open onClose={() => settle(false)} title={pending.options.title}>
-      <p className="text-[1.0625rem] leading-6 text-ink-muted whitespace-pre-line">
+      <p className="text-body text-ink-muted whitespace-pre-line">
         {pending.options.message}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">

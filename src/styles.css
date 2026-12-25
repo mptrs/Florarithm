@@ -5,10 +5,10 @@
    Self-hosted webfonts.
 
    Vendored under assets/fonts/ rather than pulled from fonts.googleapis.com —
-   nothing about opening this app should tell Google you did. Three voices:
-   Playfair Display for titles and rooms, Newsreader italic for what a plant
-   botanically is, and Barlow for everything else, figures included. All three
-   are under the Open Font License, which ships beside them. `latin` /
+   nothing about opening this app should tell Google you did. Two voices:
+   Playfair Display for headings, and Barlow for everything you read, figures
+   and species included. Both are under the Open Font License, which ships
+   beside them. `latin` /
    `latin-ext` mirrors Google's own subsetting — Gruyère's `è` and friends live
    in `latin-ext`, and a browser only fetches the subset a page uses.
 --------------------------------------------------------------------------- */
@@ -77,27 +77,6 @@
 }
 
 @font-face {
-  font-family: 'Newsreader';
-  font-style: italic;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('./assets/fonts/newsreader-latin-italic.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Newsreader';
-  font-style: italic;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('./assets/fonts/newsreader-latin-ext-italic.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
-    U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
   font-family: 'Barlow';
   font-style: normal;
   font-weight: 500;
@@ -134,6 +113,48 @@
   font-weight: 600;
   font-display: swap;
   src: url('./assets/fonts/barlow-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-500-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-ext-500-italic.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-600-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-latin-ext-600-italic.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
     U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
     U+2C60-2C7F, U+A720-A7FF;
@@ -224,21 +245,36 @@
   --color-veil-strong: rgb(247 247 241 / 0.96);
 
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-species: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-ui: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* The named type ramp. Sizes carry their own line height and tracking, so
-     `text-display` is the whole specimen, not just a font-size. Nothing is
-     set below 14px: this is read at arm's length with wet hands. */
-  --text-display: 2.25rem;
+  /* The named type ramp, and the whole of it: `tests/logic.spec.ts` fails on a
+     size that is not a step. Sizes carry their own line height and tracking, so
+     `text-display` is the whole specimen, not just a font-size. From 20px up it
+     is Playfair (`font-display`), under that Barlow. Nothing is set below 14px:
+     this is read at arm's length with wet hands. */
+  --text-poster: 2.75rem; /* 44px — `display`, where there is width for it */
+  --text-poster--line-height: 1.12;
+  --text-poster--letter-spacing: -0.01em;
+  --text-poster--font-weight: 700;
+
+  --text-display: 2.25rem; /* 36px — the title of a screen */
   --text-display--line-height: 1.12;
   --text-display--letter-spacing: -0.01em;
   --text-display--font-weight: 700;
 
-  --text-title: 1.4375rem;
+  --text-sheet: 1.75rem; /* 28px — the title of a sheet, or of a part beside its list */
+  --text-sheet--line-height: 2.125rem;
+  --text-sheet--letter-spacing: -0.01em;
+  --text-sheet--font-weight: 700;
+
+  --text-title: 1.4375rem; /* 23px — a genus, a part of a page */
   --text-title--line-height: 1.75rem;
   --text-title--letter-spacing: -0.01em;
   --text-title--font-weight: 600;
+
+  --text-room: 1.25rem; /* 20px — a room, a heading inside a part */
+  --text-room--line-height: 1.75rem;
+  --text-room--font-weight: 600;
 
   --text-heading: 1.125rem;
   --text-heading--line-height: 1.5rem;

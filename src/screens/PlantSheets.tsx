@@ -50,7 +50,7 @@ import {
 } from '~/data/types'
 import { cn } from '~/lib/cn'
 import { daysBetween, inputValueToISO, isoToInputValue, nowISO, todayInputValue } from '~/lib/date'
-import { formatSpecies, label, parseAmount, plural, priceInputValue } from '~/lib/format'
+import { formatSpecies, label, parseAmount, plural, priceInputValue, speciesParts } from '~/lib/format'
 import { nextInLine } from '~/lib/nameGenerator'
 import { DatePickerField } from '~/ui/DatePicker'
 import { PlateInput, RowCheck, RowInput, RowOptions } from '~/ui/formRows'
@@ -58,7 +58,7 @@ import { Packet } from '~/ui/packet'
 import { RoomRow, VariegationRow, wallOfPlace } from '~/ui/pickers'
 import { PlantThumb } from '~/ui/plantPicture'
 import { Sheet } from '~/ui/Sheet'
-import { NamePlate, Plank, TextLink, Thing } from '~/ui/shelf'
+import { NamePlate, Plank, SpeciesName, TextLink, Thing } from '~/ui/shelf'
 import { plants as plantCount, SuggestField, usageGroups } from '~/ui/suggest'
 import { showToast } from '~/ui/toast'
 import {
@@ -173,8 +173,8 @@ function NameTaken({ by }: { by: Plant | undefined }) {
 function KnownAs({ what, onChange }: { what: WhatItIs; onChange: () => void }) {
   return (
     <div className="flex items-start gap-3 pb-1">
-      <h2 className="min-w-0 flex-1 font-display text-[1.5625rem] leading-[1.18] font-semibold text-balance italic md:text-[1.875rem]">
-        {formatSpecies(whatItIsDraft(what))}
+      <h2 className="min-w-0 flex-1 font-display text-sheet font-semibold text-balance">
+        <SpeciesName plant={whatItIsDraft(what)} />
       </h2>
       <TextLink onClick={onChange}>Change</TextLink>
     </div>
@@ -338,11 +338,11 @@ export function NewPlantSheet({
           {parent && step === 'known' ? (
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <h2 className="font-display text-[1.625rem] leading-8 font-bold text-balance">
+                <h2 className="font-display text-sheet text-balance">
                   {`A ${method === 'seed' ? 'seedling' : method} of ${parent.name}`}
                 </h2>
-                <p className="font-species text-[1.1875rem] leading-6 font-medium italic">
-                  {formatSpecies(whatItIsDraft(what))}
+                <p className="text-heading font-medium">
+                  <SpeciesName plant={whatItIsDraft(what)} />
                 </p>
               </div>
               <TextLink onClick={() => setStep('write')}>Change</TextLink>
@@ -409,7 +409,7 @@ function WhyField({ value, onChange }: { value: string; onChange: (value: string
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Where you saw it, what it costs, why it has to be yours"
-        className="field-sizing-content block w-full resize-none border-b border-line-strong bg-transparent pb-1 text-[1.0625rem] leading-7 outline-none placeholder:text-ink-faint focus:border-ink"
+        className="field-sizing-content block w-full resize-none border-b border-line-strong bg-transparent pb-1 text-body leading-7 outline-none placeholder:text-ink-faint focus:border-ink"
       />
     </label>
   )
@@ -748,7 +748,7 @@ function PartSheet({
         </Plank>
       }
     >
-      <h2 className="flex min-h-touch items-center pr-12 font-display text-[1.625rem] leading-8 font-bold">{title}</h2>
+      <h2 className="flex min-h-touch items-center pr-12 font-display text-sheet">{title}</h2>
       {children}
     </Sheet>
   )
@@ -921,8 +921,7 @@ export function FamilySheet({ plant, onClose }: { plant: Plant; onClose: () => v
             items: candidates.map((candidate) => ({
               key: candidate.code,
               value: candidate.name,
-              detail: formatSpecies(candidate),
-              detailItalic: true,
+              species: speciesParts(candidate),
               meta: candidate.code,
               leading: <PlantThumb plant={candidate} />,
               search: `${formatSpecies(candidate)} ${candidate.code}`,
@@ -1049,8 +1048,8 @@ export function HaveSheet({
       }
     >
       <NameTaken by={taken} />
-      <h2 className="pb-1 font-display text-[1.5625rem] leading-[1.18] font-semibold text-balance italic md:pr-8 md:text-[1.875rem]">
-        {species}
+      <h2 className="pb-1 font-display text-sheet font-semibold text-balance md:pr-8">
+        {formatSpecies(plant) ? <SpeciesName plant={plant} /> : plant.name}
       </h2>
       <RoomRow value={place} onChange={setPlace} />
       <RowOptions
