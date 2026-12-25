@@ -272,7 +272,7 @@ ${scene}
 </div></section>
 
 <section id="type" class="wall"><div class="in">
-  <h2>Three voices</h2>
+  <h2>Two voices</h2>
   <p>From 20px up it is Playfair Display, and that is a heading. Under that it is Barlow, and that is something you read. Italic means Latin and nothing else. Nothing is set under 14px.</p>
   <ul class="type">${TYPE.map(([name, family, spec, sample, what]) => {
     const look = name === 'species' ? 'font-style:italic;font-size:1rem;line-height:1.5rem' : `font-size:var(--text-${name});line-height:var(--text-${name}--line-height);font-weight:${token[`--text-${name}--font-weight`] ?? 500}`
