@@ -34,6 +34,7 @@ import {
 } from '~/data/types'
 import { daysSince, formatDate, nowISO } from '~/lib/date'
 import { newId } from '~/lib/id'
+import { announce } from '~/ui/announce'
 import { DatePicker } from '~/ui/DatePicker'
 import { label, parseAmount } from '~/lib/format'
 import { LineCheck, LineInput, LineOptions, LineTextArea } from '~/ui/lines'
@@ -74,6 +75,13 @@ export type LogIntent =
    *  pot is a repot, not a correction. `back` returns to that sheet. */
   | { kind: 'repot'; back?: () => void }
 
+/** An entry, and a word about it when it was a milestone: true if there was. */
+async function write(draft: EventDraft): Promise<boolean> {
+  let told = false
+  await announce(() => logEvent(draft), () => (told = true))
+  return told
+}
+
 /**
  * A photograph picked before the entry it belongs to exists.
  *
@@ -100,7 +108,8 @@ export function LogSheet({
   intent: LogIntent | null
   onClose: () => void
   /** A new entry was written — not an edit, which starts from the record. */
-  onLogged: () => void
+  /** Told whether the entry was a milestone, which has been said by then. */
+  onLogged: (milestone: boolean) => void
 }) {
   const [mode, setMode] = useState<Mode>('new')
   const [kind, setKind] = useState<Kind>('leaf')
@@ -175,14 +184,14 @@ export function LogSheet({
       }
     }
 
-    await logEvent({ ...draft, date, ...attached })
+    const milestone = await write({ ...draft, date, ...attached })
     onClose()
-    onLogged()
+    onLogged(milestone)
   })
 
-  const logged = () => {
+  const logged = (milestone: boolean) => {
     onClose()
-    onLogged()
+    onLogged(milestone)
   }
 
   const pick = (next: Kind) => {
@@ -367,7 +376,7 @@ function NoteForm({
   date: string
   editing: NoteEvent | null
   pending: Pending | null
-  onDone: () => void
+  onDone: (milestone: boolean) => void
 }) {
   const [text, setText] = useState(editing?.text ?? '')
 
@@ -376,10 +385,11 @@ function NoteForm({
     const trimmed = text.trim()
     if (!trimmed) return
 
+    let milestone = false
     if (editing) {
       await updateEvent(editing.id, { text: trimmed, date })
     } else {
-      await logEvent({
+      milestone = await write({
         type: 'note',
         plantCode: plant.code,
         text: trimmed,
@@ -387,7 +397,7 @@ function NoteForm({
         ...(await pending?.claim()),
       })
     }
-    onDone()
+    onDone(milestone)
   })
 
   return (
@@ -420,7 +430,7 @@ function RepotForm({
   date: string
   editing: RepotEvent | null
   pending: Pending | null
-  onDone: () => void
+  onDone: (milestone: boolean) => void
 }) {
   const state = useStore()
   const mediums = vocabOf(state, 'medium')
@@ -445,10 +455,11 @@ function RepotForm({
       reason: reason.trim(),
       date,
     }
+    let milestone = false
     if (editing) {
       await updateEvent(editing.id, fields)
     } else {
-      await logEvent({
+      milestone = await write({
         type: 'repot',
         plantCode: plant.code,
         fromSize: plant.potSize,
@@ -458,7 +469,7 @@ function RepotForm({
       })
       if (intoPon) await startSettling(plant.code, 'pon', date)
     }
-    onDone()
+    onDone(milestone)
   })
 
   return (

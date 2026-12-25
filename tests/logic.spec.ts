@@ -20,17 +20,23 @@ import { parseRoute } from '../src/lib/router'
 import {
   ancestorsOf,
   childrenOf,
-  collectionMilestones,
   currentPhotoEvent,
   descendantCodes,
   descendantsOf,
-  lastMark,
   lineageOf,
-  milestonesOf,
   nameIndex,
   potsToEmpty,
-  yearsInReview,
 } from '../src/data/selectors'
+import {
+  collectionMilestones,
+  comingUp,
+  lastMark,
+  marksUpTo,
+  milestonesOf,
+  recordsOf,
+  timeHere,
+  yearsInReview,
+} from '../src/data/milestones'
 import type { State } from '../src/data/store'
 import type { Plant, PlantEvent, Sachets, SettleKind, VocabItem } from '../src/data/types'
 import {
@@ -670,10 +676,9 @@ test.describe('milestones', () => {
       'First new leaf',
       'Five years here',
     ])
-    expect(dated[0]?.detail).toBe('after 214 days on the wishlist')
-    // The wait is the only figure the arrival carries: nothing here counts
-    // something the log did not write down.
-    expect(dated[1]?.detail).toBeNull()
+    expect(dated[0]?.detail).toBe('after 214 days on the wishlist, the first plant')
+    expect(dated[1]?.detail).toBe('the first in the collection')
+    expect(dated.map((item) => item.ribbon)).toEqual(['plants', 'grown', 'plants'])
   })
 
   test('the anniversary is the last one that passed, never the next one', () => {
@@ -693,19 +698,24 @@ test.describe('milestones', () => {
   test('a plant in its first year has no anniversary at all', () => {
     const fresh = stateOf(grown({ origin: { type: null, from: '', date: ago(0, 4), price: null } }), [])
 
-    expect(milestonesOf(fresh, 'ANT-0001').map((item) => item.title)).toEqual(['Arrived'])
+    // Nothing but the day it came, so the day it will be a year here stands
+    // under it, and is not passed off as something that happened.
+    const dated = milestonesOf(fresh, 'ANT-0001')
+    expect(dated.map((item) => item.title)).toEqual(['Arrived', 'One year here'])
+    expect(dated[1]?.ahead).toBe(true)
+    expect(dated[1]?.ribbon).toBeUndefined()
   })
 
   test('a first bloom says how long it took, a plant with no arrival says nothing', () => {
     const known = stateOf(grown(), [log('bloom', { type: 'bloom', date: ago(4, 1) })])
-    expect(milestonesOf(known, 'ANT-0001')[1]?.detail).toBe('365 days after it arrived')
+    expect(milestonesOf(known, 'ANT-0001')[1]?.detail).toBe('365 days after it arrived, the first in the collection')
 
     const unknown = stateOf(grown({ origin: { type: null, from: '', date: null, price: null } }), [
       log('bloom', { type: 'bloom', date: ago(4, 1) }),
     ])
     const dated = milestonesOf(unknown, 'ANT-0001')
-    expect(dated.map((item) => item.title)).toEqual(['First bloom'])
-    expect(dated[0]?.detail).toBeNull()
+    expect(dated.map((item) => item.title)).toEqual(['The first plant', 'First bloom'])
+    expect(dated[1]?.detail).toBe('the first in the collection')
   })
 
   test('the earliest of a kind is the one named, not the latest', () => {
@@ -769,7 +779,6 @@ test.describe('milestones', () => {
     expect(titles(9).filter((title) => title.endsWith('new leaf'))).toEqual(['First new leaf'])
     expect(titles(10)).toContain('The 10th new leaf')
     expect(titles(49)).toContain('The 25th new leaf')
-    expect(titles(49)).not.toContain('The 10th new leaf')
 
     const at120 = milestonesOf(stateOf(grown(), leaves(120)), 'ANT-0001')
     const mark = at120.find((item) => item.title === 'The 100th new leaf')
@@ -841,7 +850,8 @@ test.describe('the collection\u2019s milestones', () => {
     )
     const tenth = collectionMilestones(stateOf(plants)).find((item) => item.title === 'The 10th plant')
     expect(tenth?.date).toBe(at(90))
-    expect(tenth?.detail).toBe('P9')
+    expect(tenth?.code).toBe('P9')
+    expect(tenth?.figure).toBe('10')
   })
 
   test('a wish and a deleted record are not plants that came in', () => {
@@ -862,24 +872,104 @@ test.describe('the collection\u2019s milestones', () => {
       plant('D', 40, { parent: { code: 'ROOT', method: 'cutting' } }),
     ]
     const all = collectionMilestones(stateOf(plants))
-    expect(all.find((item) => item.title === 'A fourth generation')?.detail).toBe('C, from a line started in 2022')
-    expect(all.find((item) => item.title === 'ROOT\u2019s line reaches 5 plants')?.date).toBe(at(40))
-    expect(all.find((item) => item.title === 'The 5th plant grown here')).toBeUndefined()
-    expect(all.find((item) => item.title === 'First plant grown here')?.detail).toBe('A, a cutting of ROOT')
+    expect(all.find((item) => item.title === 'A fourth generation')?.detail).toBe('from a line started in 2022')
+    // The family is its root's rosette, on the day the fifth of it came.
+    expect(all.find((item) => item.title === 'A family of 5')).toMatchObject({ code: 'ROOT', date: at(40) })
+    expect(all.find((item) => item.title === 'The 5th grown here')).toBeUndefined()
+    expect(all.find((item) => item.title === 'First plant grown here')).toMatchObject({
+      code: 'A',
+      detail: 'a cutting of ROOT',
+    })
   })
 
-  test('the largest genus is dated the day it took the lead for good', () => {
+  test('no milestone makes way for a later one', () => {
+    const plants = Array.from({ length: 26 }, (_, index) => plant(`P${index}`, index))
+    expect(titles(stateOf(plants)).filter((title) => title.endsWith('plant'))).toEqual([
+      'The 25th plant',
+      'The 10th plant',
+      'The first plant',
+    ])
+    expect(marksUpTo(149, [10, 25, 50], 50)).toEqual([10, 25, 50, 100])
+    expect(marksUpTo(9, [10], 10)).toEqual([])
+  })
+
+  test('a bloom written down twice in a week is one bloom', () => {
+    const bloom = (id: string, day: number) => ({ id, plantCode: 'A', type: 'bloom', date: at(day) }) as PlantEvent
+    expect(titles(stateOf([plant('A', 0)], [bloom('1', 10), bloom('2', 14)]))).not.toContain('Bloomed again')
+    expect(titles(stateOf([plant('A', 0)], [bloom('1', 10), bloom('2', 40)]))).toContain('Bloomed again')
+  })
+
+  test('the years are counted for plants still here, and only whole ones', () => {
+    const ago = (years: number, days: number) => {
+      const date = new Date()
+      date.setFullYear(date.getFullYear() - years)
+      date.setDate(date.getDate() + days)
+      return { type: null, from: '', date: date.toISOString(), price: null }
+    }
+    const nearly = plant('NEARLY', 0, { origin: ago(1, 1) })
+    const passed = plant('PASSED', 0, { origin: ago(2, -1) })
+    const died = plant('DIED', 0, { origin: ago(5, -1), status: 'died' })
+    expect(timeHere(nearly)?.years).toBe(0)
+    expect(timeHere(passed)?.years).toBe(2)
+    // By the day and not the hour: dates are kept at noon, and this is read in
+    // the morning as well.
+    const tonight = new Date()
+    tonight.setHours(23, 59)
+    const at = (date: Date) => timeHere(plant('T', 0, { origin: { ...ago(0, 0), date: date.toISOString() } }))
+    expect(at(tonight)?.years).toBe(0)
+    tonight.setFullYear(tonight.getFullYear() - 1)
+    expect(at(tonight)?.years).toBe(1)
+    // Nothing says when it died, so its years would be a guess.
+    expect(timeHere(died)).toBeNull()
+
+    const state = stateOf([nearly, passed, died])
+    const years = collectionMilestones(state).filter((win) => win.of === 'year')
+    expect(years.map((win) => [win.code, win.figure])).toEqual([
+      ['PASSED', '2 yr'],
+      ['PASSED', '1 yr'],
+    ])
+    expect(comingUp(state).map((day) => [day.plants[0]?.code, day.title])).toEqual([
+      ['NEARLY', 'one year here'],
+      ['PASSED', 'three years here'],
+    ])
+    expect(milestonesOf(state, 'DIED').map((line) => line.title)).toEqual(['Arrived'])
+  })
+
+  test('on the day it arrived, a leaf comes after arriving whatever the hour', () => {
+    const noon = '2026-05-04T12:00:00'
+    const arrived = plant('A', 0, {
+      createdAt: new Date(noon).toISOString(),
+      origin: { type: null, from: '', date: new Date(noon).toISOString(), price: null },
+    })
+    const leaf = { id: 'l', plantCode: 'A', type: 'leaf', date: new Date('2026-05-04T09:00:00').toISOString() } as PlantEvent
+    const state = stateOf([arrived], [leaf])
+    expect(milestonesOf(state, 'A').slice(0, 2).map((line) => line.title)).toEqual(['Arrived', 'First new leaf'])
+    expect(collectionMilestones(state).filter((win) => win.of !== 'year')[0]?.title).toBe('First new leaf')
+  })
+
+  test('a record names who holds it', () => {
     const plants = [
       plant('H1', 0, { genus: 'Hoya' }),
-      plant('H2', 1, { genus: 'Hoya' }),
       plant('A1', 2),
-      plant('A2', 3),
-      plant('A3', 4),
+      plant('A2', 3, { parent: { code: 'A1', method: 'cutting' } }),
+      plant('A3', 4, { parent: { code: 'A1', method: 'cutting' } }),
     ]
-    const genus = collectionMilestones(stateOf(plants)).find((item) => item.title.endsWith('the largest genus'))
-    expect(genus?.title).toBe('Anthurium, the largest genus')
-    expect(genus?.date).toBe(at(4))
-    expect(genus?.detail).toBe('with its 3rd plant, A3')
+    const leaves = ['H1', 'A1', 'A1', 'A1'].map(
+      (plantCode, index) => ({ id: `l${index}`, plantCode, type: 'leaf', date: at(10 + index) }) as PlantEvent,
+    )
+    const state = stateOf(plants, leaves)
+    const value = (name: string) => recordsOf(state).find((record) => record.name === name)
+    expect(value('Largest genus')).toMatchObject({ genus: 'Anthurium', value: ', 3 plants' })
+    expect(value('Largest family')).toMatchObject({ code: 'A1', value: 'A1, 3 plants' })
+    expect(value('Most new leaves')).toMatchObject({ code: 'A1', value: 'A1, 3' })
+    expect(milestonesOf(state, 'A1').map((line) => line.title)).toEqual([
+      'Arrived',
+      'First cutting taken',
+      'The largest family',
+      'First new leaf',
+      'Most new leaves',
+      expect.stringMatching(/years here$/),
+    ])
   })
 
   test('the longest wait is the one named, and each year counts what it added', () => {
@@ -891,9 +981,7 @@ test.describe('the collection\u2019s milestones', () => {
       { id: 'b1', plantCode: 'B', type: 'bloom', date: at(420) },
     ] as PlantEvent[]
     const state = stateOf(plants, events)
-    expect(collectionMilestones(state).find((item) => item.title === '412 days on the wishlist')?.detail).toBe(
-      'B, the longest wait yet',
-    )
+    expect(recordsOf(state).find((record) => record.name === 'Longest on the wishlist')?.value).toBe('B, 412 days')
     expect(yearsInReview(state)).toEqual([
       { year: 2023, leaves: 0, blooms: 1, added: 1, grown: 1 },
       { year: 2022, leaves: 1, blooms: 0, added: 1, grown: 0 },

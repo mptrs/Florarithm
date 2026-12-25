@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T00:41:49.338Z",
+  "generatedAt": "2026-12-25T10:28:15.530Z",
   "title": "Design System: Florarithm",
   "extensions": {
     "colorMeta": {
@@ -425,6 +425,22 @@
       "css": ".dots { flex: 1 1 1rem; min-width: 1rem; border-bottom: 1.5px dotted #a9b2a6; transform: translateY(1.5px); } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; } .fact { display: flex; align-items: baseline; gap: 8px; line-height: 28px; } .fact b { font-weight: 600; }"
     },
     {
+      "name": "Rosette",
+      "kind": "custom",
+      "refersTo": "rosette",
+      "description": "What the plant beside it won. The ribbon is the kind, the figure what for.",
+      "html": "<svg viewBox=\"0 0 100 128\" width=\"76\" height=\"97\" aria-hidden=\"true\" class=\"block shrink-0\"><path d=\"M37 74L26 122L37.5 116L45 126L52 78Z\" fill=\"#9574b0\"></path><path d=\"M37 74L31.5 98L49 98L52 78Z\" fill=\"#745590\"></path><path d=\"M63 74L74 122L62.5 116L55 126L48 78Z\" fill=\"#b79acb\"></path><path d=\"M63 74L68.5 98L51 98L48 78Z\" fill=\"#9574b0\"></path><path d=\"M50 47L93.5 47.0L95.4 54.2ZM50 47L91.4 60.4L91.0 67.9ZM50 47L85.2 72.6L82.5 79.5ZM50 47L75.6 82.2L70.9 88.0ZM50 47L63.4 88.4L57.2 92.4ZM50 47L50.0 90.5L42.8 92.4ZM50 47L36.6 88.4L29.1 88.0ZM50 47L24.4 82.2L17.5 79.5ZM50 47L14.8 72.6L9.0 67.9ZM50 47L8.6 60.4L4.6 54.2ZM50 47L6.5 47.0L4.6 39.8ZM50 47L8.6 33.6L9.0 26.1ZM50 47L14.8 21.4L17.5 14.5ZM50 47L24.4 11.8L29.1 6.0ZM50 47L36.6 5.6L42.8 1.6ZM50 47L50.0 3.5L57.2 1.6ZM50 47L63.4 5.6L70.9 6.0ZM50 47L75.6 11.8L82.5 14.5ZM50 47L85.2 21.4L91.0 26.1ZM50 47L91.4 33.6L95.4 39.8Z\" fill=\"#b79acb\"></path><path d=\"M50 47L95.4 54.2L91.4 60.4ZM50 47L91.0 67.9L85.2 72.6ZM50 47L82.5 79.5L75.6 82.2ZM50 47L70.9 88.0L63.4 88.4ZM50 47L57.2 92.4L50.0 90.5ZM50 47L42.8 92.4L36.6 88.4ZM50 47L29.1 88.0L24.4 82.2ZM50 47L17.5 79.5L14.8 72.6ZM50 47L9.0 67.9L8.6 60.4ZM50 47L4.6 54.2L6.5 47.0ZM50 47L4.6 39.8L8.6 33.6ZM50 47L9.0 26.1L14.8 21.4ZM50 47L17.5 14.5L24.4 11.8ZM50 47L29.1 6.0L36.6 5.6ZM50 47L42.8 1.6L50.0 3.5ZM50 47L57.2 1.6L63.4 5.6ZM50 47L70.9 6.0L75.6 11.8ZM50 47L82.5 14.5L85.2 21.4ZM50 47L91.0 26.1L91.4 33.6ZM50 47L95.4 39.8L93.5 47.0Z\" fill=\"#9574b0\"></path><circle cx=\"50\" cy=\"47\" r=\"36\" fill=\"#745590\"></circle><path d=\"M50 47L82.1 52.2L83.3 57.9ZM50 47L78.9 61.8L78.3 67.7ZM50 47L72.9 70.0L70.5 75.4ZM50 47L64.7 76.0L60.7 80.3ZM50 47L55.0 79.1L49.9 82.0ZM50 47L44.8 79.1L39.1 80.3ZM50 47L35.2 75.9L29.3 75.3ZM50 47L27.0 69.9L21.6 67.5ZM50 47L21.0 61.7L16.7 57.7ZM50 47L17.9 52.0L15.0 46.9ZM50 47L17.9 41.8L16.7 36.1ZM50 47L21.1 32.2L21.7 26.3ZM50 47L27.1 24.0L29.5 18.6ZM50 47L35.3 18.0L39.3 13.7ZM50 47L45.0 14.9L50.1 12.0ZM50 47L55.2 14.9L60.9 13.7ZM50 47L64.8 18.1L70.7 18.7ZM50 47L73.0 24.1L78.4 26.5ZM50 47L79.0 32.3L83.3 36.3ZM50 47L82.1 42.0L85.0 47.1Z\" fill=\"#9574b0\"></path><path d=\"M50 47L83.3 57.9L78.9 61.8ZM50 47L78.3 67.7L72.9 70.0ZM50 47L70.5 75.4L64.7 76.0ZM50 47L60.7 80.3L55.0 79.1ZM50 47L49.9 82.0L44.8 79.1ZM50 47L39.1 80.3L35.2 75.9ZM50 47L29.3 75.3L27.0 69.9ZM50 47L21.6 67.5L21.0 61.7ZM50 47L16.7 57.7L17.9 52.0ZM50 47L15.0 46.9L17.9 41.8ZM50 47L16.7 36.1L21.1 32.2ZM50 47L21.7 26.3L27.1 24.0ZM50 47L29.5 18.6L35.3 18.0ZM50 47L39.3 13.7L45.0 14.9ZM50 47L50.1 12.0L55.2 14.9ZM50 47L60.9 13.7L64.8 18.1ZM50 47L70.7 18.7L73.0 24.1ZM50 47L78.4 26.5L79.0 32.3ZM50 47L83.3 36.3L82.1 42.0ZM50 47L85.0 47.1L82.1 52.2Z\" fill=\"#b79acb\"></path><circle cx=\"50\" cy=\"47\" r=\"27.5\" fill=\"#c9a25c\"></circle><circle cx=\"50\" cy=\"47\" r=\"26\" fill=\"var(--color-nameplate)\"></circle><text x=\"50\" y=\"57.85\" text-anchor=\"middle\" font-size=\"31\" class=\"rosette-figure\">50</text></svg>",
+      "css": ".rosette-figure { fill: #14291f; font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; font-weight: 700; font-variant-numeric: lining-nums; } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Plant marker",
+      "kind": "custom",
+      "refersTo": "plant-marker",
+      "description": "Since when a plant is here, in its first year.",
+      "html": "<span class=\"marker\" aria-hidden=\"true\"><span>Since Jun</span></span>",
+      "css": ".marker { position: relative; display: block; width: 78px; height: 62px; transform: rotate(6deg); transform-origin: 50% 100%; } .marker::before { content: ''; position: absolute; bottom: 0; left: 36px; width: 6px; height: 44px; background: linear-gradient(90deg, #bd8a4c 50%, #a8752f 50%); } .marker > span { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 78px; height: 28px; border: 2px solid #1b3a2b; border-radius: 4px; background: #ffffff; box-shadow: 0 2px 2px rgb(20 41 31 / 0.25); font-size: 15px; line-height: 24px; font-weight: 600; text-align: center; white-space: nowrap; } :host { color: #14291f; font: 500 16px/1.5 Barlow, system-ui, sans-serif; }"
+    },
+    {
       "name": "Watering can",
       "kind": "button",
       "refersTo": "thing",
@@ -466,6 +482,10 @@
         "body": "The tag on the pot: its code, the QR and the link."
       },
       {
+        "name": "A rosette",
+        "body": "Says what the plant beside it won. The plant is what you press."
+      },
+      {
         "name": "A dotted leader",
         "body": "A row that opens something. Without dots it only tells you."
       },
@@ -478,12 +498,14 @@
       "Do give every action on a plant a thing on its shelf.",
       "Do say it in words a person would use: \"3 days late\", not \"17 / 14\".",
       "Do keep a name plate under its own pot, with room for the whole name.",
-      "Do put the plant's own name wherever the plant is."
+      "Do put the plant's own name wherever the plant is.",
+      "Do say in words what a rosette is for."
     ],
     "donts": [
       "Don't use red, or blue for water.",
       "Don't put a filled or outlined button on or beside a plant.",
       "Don't put a photograph in a list.",
+      "Don't show a milestone that is still to be reached as a goal.",
       "Don't give two choices on one line the same weight.",
       "Don't pass utility classes to change how a component looks. `className` is for placement; `cn` joins and does not merge."
     ]

@@ -279,6 +279,8 @@ leaves lift. In a room it goes along the shelf one plant after the other. Under
 | a number on the shelf under it | is its place, and the handle to move it | `.grip` |
 | a painted swatch over wood | is a room, to stand a plant in | `RoomRow` |
 | a paper label on a string | the tag on the pot | `.tag` on the plant page |
+| a rosette beside a plant | says what it won; the plant is what presses | `Rosette` |
+| an enamel marker beside a pot | says since when, in the first year | `PlantMarker` |
 | a dotted leader | a row that opens something | `Fact` |
 | an underlined word | a quiet choice | `TextLink`, `Button` |
 | a thin line icon | looks up, corrects or closes | `IconButton` |
@@ -294,6 +296,10 @@ phone, which has no hover, presses the block.
 stood. A wish taken off the list or sent to number 1 can be undone from the
 toast. Only deleting a plant is confirmed, in a sheet, because its history goes
 with it.
+
+**Saying a milestone.** A toast says it once, when the entry that reached it is
+written, with `See it` to the page (`announce`). It takes the place of "Written
+down". A sync or a restored backup says nothing, and Today shows no rosette.
 
 **Rows drag.** Left removes, right does something ordinary (`SwipeRow`).
 
@@ -316,6 +322,17 @@ wins; "Follow the name" lets go of it again.
   (`packet` in `draw.ts`). Its paper is the next paint in line and never
   changes, whatever its place. It is a shadow only beside plants you have.
 
+### Rosettes (`src/art/Rosette.tsx`)
+
+The ribbon says which kind of milestone, never how good: plum for plants, years
+and genera, green for growing, terracotta for blooms, ochre for what was logged.
+The figure is what for. Beside a pot on its own page stand its whole years, and
+in the first year a marker with the month it came. In a row the rosette is small
+and has no figure, because the row says it. No goals and nothing left to unlock.
+
+The four ribbons are colours of a drawing, like the greens of a leaf, so they
+live with it and are not tokens.
+
 ### Screens
 
 - **Today** counts who needs water, then shows the rooms that owe any, latest
@@ -324,6 +341,10 @@ wins; "Follow the name" lets go of it again.
   Other work, such as cachepots and settling in, is a line under the water. A
   name opens the short sheet (`PeekSheet`) with the way to the plant's page.
 - **Collection** is by genus, with search as the only control.
+- **Milestones** is a flower show: every milestone is the plant that reached it.
+  The newest has the wall of its room, with Records and Coming up under it, and
+  the others stand on a wall per year. From 1088 the newest is a column of its
+  own on the left. Nothing makes way for a later one.
 - **Wishlist** is a rack of packets in the order you want them. Number 1 is the
   large one with the reason beside it; from 1088 it has a wall of its own. The
   places stay put and the packets move along them, by dragging the number, with
@@ -332,8 +353,12 @@ wins; "Follow the name" lets go of it again.
 - **New** asks one question first, "What is it?", and the answer fills in every
   name. Then the plant stands on its wall and you write its name on the plate.
 - **The plant page** is a shelf with the plant, its photographs and what you can
-  do for it, over its facts. History counts the waterings in the month's line
-  and gives everything else a line of its own; "All entries" lists every one.
+  do for it, over its facts. Beside the pot stands how long it is here. History
+  counts the waterings in the month's line and gives everything else a line of
+  its own; "All entries" lists every one.
+  Milestones is the plant's own chronicle, with a small rosette on what counted
+  for the whole collection. With only its arrival to tell, it adds the day it
+  will be a year here.
 - **Sheets** (`Sheet`) rise from the foot on a phone and are a centred panel from
   768. One plank commits. A sheet about the plant itself opens on its wall
   (`SceneWall`), above the form on a phone and beside it from 768. Its rows have
@@ -349,11 +374,13 @@ wins; "Follow the name" lets go of it again.
 - **Do** say it in words a person would use: "3 days late", not "17 / 14".
 - **Do** keep a name plate under its own pot, with room for the whole name.
 - **Do** put the plant's own name wherever the plant is.
+- **Do** say in words what a rosette is for.
 
 ### Don't
 - **Don't** use red, or blue for water.
 - **Don't** put a filled or outlined button on or beside a plant.
 - **Don't** put a photograph in a list.
+- **Don't** show a milestone that is still to be reached as a goal.
 - **Don't** give two choices on one line the same weight.
 - **Don't** pass utility classes to change how a component looks. `className` is
   for placement; `cn` joins and does not merge.

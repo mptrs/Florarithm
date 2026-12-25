@@ -60,6 +60,7 @@ import { PlantThumb } from '~/ui/plantPicture'
 import { Sheet } from '~/ui/Sheet'
 import { NamePlate, Plank, SpeciesName, TextLink, Thing } from '~/ui/shelf'
 import { plants as plantCount, SuggestField, usageGroups } from '~/ui/suggest'
+import { announce } from '~/ui/announce'
 import { showToast } from '~/ui/toast'
 import {
   drawnFrom,
@@ -241,7 +242,7 @@ export function NewPlantSheet({
     run(async () => {
       const locationId = wish ? null : await ensureVocabItem('location', place)
       const identity = whatItIsDraft(what)
-      const plant = await savePlant({
+      const plant = await announce(() => savePlant({
         name: (wish ? '' : what.name.trim()) || formatSpecies(identity) || 'Unnamed',
         ...identity,
         locationId,
@@ -254,7 +255,7 @@ export function NewPlantSheet({
         photoEventId: null,
         wish,
         wishNote: wish ? note.trim() : '',
-      })
+      }))
       // The end is said outright as well: a list nobody has put in order yet
       // sorts by name, and a new wish would turn up in the middle of it.
       if (wish) await moveWish(plant.code, first ? 0 : Infinity)
@@ -1004,7 +1005,7 @@ export function HaveSheet({
     run(async () => {
       const locationId = await ensureVocabItem('location', place)
       const called = name.trim() || species
-      await savePlant({
+      await announce(() => savePlant({
         ...draftOf(plant),
         name: called,
         locationId,
@@ -1014,7 +1015,7 @@ export function HaveSheet({
         // The note moves into the log below rather than staying in a field
         // nothing renders once the plant is yours.
         wishNote: '',
-      })
+      }))
       await logEvent({
         plantCode: plant.code,
         type: 'note',

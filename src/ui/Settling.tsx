@@ -38,6 +38,7 @@ import { JobRow } from './EmptyPots'
 import { PartTitle } from './primitives'
 import { Sheet } from './Sheet'
 import { Fact, Plank, SpeciesText, TextLink, Thing } from './shelf'
+import { announce } from './announce'
 import { showToast } from './toast'
 
 // --- the plant page ---------------------------------------------------------
@@ -255,7 +256,7 @@ function tick(item: Settling): Promise<unknown> {
   if (item.kind === 'pon') {
     return item.wateredToday
       ? removeEvent(item.wateredToday.id)
-      : logEvent({ type: 'water', plantCode: item.plant.code, fertilized: true })
+      : announce(() => logEvent({ type: 'water', plantCode: item.plant.code, fertilized: true }))
   }
   return Promise.resolve()
 }

@@ -711,6 +711,24 @@
     width: 100% !important;
   }
 
+  /* How long it is here, on the plank against the pot. */
+  .bench-years {
+    position: absolute;
+    z-index: 1;
+    right: -6px;
+    bottom: -1px;
+  }
+
+  .bench-years > svg {
+    width: 58px;
+    height: auto;
+  }
+
+  /* Clear of the window's edge, which it leans towards. */
+  .bench-years > .marker {
+    right: 14px;
+  }
+
   .bench-plate {
     position: absolute;
     z-index: 1;
@@ -771,6 +789,14 @@
 
     .bench-can {
       width: 100px;
+    }
+
+    .bench-years {
+      right: -14px;
+    }
+
+    .bench-years > svg {
+      width: 76px;
     }
 
     .bench-plant {
@@ -839,6 +865,178 @@
     background: var(--color-surface);
     padding: 3px;
     box-shadow: 0 2px 4px -1px rgb(20 41 31 / 0.4);
+  }
+
+  /* --- milestones ----------------------------------------------------------
+
+     A plant with what it won leaning beside it: a little to the left of the
+     middle, so that the two together stand over the name. */
+  .won {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    margin-right: 30px;
+    line-height: 0;
+  }
+
+  .won > svg {
+    position: absolute;
+    right: -42px;
+    bottom: -1px;
+  }
+
+  .won > svg,
+  .bench-years > svg {
+    transform: rotate(5deg);
+    transform-origin: 50% 36%;
+    filter: drop-shadow(0 2px 1.5px rgb(20 41 31 / 0.3));
+  }
+
+  .won-large {
+    margin-right: 40px;
+  }
+
+  .won-large > svg {
+    right: -58px;
+  }
+
+  .rosette-figure {
+    fill: var(--color-ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: lining-nums;
+  }
+
+  /* An enamel plant marker on its stick. */
+  .marker {
+    position: relative;
+    display: block;
+    width: 78px;
+    height: 62px;
+    transform: rotate(6deg);
+    transform-origin: 50% 100%;
+  }
+
+  .marker::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 36px;
+    width: 6px;
+    height: 44px;
+    background: linear-gradient(90deg, #bd8a4c 50%, var(--color-nail) 50%);
+  }
+
+  .marker > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: 78px;
+    height: 28px;
+    border: 2px solid var(--color-leaf);
+    border-radius: 4px;
+    background: var(--color-surface);
+    box-shadow: 0 2px 2px rgb(20 41 31 / 0.25);
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* The page: the newest on a wall of its own, the facts under it, and the
+     years. One column on a phone, with the facts after the years. */
+  .show {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .show-stage {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .show-wood {
+    display: flex;
+    height: 36px;
+    justify-content: center;
+    padding-top: 4px;
+  }
+
+  .show-facts {
+    display: contents;
+  }
+
+  .show-facts > * {
+    padding: 0 16px 32px;
+  }
+
+  .show-facts > :first-child {
+    padding-top: 16px;
+  }
+
+  .show-facts > :not(:first-child) {
+    order: 2;
+  }
+
+  .show-years {
+    order: 1;
+    margin-bottom: 32px;
+  }
+
+  .show-years .stand {
+    padding-top: 0;
+  }
+
+  @media (min-width: 48rem) {
+    .show-facts {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 32px;
+      padding: 24px 32px 32px;
+    }
+
+    .show-facts > *,
+    .show-facts > :first-child {
+      padding: 0;
+    }
+
+    .show-facts > :nth-child(2) {
+      grid-row: 1 / 3;
+      grid-column: 2;
+    }
+
+    .show-years {
+      margin-bottom: 0;
+    }
+  }
+
+  @media (min-width: 68rem) {
+    .show {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: 420px minmax(0, 1fr);
+    }
+
+    .show-facts {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .show-years {
+      display: flex;
+      grid-row: 1 / 3;
+      grid-column: 2;
+      flex-direction: column;
+    }
+
+    /* The oldest year runs on down, rather than stopping short of the foot. */
+    .show-years > :last-child {
+      flex: 1;
+    }
   }
 
   /* The parts under the shelf: one column, two on a tablet with the last one

@@ -12,7 +12,10 @@ import { useSyncExternalStore } from 'react'
 import { cn } from '~/lib/cn'
 import { Icon } from './Icon'
 
-type Toast = { id: string; message: string; tone: 'done' | 'warning'; undo?: () => void }
+/** Where the news can be seen. */
+type Link = { label: string; href: string }
+
+type Toast = { id: string; message: string; tone: 'done' | 'warning'; undo?: () => void; link?: Link }
 
 let toasts: readonly Toast[] = []
 const listeners = new Set<() => void>()
@@ -28,12 +31,12 @@ function subscribe(listener: () => void): () => void {
 
 /** Up on screen for a couple of seconds, then gone — nothing to dismiss. A
  *  warning stays longer: it is news, where the rest only confirms. So does one
- *  that can be taken back, because deciding to takes a moment. */
-export function showToast(message: string, tone: Toast['tone'] = 'done', undo?: () => void): void {
+ *  that can be taken back or looked at, because deciding to takes a moment. */
+export function showToast(message: string, tone: Toast['tone'] = 'done', undo?: () => void, link?: Link): void {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  toasts = [...toasts, { id, message, tone, undo }]
+  toasts = [...toasts, { id, message, tone, undo, link }]
   emit()
-  setTimeout(() => dismiss(id), tone === 'warning' || undo ? 7000 : 2600)
+  setTimeout(() => dismiss(id), tone === 'warning' || undo || link ? 7000 : 2600)
 }
 
 function dismiss(id: string): void {
@@ -64,7 +67,7 @@ export function ToastHost() {
           )}
         >
           <Icon name={toast.tone === 'warning' ? 'alert' : 'check'} size={16} className="shrink-0" />
-          {toast.message}
+          <span className="min-w-0 text-pretty">{toast.message}</span>
           {toast.undo ? (
             <button
               type="button"
@@ -76,6 +79,15 @@ export function ToastHost() {
             >
               Undo
             </button>
+          ) : null}
+          {toast.link ? (
+            <a
+              href={toast.link.href}
+              onClick={() => dismiss(toast.id)}
+              className="pointer-events-auto -my-3 -mr-4 flex min-h-touch shrink-0 items-center px-4 font-semibold text-sun focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sun"
+            >
+              {toast.link.label}
+            </a>
           ) : null}
         </div>
       ))}

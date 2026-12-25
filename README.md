@@ -46,13 +46,20 @@ database; a private GitHub repository can keep a copy in sync if you want one.
 - **Settling in.** A few weeks of different care on a fixed schedule:
   hardening off a plant from tissue culture, the first weeks in pon, or a
   stay in quarantine.
-- **Wishlist and milestones.** Plants you want hang in a rack of seed packets,
-  in the order you want them. They sit in the same table as plants
-  you have; "I have it now" flips one flag. Milestones are read straight out
-  of the log, with nothing to unlock.
+- **Wishlist.** Plants you want hang in a rack of seed packets, in the order you
+  want them. They sit in the same table as plants you have; "I have it now"
+  flips one flag.
+- **Milestones.** The 50th plant, the first bloom, the 1,000th watering: each is
+  a rosette beside the plant that reached it, and none makes way for a later
+  one. They are read straight out of the log, with nothing to unlock. The page
+  also has the records and the coming anniversaries. A plant's own page shows
+  how many whole years it is here, and a watering or a leaf that is a milestone
+  is said when you log it.
 - **Sync and backup.** A private GitHub repository, reached with a
   fine-grained token, keeps the data and photographs. A single JSON export goes
   through the share sheet into Files.
+
+<img src="docs/screenshots/desktop-milestones.png" alt="Milestones on a desktop" width="760">
 
 <img src="docs/screenshots/desktop-wishlist.png" alt="The wishlist on a desktop" width="760">
 
@@ -90,8 +97,10 @@ requests as its notes. The running version is shown at the foot of Settings.
 ```
 src/
   lib/         pure helpers: plant codes, hash routing, dates, images, names
-  data/        the model, IndexedDB, the store, selectors, sync and backup
-  art/         the plants: which drawing a record gets, and how it is drawn
+  data/        the model, IndexedDB, the store, selectors, milestones, sync and
+               backup
+  art/         the plants: which drawing a record gets, and how it is drawn;
+               the rosettes
   ui/          the design system as components (see DESIGN.md)
   layout/      the shell: tab bar on a phone, a rail on a desktop
   screens/     one file per screen
@@ -104,7 +113,8 @@ Dependencies run one way: `screens` use `ui`, `data` and `lib`; `ui` uses
 ### Conventions
 
 - **Never store a derived value.** Days since water, rhythm, leaves this year:
-  all of it is computed in `selectors.ts` at render time.
+  all of it is computed at render time, in `selectors.ts` and, for what there is
+  to be proud of, `milestones.ts`.
 - **Events are append-only.** Deleting one sets `deleted: true`, so a sync
   merge cannot bring it back.
 - **Colour, type, spacing and motion come from tokens.** `src/styles.css`
