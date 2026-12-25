@@ -1250,11 +1250,14 @@
     cursor: default;
   }
 
+  /* Clipped, because a grip is taller than its bar: a shelf at the foot of the
+     page would otherwise make the page those few pixels longer. */
   .rack {
     position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
+    overflow: clip;
     background: var(--color-wall);
   }
 
@@ -1431,9 +1434,11 @@
   }
 
   /* Room enough: the one you want most has a wall of its own, and the others
-     come up to its corner. */
+     come up to its corner. The lowest shelf hangs clear of the window's foot,
+     with wall under it. */
   @media (min-width: 68rem) {
     .rack {
+      --under: clamp(40px, 8dvh, 96px);
       flex-direction: row;
       align-items: flex-start;
       background: linear-gradient(90deg, #d8e0cb 31%, var(--color-wall) 31%);
@@ -1448,6 +1453,7 @@
       position: sticky;
       top: 0;
       padding-top: 36px;
+      padding-bottom: var(--under);
     }
 
     .rack-title {
@@ -1488,6 +1494,7 @@
       flex: 1;
       align-content: end;
       padding-top: 84px;
+      padding-bottom: var(--under);
     }
   }
 
