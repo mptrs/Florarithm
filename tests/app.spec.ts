@@ -1652,6 +1652,28 @@ test.describe('names from outside', () => {
     await expect(page.getByRole('heading', { name: 'Rhaphidophora tetrasperma' })).toBeVisible()
   })
 
+  test('the list of names ends above the plank, however long it is', async ({ page }) => {
+    const species = ['deliciosa', 'adansonii', 'obliqua', 'tuberculata', 'siltepecana', 'dubia', 'lechleriana', 'pinnatipartita', 'spruceana', 'standleyana']
+    await answerNames(page, {
+      inaturalist: { monstera: species.map((name) => ({ name: `Monstera ${name}`, rank: 'species' })) },
+    })
+
+    await writeNew(page, '#new/wish')
+    await page.getByLabel('Genus').fill('Monstera')
+    const list = page.getByRole('listbox')
+    await expect(list.getByRole('option', { name: /deliciosa/ })).toBeVisible()
+    const plank = page.getByRole('button', { name: 'Put it in the rack' })
+    const gap = async () => {
+      const [names, wood] = [(await list.boundingBox())!, (await plank.boundingBox())!]
+      return wood.y - (names.y + names.height)
+    }
+    await expect.poll(gap).toBeGreaterThanOrEqual(0)
+    // Pressed with the list still open.
+    await plank.click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect.poll(() => rack(page)).toEqual(['Monstera'])
+  })
+
   test('a genus already here is not offered a second time from outside', async ({ page }) => {
     await addPlant(page, 'Monstera deliciosa', 'Gruyère')
     await answerNames(page, {

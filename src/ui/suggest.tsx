@@ -20,7 +20,7 @@
  */
 
 import { type SpeciesParts } from '~/lib/format'
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { cn } from '~/lib/cn'
 import { Field } from './fields'
 import { Icon } from './Icon'
@@ -106,6 +106,51 @@ type Row =
   | { kind: 'add'; id: string; index: number }
   | { kind: 'item'; id: string; index: number; item: Suggestion }
 
+/** Less than this under the field, about three rows, and the list goes up. */
+const ENOUGH = 180
+/** Between the list and what it stops short of. */
+const CLEAR = 8
+
+type Room = { up: boolean; height: number }
+
+/**
+ * How much room the list has in a sheet with a plank along its foot. The plank
+ * is what finishes the sheet, so the list ends above it, and opens upwards
+ * from a field that stands too close to it. `null` without a plank: then only
+ * the list's own limit counts.
+ */
+function useRoom(field: RefObject<HTMLElement | null>, open: boolean): Room | null {
+  const [room, setRoom] = useState<Room | null>(null)
+
+  useLayoutEffect(() => {
+    if (!open) return
+    const measure = () => {
+      const sheet = field.current?.closest('[role="dialog"]')
+      const plank = sheet?.querySelector('.plank-foot')
+      if (!field.current || !sheet || !plank) return setRoom(null)
+      const box = field.current.getBoundingClientRect()
+      // The 4 is the gap between the field and its list.
+      const below = Math.floor(plank.getBoundingClientRect().top - box.bottom - 4 - CLEAR)
+      const above = Math.floor(box.top - Math.max(sheet.getBoundingClientRect().top, 0) - 4 - CLEAR)
+      const up = below < ENOUGH && above > below
+      const height = Math.max(up ? above : below, 0)
+      setRoom((now) => (now?.up === up && now.height === height ? now : { up, height }))
+    }
+    measure()
+    // The sheet scrolls under its plank, and grows into place as it opens.
+    window.addEventListener('scroll', measure, true)
+    window.addEventListener('resize', measure)
+    window.addEventListener('animationend', measure)
+    return () => {
+      window.removeEventListener('scroll', measure, true)
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('animationend', measure)
+    }
+  }, [field, open])
+
+  return open ? room : null
+}
+
 export function SuggestField({
   label,
   hint,
@@ -132,6 +177,7 @@ export function SuggestField({
   const id = useId()
   const listId = `${id}-list`
   const input = useRef<HTMLInputElement>(null)
+  const field = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   /** What has been typed since the list opened; null until something has, so
    *  a field that already holds a value still opens on the whole list. */
@@ -171,6 +217,7 @@ export function SuggestField({
   }))
   const rows: Row[] = [...(addRow ? [addRow] : []), ...grouped.flatMap((group) => group.rows)]
   const visible = open && rows.length > 0
+  const room = useRoom(field, visible)
 
   function show() {
     if (disabled) return
@@ -234,6 +281,7 @@ export function SuggestField({
 
   const control = (
     <div
+      ref={field}
       className={cn(
         row
           ? cn(ROW_FACE, open && 'border-ink')
@@ -309,10 +357,12 @@ export function SuggestField({
           // Keeps the focus in the field while a row is pressed, so the
           // press lands before the blur closes the list under it.
           onMouseDown={(event) => event.preventDefault()}
+          style={room ? { maxHeight: `min(26rem, 60vh, ${room.height}px)` } : undefined}
           className={cn(
-            'absolute top-full z-30 mt-1 max-h-[min(26rem,60vh)] overflow-y-auto overscroll-contain',
+            'absolute z-30 max-h-[min(26rem,60vh)] overflow-y-auto overscroll-contain',
             'rounded-lg border border-line bg-surface py-1 shadow-lg',
             'w-full min-w-[min(20rem,calc(100vw-2.5rem))]',
+            room?.up ? 'bottom-full mb-1' : 'top-full mt-1',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
