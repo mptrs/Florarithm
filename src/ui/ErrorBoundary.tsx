@@ -41,12 +41,12 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
           This screen could not be drawn. Your plants and their history are still on this device.
         </Banner>
         <div className="flex flex-wrap gap-3">
-          <Button variant="accent" icon="sync" onClick={() => window.location.reload()}>
+          <Button variant="wood" icon="sync" onClick={() => window.location.reload()}>
             Reload
           </Button>
           {getState().status === 'ready' ? (
             <Button
-              variant="outline"
+              variant="link"
               icon="download"
               onClick={() => void shareBackup(buildBackup(getState()))}
             >

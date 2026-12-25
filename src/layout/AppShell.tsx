@@ -2,155 +2,141 @@
  * The frame around every screen.
  *
  * A phone gets a tab bar at the bottom, within reach of a thumb while you are
- * standing in front of a plant holding a watering can. From `md` up that becomes
- * a rail down the left edge, because a desktop window has no bottom edge worth
- * reaching for. It is the tab bar stood upright — the same glyphs over the
- * same words, New as the same green disc — rather than a list of names: the
- * full sidebar spent 15.5rem of a 14-inch screen on five words, and Today was
- * left a column too narrow for a species to fit in.
+ * standing in front of a plant holding a watering can. From `md` up that
+ * becomes a rail down the left edge: the tab bar stood upright, the same
+ * drawings over the same words. Both are the painted board the shelves hang
+ * on; the place you are is the drawing in colour, standing on its own little
+ * ledge.
  *
  * Both navs are rendered and swapped by breakpoint rather than by measuring the
  * viewport in JavaScript: no flash of the wrong layout, nothing to keep in sync.
+ *
+ * A screen runs edge to edge — walls and shelves do not stop at a margin — so
+ * the padding is each screen's own. See `Page`.
  */
 
 import type { ReactNode } from 'react'
+import collection from '~/assets/art/n-coll0.svg'
+import collectionOn from '~/assets/art/n-coll1.svg'
+import settings from '~/assets/art/n-set0.svg'
+import settingsOn from '~/assets/art/n-set1.svg'
+import today from '~/assets/art/n-today0.svg'
+import todayOn from '~/assets/art/n-today1.svg'
+import wishlist from '~/assets/art/n-wish0.svg'
+import wishlistOn from '~/assets/art/n-wish1.svg'
 import { cn } from '~/lib/cn'
 import { useStore } from '~/data/store'
 import { findPlant } from '~/data/selectors'
 import { useSyncStatus } from '~/data/sync'
-import { routes, type Route } from '~/lib/router'
-import { Icon, type IconName } from '~/ui/Icon'
+import { cameFrom, routes, type Route } from '~/lib/router'
 import { requestLog } from '~/ui/logRequest'
+import { Thing } from '~/ui/shelf'
 import { SyncStatusPill } from '~/ui/SyncStatusPill'
 import { ToastHost } from '~/ui/toast'
 
-type NavKey = 'today' | 'collection' | 'wishlist' | 'new' | 'settings'
+type Place = 'today' | 'collection' | 'wishlist' | 'settings'
 
-type NavItem = {
-  key: NavKey
-  label: string
-  /** Shorter, for the tab bar. */
-  shortLabel?: string
-  icon: IconName
-  href: string
+/** Four places, with the one action in the middle where a thumb rests. The
+ *  widths are the drawings' own: a drop is narrower than two pots. */
+const PLACES: Record<Place, { label: string; href: string; off: string; on: string; width: number }> = {
+  today: { label: 'Today', href: routes.today(), off: today, on: todayOn, width: 38 },
+  collection: { label: 'Collection', href: routes.collection(), off: collection, on: collectionOn, width: 33 },
+  wishlist: { label: 'Wishlist', href: routes.wishlist(), off: wishlist, on: wishlistOn, width: 32 },
+  settings: { label: 'Settings', href: routes.settings(), off: settings, on: settingsOn, width: 29 },
 }
 
 /**
- * Four places and one action, in that order.
+ * Which place lights up.
  *
- * Adding a plant is the only item here that does something rather than goes
- * somewhere, so on a phone it sits in the middle where a thumb rests and is
- * drawn as the action it is. The wishlist earned a stop of its own when it
- * stopped being a filter on the collection.
+ * A plant belongs to wherever you opened it from: off Today it is still the
+ * round you are on, and the pointer on its page says so too. Straight from
+ * the sticker on its pot, it is one of the collection.
  */
-const NAV_ITEMS: readonly NavItem[] = [
-  { key: 'today', label: 'Today', icon: 'droplet', href: routes.today() },
-  { key: 'collection', label: 'Collection', icon: 'rows', href: routes.collection() },
-  { key: 'new', label: 'New plant', shortLabel: 'New', icon: 'plus', href: routes.new() },
-  { key: 'wishlist', label: 'Wishlist', icon: 'bookmark', href: routes.wishlist() },
-  { key: 'settings', label: 'Settings', icon: 'sliders', href: routes.settings() },
-]
-
-/**
- * Which item lights up.
- *
- * A plant page counts as Collection rather than Today: Today is a list of work
- * outstanding, a plant is a member of the collection — including when you got
- * there by tapping the sticker on its pot.
- */
-export function activeNavKey(route: Route): NavKey | null {
+export function activePlace(route: Route): Place | null {
   switch (route.name) {
     case 'today':
       return 'today'
     case 'plant':
     case 'photos':
-    case 'edit':
+    case 'edit': {
+      const from = cameFrom()
+      if (from?.name === 'today') return 'today'
+      if (from?.name === 'collection' && from.filter === 'wishlist') return 'wishlist'
+      return 'collection'
+    }
     case 'milestones':
       return 'collection'
     case 'collection':
       return route.filter === 'wishlist' ? 'wishlist' : 'collection'
     case 'new':
-      return 'new'
+      return null
     case 'settings':
       return 'settings'
   }
 }
 
 export function AppShell({ route, children }: { route: Route; children: ReactNode }) {
-  const active = activeNavKey(route)
+  const active = activePlace(route)
 
   return (
-    <div className="min-h-dvh md:flex">
-      <Sidebar active={active} />
-
-      <main className="min-w-0 flex-1 px-4 pt-6 pb-under-bar md:px-12 md:pt-8 md:pb-12">
-        {/* One width for every screen. The rail gave a 14-inch window its width
-            back, and a page at a narrower column than the one beside it in
-            the rail's own tab read as a different app. A form or a run of
-            prose keeps its own measure inside it. */}
-        <div className="mx-auto w-full max-w-7xl">{children}</div>
+    <div className="flex min-h-dvh flex-col md:flex-row">
+      <Rail active={active} />
+      <main className="flex min-w-0 flex-1 flex-col pb-[calc(var(--spacing-bar)+env(safe-area-inset-bottom,0px))] md:pb-0">
+        {children}
       </main>
-
-      <BottomNav route={route} active={active} />
+      <TabBar route={route} active={active} />
       <ToastHost />
     </div>
   )
 }
 
-function Sidebar({ active }: { active: NavKey | null }) {
+function PlaceArt({ place, on }: { place: Place; on: boolean }) {
+  const { off, on: lit, width } = PLACES[place]
+  return (
+    <span className="relative flex h-8 items-end justify-center">
+      <img src={on ? lit : off} alt="" width={width} className="max-w-none" draggable={false} />
+      <span className={cn('absolute -bottom-1 h-1 w-9 rounded-[1px]', on ? 'bg-wood' : 'bg-transparent')} />
+    </span>
+  )
+}
+
+const STOP =
+  'flex flex-col items-center justify-center gap-2 text-[0.875rem] leading-4 active:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sun'
+
+function Rail({ active }: { active: Place | null }) {
   const syncStatus = useSyncStatus()
 
+  const stop = (place: Place) => (
+    <a
+      key={place}
+      href={PLACES[place].href}
+      aria-current={active === place ? 'page' : undefined}
+      className={cn(STOP, 'h-18 w-22 hover:text-sun', active === place && 'font-semibold text-sun')}
+    >
+      <PlaceArt place={place} on={active === place} />
+      {PLACES[place].label}
+    </a>
+  )
+
   return (
-    <aside className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-center border-r border-line bg-surface pt-6 pb-4 md:flex">
-      {/* The wordmark's initial: the name itself is in the window's title,
-          and a rail is no wider than a glyph and its word. */}
+    <aside className="sticky top-0 hidden h-dvh w-22 shrink-0 flex-col items-center overflow-y-auto bg-board pt-4 pb-4 text-board-ink md:flex">
       <span
         title="Florarithm"
-        className="pb-6 font-display text-[1.625rem] leading-8 font-medium tracking-[-0.01em]"
+        className="pb-3 font-display text-[2.375rem] leading-11 font-semibold text-sun italic"
       >
         F
       </span>
-
-      <nav className="flex flex-col items-center gap-1">
-        {NAV_ITEMS.map((item) => {
-          const isActive = item.key === active
-          const word = item.shortLabel ?? item.label
-
-          if (item.key === 'new') {
-            return (
-              <a
-                key={item.key}
-                href={item.href}
-                aria-label={item.label}
-                aria-current={isActive ? 'page' : undefined}
-                className="group my-1 flex w-16 flex-col items-center gap-1 py-1 text-[0.75rem] leading-4 font-medium text-leaf"
-              >
-                <span className="lift flex size-10 items-center justify-center rounded-full bg-leaf text-on-accent group-hover:bg-leaf-deep group-hover:shadow-sm">
-                  <Icon name="plus" size={22} />
-                </span>
-                {word}
-              </a>
-            )
-          }
-
-          return (
-            <a
-              key={item.key}
-              href={item.href}
-              aria-label={item.label}
-              aria-current={isActive ? 'page' : undefined}
-              className={cn(
-                'warm flex h-14 w-16 flex-col items-center justify-center gap-1 rounded-md text-[0.75rem] leading-4',
-                isActive
-                  ? 'bg-leaf-tint font-semibold text-leaf'
-                  : 'font-medium text-ink-faint hover:bg-sunk hover:text-ink',
-              )}
-            >
-              <Icon name={item.icon} size={22} />
-              {word}
-            </a>
-          )
-        })}
+      <nav className="flex flex-col items-center">
+        {stop('today')}
+        {stop('collection')}
+        <a href={routes.new()} aria-label="New plant" className={cn(STOP, 'h-18 w-22 hover:text-sun')}>
+          <span className="flex h-8 items-end">
+            <Thing name="new" width={35} />
+          </span>
+          New
+        </a>
+        {stop('wishlist')}
+        {stop('settings')}
       </nav>
 
       {/* Settings already shows its own, larger status — no need for both. */}
@@ -165,95 +151,53 @@ function Sidebar({ active }: { active: NavKey | null }) {
 }
 
 /**
- * What the tab bar's centre button does here.
- *
- * It is the one action on the bar, and the action is "add to what you are
- * looking at": a plant to the collection, an entry to a plant's record, a wish
- * to the wishlist. On a plant page it is drawn in ink and says Log, so the
- * change reads before the label does — ink is the colour the log sheet already
- * uses for things written down. A wish takes no entries, so its page keeps New.
+ * What the tab bar's centre does here: add to what you are looking at. A plant
+ * to the collection, a wish to the wishlist, and on a plant's page an entry to
+ * its record, when the pot of seedlings becomes the notepad. A wish takes no
+ * entries, so its page keeps New.
  */
-type CentreAction =
-  | { kind: 'link'; label: string; href: string; tone: 'leaf' }
-  | { kind: 'log'; label: string; tone: 'ink' }
-
-function centreAction(route: Route, state: ReturnType<typeof useStore>): CentreAction {
-  if (route.name === 'plant') {
-    const plant = findPlant(state, route.code)
-    if (plant && !plant.deleted && !plant.wish) return { kind: 'log', label: 'Log', tone: 'ink' }
-  }
-  if (route.name === 'collection' && route.filter === 'wishlist') {
-    return { kind: 'link', label: 'New', href: routes.newWish(), tone: 'leaf' }
-  }
-  return { kind: 'link', label: 'New', href: routes.new(), tone: 'leaf' }
-}
-
-function BottomNav({ route, active }: { route: Route; active: NavKey | null }) {
+function TabBar({ route, active }: { route: Route; active: Place | null }) {
   const state = useStore()
-  const centre = centreAction(route, state)
+  const plant = route.name === 'plant' || route.name === 'edit' ? findPlant(state, route.code) : undefined
+  const logs = plant !== undefined && !plant.deleted && !plant.wish
+  const newHref =
+    route.name === 'collection' && route.filter === 'wishlist' ? routes.newWish() : routes.new()
+
+  const stop = (place: Place) => (
+    <a
+      key={place}
+      href={PLACES[place].href}
+      aria-current={active === place ? 'page' : undefined}
+      className={cn(STOP, active === place && 'font-semibold text-sun')}
+    >
+      <PlaceArt place={place} on={active === place} />
+      {PLACES[place].label}
+    </a>
+  )
 
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pt-2 md:hidden">
-      {NAV_ITEMS.map((item) => {
-        const isActive = item.key === active
-        const itemClass = 'flex flex-1 flex-col items-center gap-1 pb-2'
-
-        if (item.key === 'new') {
-          // The one action on a bar of destinations: a filled disc that cuts
-          // the bar's own hairline rather than sitting politely inside it, so
-          // it reads as a button and not as a fifth place to be.
-          const disc = (
-            <>
-              <span
-                className={cn(
-                  '-mt-6 flex size-12 items-center justify-center rounded-full',
-                  centre.tone === 'ink' ? 'bg-ink text-paper' : 'bg-leaf text-on-accent',
-                )}
-              >
-                <Icon name="plus" size={26} />
-              </span>
-              <span className={cn('text-[0.6875rem] leading-4', isActive || centre.kind === 'log' ? 'font-semibold' : '')}>
-                {centre.label}
-              </span>
-            </>
-          )
-
-          return centre.kind === 'log' ? (
-            <button
-              key={item.key}
-              type="button"
-              aria-label="Log activity"
-              onClick={requestLog}
-              className={cn(itemClass, 'text-ink active:opacity-70')}
-            >
-              {disc}
-            </button>
-          ) : (
-            <a
-              key={item.key}
-              href={centre.href}
-              aria-current={isActive ? 'page' : undefined}
-              className={cn(itemClass, 'text-leaf')}
-            >
-              {disc}
-            </a>
-          )
-        }
-
-        return (
-          <a
-            key={item.key}
-            href={item.href}
-            aria-current={isActive ? 'page' : undefined}
-            className={cn(itemClass, isActive ? 'text-leaf' : 'text-ink-faint')}
-          >
-            <Icon name={item.icon} size={24} />
-            <span className={cn('text-[0.6875rem] leading-4', isActive ? 'font-semibold' : '')}>
-              {item.shortLabel ?? item.label}
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-board text-board-ink md:hidden">
+      <div className="grid h-bar grid-cols-5">
+        {stop('today')}
+        {stop('collection')}
+        {logs ? (
+          <button type="button" aria-label="Log activity" onClick={requestLog} className={STOP}>
+            <span className="flex h-8 items-end">
+              <Thing name="note" width={31} />
             </span>
+            Log
+          </button>
+        ) : (
+          <a href={newHref} className={STOP}>
+            <span className="flex h-8 items-end">
+              <Thing name="new" width={34} />
+            </span>
+            New
           </a>
-        )
-      })}
+        )}
+        {stop('wishlist')}
+        {stop('settings')}
+      </div>
     </nav>
   )
 }

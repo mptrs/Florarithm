@@ -4,10 +4,8 @@
  * Right reveals the action at its start, left the one at its end — the
  * gesture people already know from Mail. The start is always something
  * ordinary: Edit on a quiet ground, Not yet in water, since it is about the
- * water in the pot. The end is only ever removing, in an ember tint. So left means
- * "take it away" wherever a row can be dragged. No panel is ink: ink flips to
- * near-white in dark mode, and a white slab is louder than any action here;
- * a tint keeps the same weight in both.
+ * water in the pot. The end is only ever removing, in a warm tint. So left means
+ * "take it away" wherever a row can be dragged.
  *
  * On every screen size, by every pointer: a finger, a mouse, and a trackpad's
  * two-finger swipe, which reaches the page as a sideways wheel rather than as
@@ -15,11 +13,10 @@
  * wheel is the third.
  *
  * The drag is the one way in for a pointer: nothing shows on hover, so a row
- * never offers the same action twice. `RowActions` is the keyboard's way in
- * only — the revealed buttons leave the tab order while the row is closed,
- * because ninety rows would otherwise be a hundred and eighty tab stops to
- * get past. What is still missing is a keyboard route on a phone; the usual
- * answer is a long-press menu, which is not built.
+ * never offers the same action twice. The revealed buttons leave the tab order
+ * while the row is closed, because ninety rows would otherwise be a hundred
+ * and eighty tab stops to get past. A keyboard opens the row instead, and
+ * finds the same actions on the sheet behind it.
  */
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
@@ -217,11 +214,11 @@ export function SwipeRow({
             tabIndex={open === 'start' ? 0 : -1}
             className={cn(
               'flex w-[5.5rem] shrink-0 flex-col items-center justify-center gap-1',
-              start.tone === 'water' ? 'bg-water-tint text-water-deep' : 'bg-line text-ink',
+              start.tone === 'water' ? 'bg-leaf-tint text-leaf-deep' : 'bg-line text-ink',
             )}
           >
             <Icon name={start.icon} size={20} />
-            <span className="text-[0.6875rem] font-semibold">{start.label}</span>
+            <span className="text-[0.875rem] font-semibold">{start.label}</span>
           </button>
         ) : null}
         <div className="flex-1" />
@@ -231,10 +228,10 @@ export function SwipeRow({
             onClick={() => press(end)}
             aria-label={end.ariaLabel}
             tabIndex={open === 'end' ? 0 : -1}
-            className="flex w-[5.5rem] shrink-0 flex-col items-center justify-center gap-1 bg-ember-tint text-ember"
+            className="flex w-[5.5rem] shrink-0 flex-col items-center justify-center gap-1 bg-warn-tint text-warn"
           >
             <Icon name={end.icon} size={20} />
-            <span className="text-[0.6875rem] font-semibold">{end.label}</span>
+            <span className="text-[0.875rem] font-semibold">{end.label}</span>
           </button>
         ) : null}
       </div>
@@ -265,48 +262,6 @@ export function SwipeRow({
       >
         {children}
       </div>
-    </div>
-  )
-}
-
-/**
- * The same actions for a keyboard: unseen until one of them is tabbed to, and
- * never on hover — a pointer drags the row. Until then they have no width and
- * take no press: an unseen button that still answered a click deleted entries
- * nobody had dragged. Out of the way while the row is dragged open. From `md`,
- * where there is a keyboard to tab with.
- */
-export function RowActions({ start, end }: { start?: SwipeAction; end?: SwipeAction }) {
-  return (
-    <div
-      className={cn(
-        'hidden items-center gap-1 group-data-[open=true]/swipe:invisible md:flex',
-        'pointer-events-none w-0 overflow-clip',
-        'has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:w-auto has-[:focus-visible]:overflow-visible',
-      )}
-    >
-      {start ? (
-        <button
-          type="button"
-          onClick={start.onPress}
-          aria-label={start.ariaLabel}
-          title={start.label}
-          className="flex size-touch shrink-0 items-center justify-center rounded-lg text-ink-muted opacity-0 transition duration-200 ease-grow focus-visible:opacity-100 hover:bg-sunk hover:text-ink"
-        >
-          <Icon name={start.icon} size={18} />
-        </button>
-      ) : null}
-      {end ? (
-        <button
-          type="button"
-          onClick={end.onPress}
-          aria-label={end.ariaLabel}
-          title={end.label}
-          className="flex size-touch shrink-0 items-center justify-center rounded-lg text-ember opacity-0 transition duration-200 ease-grow focus-visible:opacity-100 hover:bg-ember-tint"
-        >
-          <Icon name={end.icon} size={18} />
-        </button>
-      ) : null}
     </div>
   )
 }

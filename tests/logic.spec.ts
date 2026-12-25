@@ -410,8 +410,11 @@ test.describe('routing', () => {
     expect(parseRoute('#edit/MON-8F3A')).toEqual({ name: 'edit', code: 'MON-8F3A', part: 'what' })
     expect(parseRoute('#edit/MON-8F3A/lives')).toEqual({ name: 'edit', code: 'MON-8F3A', part: 'lives' })
     expect(parseRoute('#edit/MON-8F3A/nonsense')).toEqual({ name: 'edit', code: 'MON-8F3A', part: 'what' })
-    expect(parseRoute('')).toEqual({ name: 'today' })
-    expect(parseRoute('#whatever')).toEqual({ name: 'today' })
+    expect(parseRoute('')).toEqual({ name: 'today', room: null })
+    expect(parseRoute('#settings')).toEqual({ name: 'settings', part: null })
+    expect(parseRoute('#settings/places')).toEqual({ name: 'settings', part: 'places' })
+    expect(parseRoute('#settings/nonsense')).toEqual({ name: 'settings', part: null })
+    expect(parseRoute('#whatever')).toEqual({ name: 'today', room: null })
   })
 })
 

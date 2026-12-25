@@ -26,10 +26,9 @@ import { cn } from '~/lib/cn'
 import { daysBetween, formatDayMonth, formatDate, formatLongDate, yearOf } from '~/lib/date'
 import { plural } from '~/lib/format'
 import { canGoBack, navigate, redirect, routes } from '~/lib/router'
-import { Button } from '~/ui/Button'
-import { Card, GroupLabel, IconChip } from '~/ui/Card'
 import { Icon } from '~/ui/Icon'
-import { GLYPH, TONE, detailOf, frameRatio } from './PlantScreen'
+import { TextLink } from '~/ui/shelf'
+import { detailOf, frameRatio } from './PlantScreen'
 
 export function PhotoViewer({ code, eventId }: { code: string; eventId: string | null }) {
   const state = useStore()
@@ -73,30 +72,12 @@ export function PhotoViewer({ code, eventId }: { code: string; eventId: string |
 
   if (!plant || !shown) return null
 
-  // Every distance here is a step of the scale, for the role it plays (see
-  // Spacing in DESIGN.md): the page edge is 16 on a phone and 48 from `md`,
-  // the top is the shell's own 24 and 32, and the header, the picture, the
-  // facts, their button and the filmstrip are blocks, 24 apart at every size.
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-paper lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-6 md:px-12 md:pt-8">
-          {/* Outdented by the padding it carries, so the arrow sits on the
-              page edge rather than a row step inside it. */}
-          <a
-            href={routes.plant(code)}
-            onClick={(event) => {
-              event.preventDefault()
-              close()
-            }}
-            className="warm -ml-3 flex h-touch min-w-0 items-center gap-2 rounded-md px-3 text-ink hover:bg-sunk"
-          >
-            <Icon name="back" size={19} />
-            {/* One line here, however long the name: it is the way back, and
-                the count beside it has to keep its place. */}
-            <span className="truncate font-display text-[1.25rem] font-medium">{plant.name}</span>
-          </a>
-          <Position index={index} total={photos.length} className="shrink-0 lg:hidden" />
+        <header className="flex shrink-0 items-center justify-between gap-3 px-3 pt-3 md:px-6 md:pt-6">
+          <WaySign name={plant.name} href={routes.plant(code)} onBack={close} />
+          <Position index={index} total={photos.length} className="shrink-0 pr-1 lg:hidden" />
         </header>
 
         <Stage
@@ -107,56 +88,51 @@ export function PhotoViewer({ code, eventId }: { code: string; eventId: string |
           onStep={step}
         />
 
-        {/* Under the picture on a phone and on the in-between size, where
-            there is no width to spare for a panel beside it. The button is
-            the block that commits, 24 under the facts on a phone; from `md`
-            it stands beside them instead, one column step away. */}
-        <div className="mt-6 shrink-0 px-4 md:flex md:items-start md:justify-between md:gap-8 md:px-12 lg:hidden">
+        {/* Under the picture where there is no width to spare for a column
+            beside it. */}
+        <div className="mt-4 shrink-0 px-4 md:flex md:items-end md:justify-between md:gap-8 md:px-8 lg:hidden">
           <Facts plant={plant} event={shown} state={state} />
-          <div className="mt-6 md:mt-0 md:shrink-0">
-            <Choice plant={plant} event={shown} standing={standing} />
-          </div>
+          <Choice plant={plant} event={shown} standing={standing} />
         </div>
 
         <Filmstrip photos={photos} index={index} code={code} />
       </div>
 
-      {/* A column beside the picture, so a column's step in from its hairline,
-          and the shell's own 32 at top and foot so it starts level with the
-          name across from it. */}
-      <aside className="hidden w-80 shrink-0 flex-col border-l border-line bg-surface p-8 lg:flex">
-        <Position index={index} total={photos.length} long />
+      <aside className="hidden w-80 shrink-0 flex-col border-l border-line p-8 lg:flex">
+        <Position index={index} total={photos.length} />
         <div className="mt-2">
-          <Facts plant={plant} event={shown} state={state} panel />
+          <Facts plant={plant} event={shown} state={state} />
         </div>
-        <div className="mt-6 flex flex-col gap-2 border-t border-line pt-6">
-          <Choice plant={plant} event={shown} standing={standing} block />
-        </div>
-        <p className="mt-auto text-[0.8125rem] leading-[1.125rem] text-ink-faint">
-          <span className="font-mono">← →</span> step through ·{' '}
-          <span className="font-mono">Esc</span> back to {plant.name}
-        </p>
+        <Choice plant={plant} event={shown} standing={standing} />
+        <p className="mt-auto text-label text-ink-muted">Arrow keys step through, Esc goes back.</p>
       </aside>
     </div>
   )
 }
 
-function Position({
-  index,
-  total,
-  long,
-  className,
-}: {
-  index: number
-  total: number
-  long?: boolean
-  className?: string
-}) {
+/** The pointer back to the plant. A link as well as a button, because these
+ *  photographs have an address of their own and can be opened cold. */
+function WaySign({ name, href, onBack }: { name: string; href: string; onBack: () => void }) {
   return (
-    <GroupLabel className={className}>
-      {long ? 'Photo ' : ''}
-      <span className="font-mono">{index + 1}</span> of <span className="font-mono">{total}</span>
-    </GroupLabel>
+    <a
+      href={href}
+      aria-label={`Back to ${name}`}
+      onClick={(event) => {
+        event.preventDefault()
+        onBack()
+      }}
+      className="sign warmwood active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
+    >
+      <span>
+        <span className="truncate">{name}</span>
+      </span>
+    </a>
+  )
+}
+
+function Position({ index, total, className }: { index: number; total: number; className?: string }) {
+  return (
+    <p className={cn('text-ink-muted', className)}>{`Photo ${index + 1} of ${total}`}</p>
   )
 }
 
@@ -164,8 +140,8 @@ function Position({
  * The photograph as large as the window allows, in its own shape.
  *
  * `max-h-full max-w-full` on the picture itself rather than `object-contain`
- * in a fixed box: the rounded corners and the shadow then belong to the
- * photograph's own edges, not to an invisible frame around it.
+ * in a fixed box: the white mount then belongs to the photograph's own edges,
+ * not to an invisible frame around it.
  */
 function Stage({
   event,
@@ -185,7 +161,7 @@ function Stage({
 
   return (
     <div
-      className="mt-6 flex min-h-0 flex-1 items-center gap-3 px-4 md:px-12"
+      className="mt-4 flex min-h-0 flex-1 items-center gap-3 px-4 md:px-6"
       // A phone steps by swiping the picture. Only a mostly-sideways swipe
       // counts, so a vertical flick at the edge of the screen stays a flick.
       onTouchStart={(e) => {
@@ -211,7 +187,7 @@ function Stage({
             <img
               src={url}
               alt={`${plant.name}, photographed ${formatDate(event.date)}`}
-              className="max-h-full max-w-full rounded-xl md:shadow-lg"
+              className="framed max-h-full max-w-full"
             />
           ) : null}
         </div>
@@ -238,58 +214,30 @@ function StepButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'lift hidden size-10 shrink-0 items-center justify-center rounded-full bg-floating text-ink shadow-md md:flex',
-        'hover:bg-surface hover:shadow-lg active:opacity-70 disabled:pointer-events-none disabled:opacity-35',
+        'warm hidden size-touch shrink-0 items-center justify-center rounded-md text-ink-muted md:flex',
+        'hover:bg-sunk hover:text-ink active:opacity-70 disabled:pointer-events-none disabled:opacity-30',
+        'focus-visible:outline-2 focus-visible:outline-leaf',
       )}
     >
-      <Icon name={direction} size={19} />
+      <Icon name={direction} size={24} />
     </button>
   )
 }
 
 /** When it was taken, how far into the plant's life that was, and the entry
  *  the photograph belongs to. */
-function Facts({
-  plant,
-  event,
-  state,
-  panel,
-}: {
-  plant: Plant
-  event: PlantEvent
-  state: State
-  panel?: boolean
-}) {
+function Facts({ plant, event, state }: { plant: Plant; event: PlantEvent; state: State }) {
   const age = sinceArrival(plant.origin.date ?? plant.createdAt, event.date)
   const detail = detailOf(event, state)
-
-  const entry = (
-    <div className="flex min-w-0 items-center gap-3">
-      <IconChip icon={GLYPH[event.type]} tone={TONE[event.type]} />
-      <div className="min-w-0">
-        <div className="truncate text-[0.9375rem] font-medium">{describeEvent(event)}</div>
-        {detail ? (
-          <div className="truncate text-[0.8125rem] leading-[1.125rem] text-ink-muted">{detail}</div>
-        ) : null}
-      </div>
-    </div>
-  )
+  // A photograph logged as just that has nothing more to say about itself.
+  const entry = event.type === 'photo' ? null : describeEvent(event)
 
   return (
     <div className="min-w-0">
-      <h2
-        className={cn(
-          'font-display font-medium tracking-[-0.015em]',
-          panel ? 'text-[1.875rem] leading-[2.125rem]' : 'text-[1.625rem] leading-[1.875rem]',
-        )}
-      >
-        {formatLongDate(event.date)}
-      </h2>
-      {/* The age is the date's second line, on its own leading. The entry is
-          what the date heads: 8 under it in a row, or — in the panel, where
-          it is a card — a block, 24. */}
-      {age ? <p className="text-[0.9375rem] leading-[1.375rem] text-ink-muted">{age}</p> : null}
-      {panel ? <Card className="mt-6 px-4 py-3">{entry}</Card> : <div className="mt-2">{entry}</div>}
+      <h2 className="font-display text-[1.625rem] leading-8 font-bold">{formatLongDate(event.date)}</h2>
+      {age ? <p className="text-ink-muted">{age}</p> : null}
+      {entry ? <p className="mt-1 font-semibold">{entry}</p> : null}
+      {detail ? <p className="line-clamp-3 text-ink-muted">{detail}</p> : null}
     </div>
   )
 }
@@ -297,41 +245,39 @@ function Facts({
 /**
  * The one decision this screen is for.
  *
- * The photograph that already stands for the plant says so rather than
- * offering a button that would do nothing — including when it stands there by
- * default, as the newest, with nothing ever chosen.
+ * The photograph that already hangs on the plant's page says so rather than
+ * offering a button that would do nothing. One you chose can be let go of
+ * again, and then the newest hangs there, as it does when nothing was chosen.
  */
 function Choice({
   plant,
   event,
   standing,
-  block,
 }: {
   plant: Plant
   event: PlantEvent
   standing: PlantEvent | null
-  block?: boolean
 }) {
   if (standing?.id === event.id) {
     return (
-      // The button's own height, so choosing a photograph does not move the
-      // filmstrip under your thumb.
-      <p className="flex h-control items-center gap-2 text-[0.9375rem] font-semibold text-leaf">
-        <Icon name="check" size={18} />
-        The plant’s photo
-      </p>
+      // As high as the link, so choosing a photograph does not move the
+      // others under your thumb.
+      <div className="flex min-h-touch flex-wrap items-center gap-x-6">
+        <p className="flex items-center gap-2 font-semibold">
+          <Icon name="check" size={18} />
+          On the plant’s page
+        </p>
+        {plant.photoEventId ? (
+          <TextLink onClick={() => void choosePhoto(plant.code, null)}>Use the newest</TextLink>
+        ) : null}
+      </div>
     )
   }
 
   return (
-    <Button
-      icon="image"
-      block={block}
-      className={block ? '' : 'w-full md:w-auto'}
-      onClick={() => void choosePhoto(plant.code, event.id)}
-    >
+    <TextLink strong className="md:shrink-0" onClick={() => void choosePhoto(plant.code, event.id)}>
       Use as the plant’s photo
-    </Button>
+    </TextLink>
   )
 }
 
@@ -358,18 +304,16 @@ function Filmstrip({ photos, index, code }: { photos: PlantEvent[]; index: numbe
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [index])
 
-  // A bar at the foot like the tab bar: a row's padding, plus the safe area
-  // under it. The page edge at its sides, a year's label 8 over its photos,
-  // photos a row step apart as equals, and the years a column step apart.
+  // Prints on a shelf, a year at a time, with the date in the wood under each.
   return (
     <div
       ref={strip}
-      className="mt-6 flex shrink-0 gap-8 overflow-x-auto border-t border-line bg-surface px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] [scrollbar-width:none] md:px-12 lg:bg-paper [&::-webkit-scrollbar]:hidden"
+      className="prints mt-4"
     >
       {years.map(([year, events]) => (
-        <div key={year} className="flex shrink-0 flex-col gap-2">
-          <GroupLabel>{year}</GroupLabel>
-          <div className="flex items-end gap-3">
+        <div key={year} className="flex shrink-0 items-end">
+          <span className="print-year">{year}</span>
+          <div className="flex items-end">
             {events.map((event) => (
               <Thumb
                 key={event.id}
@@ -395,29 +339,16 @@ function Thumb({ event, code, current }: { event: PlantEvent; code: string; curr
       aria-label={`Photographed ${formatDate(event.date)}`}
       aria-current={current}
       onClick={() => redirect(routes.photos(code, event.id))}
-      className="group flex shrink-0 flex-col items-center gap-2"
+      className="print"
     >
-      <span
-        className={cn(
-          'block rounded-lg border-2 p-px transition-colors',
-          current ? 'border-leaf' : 'border-transparent group-hover:border-line-strong',
+      <span className="framed-small" style={{ height, width: Math.round(height * frameRatio(event.photo)) }}>
+        {url ? (
+          <img src={url} alt="" className="size-full object-cover" />
+        ) : (
+          <span className="block size-full bg-sunk" />
         )}
-      >
-        <span
-          className="block overflow-hidden rounded-md bg-sunk"
-          style={{ height, width: Math.round(height * frameRatio(event.photo)) }}
-        >
-          {url ? <img src={url} alt="" className="size-full object-cover" /> : null}
-        </span>
       </span>
-      <span
-        className={cn(
-          'font-mono text-[0.6875rem] leading-[0.875rem]',
-          current ? 'text-ink' : 'text-ink-faint',
-        )}
-      >
-        {formatDayMonth(event.date)}
-      </span>
+      <span className="print-day">{formatDayMonth(event.date)}</span>
     </button>
   )
 }

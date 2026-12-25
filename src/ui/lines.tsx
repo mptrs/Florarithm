@@ -16,7 +16,6 @@ import {
   useId,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "~/lib/cn";
@@ -26,7 +25,7 @@ export type LineSize = "big" | "mid" | "body";
 
 /** The type a line is written in, by size. The name of the plant is `big`. */
 export const LINE_TYPE: Record<LineSize, string> = {
-  big: "font-display text-[1.875rem] leading-10 font-medium tracking-[-0.015em]",
+  big: "font-display text-[1.875rem] leading-10 font-medium",
   mid: "font-display text-[1.3125rem] leading-7 font-medium",
   body: "text-body",
 };
@@ -48,7 +47,7 @@ export function Caption({
   id?: string;
 }) {
   const className =
-    "text-[0.6875rem] leading-4 font-semibold tracking-[0.1em] text-ink-faint uppercase";
+    "text-[0.875rem] leading-4 font-semibold text-ink-faint";
   // A label only where there is a control to name; a set of options is named
   // by `aria-labelledby` pointing here instead.
   return htmlFor ? (
@@ -87,7 +86,7 @@ export function LineField({
         </Caption>
       ) : null}
       {hint ? (
-        <p className="text-[0.8125rem] leading-5 text-ink-muted text-pretty">
+        <p className="text-[0.9375rem] leading-5 text-ink-muted text-pretty">
           {hint}
         </p>
       ) : null}
@@ -127,7 +126,7 @@ export function LineInput({
       className={fieldClassName}
     >
       <div
-        className={cn(LINE_FACE, invalid && "border-ember hover:border-ember")}
+        className={cn(LINE_FACE, invalid && "border-warn hover:border-warn")}
       >
         <input
           id={id}
@@ -135,13 +134,13 @@ export function LineInput({
           className={cn(
             "min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-faint",
             LINE_TYPE[size],
-            mono && "font-mono text-body",
+            mono && "tabular-nums text-body",
             className,
           )}
           {...rest}
         />
         {unit ? (
-          <span className="shrink-0 text-[0.875rem] text-ink-faint">
+          <span className="shrink-0 text-[1rem] text-ink-faint">
             {unit}
           </span>
         ) : null}
@@ -172,45 +171,6 @@ export function LineTextArea({
             className,
           )}
           {...rest}
-        />
-      </div>
-    </LineField>
-  );
-}
-
-type LineSelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> & {
-  caption: string;
-  size?: LineSize;
-  fieldClassName?: string;
-};
-
-export function LineSelect({
-  caption,
-  size = "body",
-  fieldClassName,
-  className,
-  children,
-  ...rest
-}: LineSelectProps) {
-  const id = useId();
-  return (
-    <LineField caption={caption} htmlFor={id} className={fieldClassName}>
-      <div className={LINE_FACE}>
-        <select
-          id={id}
-          className={cn(
-            "min-w-0 flex-1 appearance-none bg-transparent pr-6 text-ink outline-none",
-            LINE_TYPE[size],
-            className,
-          )}
-          {...rest}
-        >
-          {children}
-        </select>
-        <Icon
-          name="chevronDown"
-          size={16}
-          className="pointer-events-none absolute right-0 bottom-3 text-ink-faint"
         />
       </div>
     </LineField>
@@ -257,7 +217,7 @@ export function LineOptions<T extends string>({
               aria-checked={on}
               onClick={() => onChange(on && clearable ? null : option.value)}
               className={cn(
-                "warm group flex min-h-touch items-center gap-2 text-[0.9375rem]",
+                "warm group flex min-h-touch items-center gap-2 text-[1.0625rem]",
                 on ? "font-semibold text-ink" : "text-ink-muted hover:text-ink",
               )}
             >
@@ -296,7 +256,7 @@ export function LineCheck({
       role="checkbox"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="warm group flex min-h-touch items-center gap-3 text-[0.9375rem] text-ink"
+      className="warm group flex min-h-touch items-center gap-3 text-[1.0625rem] text-ink"
     >
       <span
         aria-hidden
@@ -313,30 +273,5 @@ export function LineCheck({
       </span>
       {label}
     </button>
-  );
-}
-
-/**
- * The sheet number: the plant's code, printed where a label prints its own.
- * Before the plant exists it shows the three letters the genus will give it
- * and dots for the four that are drawn on Add.
- */
-export function CodeLine({ code, prefix }: { code?: string; prefix?: string }) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <span className="text-[0.6875rem] font-semibold tracking-[0.1em] text-ink-faint uppercase">
-        No.
-      </span>
-      <span className="font-mono text-[0.9375rem] font-medium tracking-[0.1em] text-ink">
-        {code ?? (
-          <>
-            {prefix || "···"}-<span className="text-ink-faint">····</span>
-          </>
-        )}
-      </span>
-      <span className="text-[0.8125rem] text-ink-faint">
-        {code ? "on the sticker" : "drawn when you add it"}
-      </span>
-    </div>
   );
 }

@@ -18,9 +18,8 @@
 import { useId, useState, type ReactNode } from 'react'
 import { cn } from '~/lib/cn'
 import { isoToInputValue, inputValueToISO, nowISO } from '~/lib/date'
-import { Button } from './Button'
-import { Chip } from './Chip'
-import { CONTROL, Field } from './fields'
+import { Plank, TextLink } from './shelf'
+import { RowButton } from './formRows'
 import { Sheet } from './Sheet'
 import { Icon } from './Icon'
 import { LINE_FACE, LineField } from './lines'
@@ -48,7 +47,8 @@ export function DatePicker({
   /** ISO timestamp of the entry being dated. */
   value: string
   onChange: (iso: string) => void
-  onDone: () => void
+  /** Without it the picker is part of a sheet that has a plank of its own. */
+  onDone?: () => void
 }) {
   const selected = new Date(value)
   const [cursor, setCursor] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1))
@@ -69,28 +69,25 @@ export function DatePicker({
 
   return (
     <div>
-      {/* Today and Yesterday, which between them cover most back-dating.
-          These were a local button drawn to the filter chip's exact
-          measurements — the same thing twice, which is how one of them ends
-          up with a hover state and the other does not. */}
-      <div className="flex justify-center gap-2">
-        <Chip selected={selectedValue === todayValue} onClick={() => shortcut(today)}>
+      {/* Today and Yesterday, which between them cover most back-dating. */}
+      <div className="flex gap-6">
+        <TextLink strong={selectedValue === todayValue} onClick={() => shortcut(today)}>
           Today
-        </Chip>
-        <Chip
-          selected={selectedValue === isoToInputValue(yesterday.toISOString())}
+        </TextLink>
+        <TextLink
+          strong={selectedValue === isoToInputValue(yesterday.toISOString())}
           onClick={() => shortcut(yesterday)}
         >
           Yesterday
-        </Chip>
+        </TextLink>
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
+      <div className="mt-2 flex items-center justify-between">
         <button
           type="button"
           aria-label="Previous month"
           onClick={() => setCursor(new Date(year, month - 1, 1))}
-          className="warm -ml-3 flex size-touch items-center justify-center rounded-full text-ink-muted active:opacity-70 hover:bg-sunk hover:text-ink"
+          className="warm -ml-3 flex size-touch items-center justify-center rounded-md text-ink-muted active:opacity-70 hover:bg-sunk hover:text-ink"
         >
           <Icon name="chevronLeft" size={21} />
         </button>
@@ -102,7 +99,7 @@ export function DatePicker({
           aria-label="Next month"
           disabled={atLatest}
           onClick={() => setCursor(new Date(year, month + 1, 1))}
-          className="warm -mr-3 flex size-touch items-center justify-center rounded-full text-ink-muted disabled:opacity-30 active:opacity-70 enabled:hover:bg-sunk enabled:hover:text-ink"
+          className="warm -mr-3 flex size-touch items-center justify-center rounded-md text-ink-muted disabled:opacity-30 active:opacity-70 enabled:hover:bg-sunk enabled:hover:text-ink"
         >
           <Icon name="chevronRight" size={21} />
         </button>
@@ -113,7 +110,7 @@ export function DatePicker({
           <div
             key={index}
             aria-hidden
-            className="py-2 text-center font-mono text-[0.6875rem] tracking-[0.06em] text-ink-faint"
+            className="py-2 text-center tabular-nums text-[0.875rem] text-ink-faint"
           >
             {day}
           </div>
@@ -137,9 +134,9 @@ export function DatePicker({
               onClick={() => pick(day)}
               aria-current={isSelected ? 'date' : undefined}
               className={cn(
-                'warm flex h-10 items-center justify-center rounded-lg font-mono text-[0.9375rem]',
+                'warm flex h-10 items-center justify-center rounded-lg tabular-nums text-[1.0625rem]',
                 isSelected
-                  ? 'bg-ink font-semibold text-paper hover:bg-ink-deep'
+                  ? 'bg-board font-semibold text-sun'
                   : isFuture
                     ? 'text-ink-faint opacity-40'
                     : 'text-ink active:bg-sunk hover:bg-sunk',
@@ -151,9 +148,11 @@ export function DatePicker({
         })}
       </div>
 
-      <Button variant="accent" icon="check" block onClick={onDone} className="mt-6">
-        Use this date
-      </Button>
+      {onDone ? (
+        <Plank foot onClick={onDone}>
+          Use this date
+        </Plank>
+      ) : null}
     </div>
   )
 }
@@ -173,25 +172,6 @@ function dateLabel(iso: string): string {
     : DAY_MONTH_YEAR.format(new Date(iso))
 }
 
-/** The chip that opens the picker, showing the date it currently holds. */
-export function DateChip({ value, onClick }: { value: string; onClick: () => void }) {
-  const label = dateLabel(value)
-
-  return (
-    <div className="flex justify-center">
-      <button
-        type="button"
-        onClick={onClick}
-        className="lift inline-flex h-9 items-center gap-2 rounded-full border border-line bg-sunk px-4 text-[0.875rem] font-medium text-ink active:opacity-70 hover:border-line-strong"
-      >
-        <Icon name="calendar" size={16} className="text-ink-muted" />
-        {label}
-        <Icon name="chevronDown" size={16} className="text-ink-muted" />
-      </button>
-    </div>
-  )
-}
-
 /**
  * The picker as a form field.
  *
@@ -205,15 +185,16 @@ export function DateChip({ value, onClick }: { value: string; onClick: () => voi
  * holds a date in; the picker's own ISO is converted at this boundary.
  */
 export function DatePickerField({
+  row = false,
   label,
   hint,
   value,
   onChange,
   fieldClassName,
-  face = 'box',
 }: {
-  /** `line`: written on a hairline, as the plant's sheets are. */
-  face?: 'box' | 'line'
+  /** Its name at the left and the date at the right, as the plant's own
+   *  sheets write it. */
+  row?: boolean
   label: string
   hint?: ReactNode
   /** `yyyy-mm-dd`. */
@@ -233,45 +214,50 @@ export function DatePickerField({
 
   const iso = inputValueToISO(value) ?? nowISO()
 
-  const line = face === 'line'
-  const Wrap = line ? LineField : Field
-  const wrapProps = line
-    ? { caption: label, captionId: labelId, hint, className: fieldClassName }
-    : { label, labelId, hint, className: fieldClassName }
+  const calendar = (
+    <Sheet open={open} onClose={() => setOpen(false)} title="When?">
+      <DatePicker
+        value={draft}
+        onChange={setDraft}
+        onDone={() => {
+          onChange(isoToInputValue(draft))
+          setOpen(false)
+        }}
+      />
+    </Sheet>
+  )
+  const show = () => {
+    setDraft(iso)
+    setOpen(true)
+  }
+
+  if (row) {
+    return (
+      <>
+        <RowButton label={label} opens="dialog" open={open} onClick={show}>
+          {dateLabel(iso)}
+        </RowButton>
+        {calendar}
+      </>
+    )
+  }
 
   return (
-    <Wrap {...wrapProps}>
+    <LineField caption={label} captionId={labelId} hint={hint} className={fieldClassName}>
       <button
         id={id}
         type="button"
         aria-labelledby={`${labelId} ${id}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => {
-          setDraft(iso)
-          setOpen(true)
-        }}
-        className={cn(
-          line
-            ? cn(LINE_FACE, 'min-h-8 items-center text-left font-mono text-body active:opacity-70')
-            : cn(CONTROL, 'warm flex items-center gap-2 text-left font-mono active:opacity-70 hover:bg-sunk'),
-        )}
+        onClick={show}
+        className={cn(LINE_FACE, 'min-h-8 items-center text-left text-body active:opacity-70')}
       >
-        {line ? null : <Icon name="calendar" size={17} className="shrink-0 text-ink-muted" />}
         <span className="flex-1">{dateLabel(iso)}</span>
-        <Icon name={line ? 'calendar' : 'chevronDown'} size={line ? 16 : 17} className="shrink-0 text-ink-faint" />
+        <Icon name="calendar" size={16} className="shrink-0 text-ink-muted" />
       </button>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title="When?">
-        <DatePicker
-          value={draft}
-          onChange={setDraft}
-          onDone={() => {
-            onChange(isoToInputValue(draft))
-            setOpen(false)
-          }}
-        />
-      </Sheet>
-    </Wrap>
+      {calendar}
+    </LineField>
   )
 }

@@ -12,7 +12,7 @@ import { useSyncExternalStore } from 'react'
 import { cn } from '~/lib/cn'
 import { Icon } from './Icon'
 
-type Toast = { id: string; message: string; tone: 'done' | 'warning' }
+type Toast = { id: string; message: string; tone: 'done' | 'warning'; undo?: () => void }
 
 let toasts: readonly Toast[] = []
 const listeners = new Set<() => void>()
@@ -27,15 +27,18 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** Up on screen for a couple of seconds, then gone — nothing to dismiss. A
- *  warning stays longer: it is news, where the rest only confirms. */
-export function showToast(message: string, tone: Toast['tone'] = 'done'): void {
+ *  warning stays longer: it is news, where the rest only confirms. So does one
+ *  that can be taken back, because deciding to takes a moment. */
+export function showToast(message: string, tone: Toast['tone'] = 'done', undo?: () => void): void {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  toasts = [...toasts, { id, message, tone }]
+  toasts = [...toasts, { id, message, tone, undo }]
   emit()
-  setTimeout(() => {
-    toasts = toasts.filter((toast) => toast.id !== id)
-    emit()
-  }, tone === 'warning' ? 7000 : 2600)
+  setTimeout(() => dismiss(id), tone === 'warning' || undo ? 7000 : 2600)
+}
+
+function dismiss(id: string): void {
+  toasts = toasts.filter((toast) => toast.id !== id)
+  emit()
 }
 
 export function ToastHost() {
@@ -56,12 +59,24 @@ export function ToastHost() {
           key={toast.id}
           role={toast.tone === 'warning' ? 'alert' : 'status'}
           className={cn(
-            'flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-[0.875rem] font-medium text-paper shadow-lg',
+            'flex items-center gap-2 rounded-md bg-board px-4 py-3 text-body font-medium text-paper shadow-lg',
             'animate-toast-in',
           )}
         >
           <Icon name={toast.tone === 'warning' ? 'alert' : 'check'} size={16} className="shrink-0" />
           {toast.message}
+          {toast.undo ? (
+            <button
+              type="button"
+              onClick={() => {
+                toast.undo?.()
+                dismiss(toast.id)
+              }}
+              className="pointer-events-auto -my-3 -mr-4 min-h-touch px-4 font-semibold text-sun focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sun"
+            >
+              Undo
+            </button>
+          ) : null}
         </div>
       ))}
     </div>

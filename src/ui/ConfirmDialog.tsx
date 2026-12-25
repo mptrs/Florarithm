@@ -8,7 +8,7 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { Button, type ButtonVariant } from './Button'
+import { Button } from './Button'
 import { Sheet } from './Sheet'
 
 type ConfirmOptions = {
@@ -37,19 +37,17 @@ export function useConfirm(): {
 
   const dialog = pending ? (
     <Sheet open onClose={() => settle(false)} title={pending.options.title}>
-      <p className="text-[0.9375rem] leading-6 text-ink-muted whitespace-pre-line">
+      <p className="text-[1.0625rem] leading-6 text-ink-muted whitespace-pre-line">
         {pending.options.message}
       </p>
-      <div className="mt-6 flex gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">
         <Button
-          variant={(pending.options.danger ? 'danger' : 'accent') satisfies ButtonVariant}
+          variant={pending.options.danger ? 'danger' : 'wood'}
           onClick={() => settle(true)}
         >
           {pending.options.confirmLabel ?? 'Confirm'}
         </Button>
-        <Button variant="outline" onClick={() => settle(false)}>
-          Cancel
-        </Button>
+        <Button onClick={() => settle(false)}>Cancel</Button>
       </div>
     </Sheet>
   ) : null

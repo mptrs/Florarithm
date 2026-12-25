@@ -147,6 +147,15 @@ export type Plant = {
    * simply not from tissue culture, so there is nothing to migrate.
    */
   tissueCulture?: boolean
+  /**
+   * Which drawing stands for the plant in every list, when you disagree with
+   * the one its name gives it. The id of a kind in `art/kinds.ts`.
+   *
+   * Absent means "read it off the name", which needs no upkeep: fix a species
+   * and the drawing follows. A choice, not a cached value, the same way
+   * `photoEventId` is; an id the app does not know falls back to the name.
+   */
+  drawing?: string
   /** On the wishlist, not in your possession yet. A flag rather than a separate
    *  table, so "I have this now" is one field change and the record keeps its
    *  code, its name and its history. */
@@ -385,6 +394,12 @@ export type VocabItem = {
    * stands, not something it is, so moving it out is all it takes to end it.
    */
   quarantineWeeks?: number | null
+  /**
+   * What the room is painted: one of the names in `art/paint.ts`. Places only.
+   * Absent means nobody picked one, and the room gets the next paint in line —
+   * see `paintOf`.
+   */
+  paint?: string
   createdAt: string
   /** Bumped on every write. Sync uses it to pick a winner between two devices. */
   updatedAt: string

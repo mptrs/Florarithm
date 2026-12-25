@@ -16,12 +16,13 @@
  */
 
 import { expect, test } from '@playwright/test'
+import { writeNew } from './newPlant'
 
 test('the worker serves the whole app from cache with the network down', async ({
   page,
   context,
 }) => {
-  await page.goto('#new')
+  await writeNew(page)
 
   // Let the worker install, precache the shell and take control.
   await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, {

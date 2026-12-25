@@ -9,6 +9,7 @@ tsconfig.tsbuildinfo
 # the artboards are the source, the multi-megabyte bundle with the editor baked
 # into it is not.
 design/florarithm-design-system.html
+design/system/index.html
 design/plant-redesign/plant-page.html
 design/today-redesign/florarithm-today.html
 design/plant-form/canvas.html

@@ -1,438 +1,497 @@
 /**
- * Wishlist — everything you want.
+ * Wishlist — a rack of seed packets.
  *
- * Its own screen rather than a filter on the collection, which is what it was.
- * A wish has no photograph, no place and no care: it was the one row in that
- * list that had to be built differently, and that is the argument for it not
- * living there. The record is still the same record with one flag flipped —
- * that is a data decision, not a navigation one.
+ * Every plant you want and do not have yet hangs here as a packet, in full
+ * colour, in the order you want them. Number 1 is the big one, with the reason
+ * beside it. Pressing a packet takes it off the rack: why you want it, what it
+ * would stand beside, and the plank for the day it comes home.
  *
- * The list is in the order you want them, the one you want most at the top
- * and numbered: you drag a wish by its number, or move it with the arrow keys
- * once the number has focus. A new wish starts at the bottom.
+ * The number on the shelf under a packet is its handle: drag it, or give it
+ * focus and use the arrow keys. The places stay where they are and the packets
+ * move along them, which is also what keeps a finger on the same element for
+ * the whole of a drag.
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { wishlist } from '~/data/selectors'
-import { deletePlantForever, moveWish, useStore } from '~/data/store'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import wishDrawing from '~/assets/art/n-wish0.svg'
+import { NEUTRAL_WALL } from '~/art/paint'
+import { PlantArt } from '~/art/PlantArt'
+import { findPlant, ownedPlants, wishlist } from '~/data/selectors'
+import { moveWish, putBackWish, takeOffWishlist, useStore } from '~/data/store'
 import type { Plant } from '~/data/types'
+import { cn } from '~/lib/cn'
+import { formatDayLongMonth } from '~/lib/date'
 import { formatSpecies } from '~/lib/format'
 import { navigate, routes } from '~/lib/router'
-import { cn } from '~/lib/cn'
-import { Button } from '~/ui/Button'
-import { useConfirm } from '~/ui/ConfirmDialog'
+import { IconButton } from '~/ui/Button'
 import { Icon } from '~/ui/Icon'
-import { EmptyState, Rows, ScreenHeader } from '~/ui/primitives'
+import { Packet } from '~/ui/packet'
+import { ScreenTitle } from '~/ui/primitives'
+import { Sheet } from '~/ui/Sheet'
+import { NamePlate, Plank, TextLink } from '~/ui/shelf'
 import { showToast } from '~/ui/toast'
+import { EditWishSheet, HaveSheet, SceneWall } from './PlantSheets'
 
-export function WishlistScreen() {
+const nameOf = (plant: Plant) => formatSpecies(plant) || plant.name
+
+/** A packet off the rack, and what is being done with it. */
+export type OpenWish = { code: string; as: 'packet' | 'edit' | 'have' }
+
+export function WishlistScreen({
+  opened = null,
+  onLeave,
+  onArrived,
+}: {
+  /** From a link to one wish: its packet is already in your hand. */
+  opened?: OpenWish | null
+  /** Closing a packet that a link opened. */
+  onLeave?: () => void
+  /** A wish came home: to its page. */
+  onArrived: (code: string) => void
+}) {
   const state = useStore()
   const wishes = wishlist(state)
-  const { confirm, dialog: confirmDialog } = useConfirm()
+  const [open, setOpen] = useState<OpenWish | null>(opened)
+  const plant = open ? findPlant(state, open.code) : undefined
 
-  const remove = async (plant: Plant) => {
-    const confirmed = await confirm({
-      title: `Delete ${plant.name}?`,
-      message: `Its note goes with it. This cannot be undone.`,
-      confirmLabel: 'Delete',
-      danger: true,
-    })
-    if (!confirmed) return
-    await deletePlantForever(plant.code)
-    showToast(`${plant.name} deleted`)
+  const close = () => {
+    setOpen(null)
+    if (opened) onLeave?.()
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <ScreenHeader
-        title="Wishlist"
-        meta={
-          <>
-            <span className="font-mono">{wishes.length}</span>{' '}
-            {wishes.length === 1 ? 'wish' : 'wishes'}
-          </>
-        }
-      />
-
+    <>
       {wishes.length === 0 ? (
-        <EmptyState
-          title="No wishes yet"
-          description="Plants you want but do not have. One button turns a wish into a plant, keeping its code and its name."
-          action={
-            <Button variant="accent" icon="plus" onClick={() => navigate(routes.newWish())}>
-              Add a wish
-            </Button>
-          }
-        />
+        <EmptyRack />
       ) : (
-        <>
-          <p className="max-w-prose text-[0.9375rem] leading-6 text-ink-muted text-pretty">
-            Plants you want but do not have, the one you want most at the top — drag a wish by its
-            number to move it. One button turns a wish into a plant, keeping its code and its name.
-          </p>
-
-          <OrderedWishes wishes={wishes} onDelete={(plant) => void remove(plant)} />
-
-          <Button
-            variant="outline"
-            icon="plus"
-            block
-            className="mt-2 border-dashed"
-            onClick={() => navigate(routes.newWish())}
-          >
-            Add a wish
-          </Button>
-        </>
+        <Rack wishes={wishes} onOpen={(code) => setOpen({ code, as: 'packet' })} />
       )}
 
-      {confirmDialog}
+      {open && plant && !plant.deleted ? (
+        open.as === 'edit' ? (
+          <EditWishSheet plant={plant} onClose={close} onBack={() => setOpen({ ...open, as: 'packet' })} />
+        ) : open.as === 'have' ? (
+          <HaveSheet plant={plant} onClose={close} onDone={onArrived} />
+        ) : (
+          <PacketSheet
+            plant={plant}
+            wishes={wishes}
+            onClose={close}
+            onEdit={() => setOpen({ ...open, as: 'edit' })}
+            onHave={() => setOpen({ ...open, as: 'have' })}
+          />
+        )
+      ) : null}
+    </>
+  )
+}
+
+function EmptyRack() {
+  return (
+    <div className="flex flex-1 flex-col bg-wall">
+      <ScreenTitle className="px-4 pt-6 md:px-8 md:pt-8 xl:px-12">Wishlist</ScreenTitle>
+      <div className="mt-12 flex justify-center">
+        <span className="packet-outline rack-hollow">
+          <img src={wishDrawing} alt="" width={56} />
+        </span>
+      </div>
+      <div className="wood" />
+      <div className="flex flex-1 flex-col items-center px-6 pt-6 pb-8 text-center">
+        <h2 className="font-display text-[1.625rem] leading-8 font-semibold text-balance">
+          Which plant would you love to have?
+        </h2>
+        <p className="mt-2 max-w-md text-ink-muted text-pretty">
+          Put it in the rack. The day it comes home, it moves to a shelf.
+        </p>
+      </div>
+      <Plank onClick={() => navigate(routes.newWish())}>Add your first wish</Plank>
     </div>
   )
 }
 
-/** Where a drag is: which wish, how far it has come, and the rows as they
- *  stood when it started — measured once, since nothing else moves meanwhile. */
-type Drag = {
-  code: string
-  from: number
-  pointerId: number
-  startY: number
-  dy: number
-  tops: number[]
-  heights: number[]
+// --- the rack -----------------------------------------------------------------
+
+/** The packet being carried: which one, where the pointer is, and the place it
+ *  would be put down. */
+type Carry = { code: string; from: number; to: number; x: number; y: number }
+
+/** Below this a press on a number is only a press. */
+const DRAG_SLOP = 6
+/** This close to an edge of the window the page comes along. */
+const EDGE = 96
+
+const put = (codes: readonly string[], code: string, to: number) => {
+  const rest = codes.filter((each) => each !== code)
+  rest.splice(to, 0, code)
+  return rest
 }
 
-/** Below this a press on the number is a tap, not a drag. */
-const DRAG_SLOP = 4
-
-/**
- * The wishes, numbered, in the order you want them. Dragging is by hand —
- * pointer events on the number, the other rows sliding aside — rather than
- * the browser's drag and drop, which does nothing on a phone.
- */
-function OrderedWishes({
-  wishes,
-  onDelete,
-}: {
-  wishes: readonly Plant[]
-  onDelete: (plant: Plant) => void
-}) {
-  const rows = useRef(new Map<string, HTMLDivElement>())
-  const [drag, setDrag] = useState<Drag | null>(null)
-  // The order just dropped, held until the store has it: the write is a
-  // database round trip, and without this the row would jump back for a frame.
+function Rack({ wishes, onOpen }: { wishes: readonly Plant[]; onOpen: (code: string) => void }) {
+  const slots = useRef<(HTMLElement | null)[]>([])
+  const grips = useRef<(HTMLButtonElement | null)[]>([])
+  const press = useRef<{ id: number; x: number; y: number } | null>(null)
+  const [carry, setCarry] = useState<Carry | null>(null)
+  // The order just made, held until the store has it: the write is a database
+  // round trip, and without this the packet would jump back for a frame.
   const [held, setHeld] = useState<readonly string[] | null>(null)
 
-  const order = wishes.map((plant) => plant.code).join(' ')
+  const codes = wishes.map((plant) => plant.code)
+  const order = codes.join(' ')
   useEffect(() => setHeld(null), [order])
 
   const byCode = new Map(wishes.map((plant) => [plant.code, plant]))
-  const shown =
-    held && held.length === wishes.length && held.every((code) => byCode.has(code))
-      ? held.map((code) => byCode.get(code)!)
-      : wishes
+  const standing =
+    held && held.length === codes.length && held.every((code) => byCode.has(code)) ? held : codes
+  const shown = carry ? put(standing, carry.code, carry.to) : standing
 
-  const target = drag ? dropIndex(drag) : null
-
-  const start = (event: PointerEvent<HTMLButtonElement>, code: string, from: number) => {
-    if (shown.length < 2 || (event.pointerType === 'mouse' && event.button !== 0)) return
-    const measured = shown.map((plant) => rows.current.get(plant.code)?.getBoundingClientRect())
-    if (measured.some((rect) => !rect)) return
-    event.currentTarget.setPointerCapture(event.pointerId)
-    setDrag({
-      code,
-      from,
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      dy: 0,
-      tops: measured.map((rect) => rect!.top),
-      heights: measured.map((rect) => rect!.height),
+  /** The place nearest to a point on screen. */
+  const placeAt = (x: number, y: number) => {
+    let nearest = 0
+    let least = Infinity
+    slots.current.slice(0, codes.length).forEach((slot, index) => {
+      const box = slot?.getBoundingClientRect()
+      if (!box) return
+      const dx = Math.max(box.left - x, 0, x - box.right)
+      const dy = Math.max(box.top - y, 0, y - box.bottom)
+      const far = Math.hypot(dx, dy)
+      if (far < least) {
+        least = far
+        nearest = index
+      }
     })
-  }
-
-  const move = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!drag || event.pointerId !== drag.pointerId) return
-    setDrag({ ...drag, dy: event.clientY - drag.startY })
-  }
-
-  const end = (event: PointerEvent<HTMLButtonElement>, cancelled: boolean) => {
-    if (!drag || event.pointerId !== drag.pointerId) return
-    setDrag(null)
-    if (cancelled || Math.abs(drag.dy) < DRAG_SLOP) return
-    const to = dropIndex(drag)
-    if (to === drag.from) return
-    place(drag.code, to)
+    return nearest
   }
 
   const place = (code: string, to: number) => {
-    const codes = shown.map((plant) => plant.code)
-    const from = codes.indexOf(code)
-    codes.splice(from, 1)
-    codes.splice(to, 0, code)
-    setHeld(codes)
+    setHeld(put(standing, code, to))
     void moveWish(code, to)
   }
 
-  const key = (event: KeyboardEvent<HTMLButtonElement>, code: string, index: number) => {
-    const to =
-      event.key === 'ArrowUp'
-        ? index - 1
-        : event.key === 'ArrowDown'
-          ? index + 1
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? shown.length - 1
-              : null
-    if (to === null) return
-    event.preventDefault()
-    if (to < 0 || to >= shown.length || to === index) return
-    place(code, to)
+  const down = (event: PointerEvent<HTMLButtonElement>) => {
+    if (codes.length < 2 || (event.pointerType === 'mouse' && event.button !== 0)) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
   }
 
-  return (
-    <Rows>
-      {shown.map((plant, index) => {
-        const dragging = drag?.code === plant.code
-        let offset = 0
-        let position = index
-        if (drag && target !== null) {
-          const height = drag.heights[drag.from]!
-          if (dragging) {
-            offset = drag.dy
-            position = target
-          } else if (drag.from < target && index > drag.from && index <= target) {
-            offset = -height
-            position = index - 1
-          } else if (target < drag.from && index >= target && index < drag.from) {
-            offset = height
-            position = index + 1
-          }
-        }
+  const move = (event: PointerEvent<HTMLButtonElement>, index: number) => {
+    const start = press.current
+    if (!start || event.pointerId !== start.id) return
+    const { clientX: x, clientY: y } = event
+    if (!carry && Math.hypot(x - start.x, y - start.y) < DRAG_SLOP) return
+    // The picture is above the finger, so that is what is held over a place.
+    const to = placeAt(x, y - LIFT)
+    setCarry((now) => (now ? { ...now, x, y, to } : { code: standing[index]!, from: index, x, y, to }))
+  }
 
-        return (
-          <WishRow
-            key={plant.code}
-            plant={plant}
-            number={position + 1}
-            total={shown.length}
-            first={index === 0}
-            dragging={dragging}
-            sliding={drag !== null && !dragging}
-            offset={offset}
-            rowRef={(element) => {
-              if (element) rows.current.set(plant.code, element)
-              else rows.current.delete(plant.code)
+  const up = (event: PointerEvent<HTMLButtonElement>, cancelled = false) => {
+    if (event.pointerId !== press.current?.id) return
+    press.current = null
+    setCarry(null)
+    if (carry && !cancelled && carry.to !== carry.from) place(carry.code, carry.to)
+  }
+
+  // The page comes along when the packet is held near an edge, and the place
+  // under it with that.
+  const carrying = carry !== null
+  const at = useRef(carry)
+  useEffect(() => {
+    at.current = carry
+  })
+  useEffect(() => {
+    if (!carrying) return
+    let frame = requestAnimationFrame(function step() {
+      frame = requestAnimationFrame(step)
+      const now = at.current
+      if (!now) return
+      const above = EDGE - now.y
+      const below = now.y - (window.innerHeight - EDGE)
+      const by = above > 0 ? -above / 8 : below > 0 ? below / 8 : 0
+      if (by === 0) return
+      window.scrollBy({ top: by, behavior: 'instant' })
+      const to = placeAt(now.x, now.y - LIFT)
+      setCarry((current) => (current && current.to !== to ? { ...current, to } : current))
+    })
+    const stop = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      press.current = null
+      setCarry(null)
+    }
+    window.addEventListener('keydown', stop)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', stop)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carrying])
+
+  const key = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = codes.length - 1
+    const to = {
+      ArrowLeft: index - 1,
+      ArrowUp: index - 1,
+      ArrowRight: index + 1,
+      ArrowDown: index + 1,
+      Home: 0,
+      End: last,
+    }[event.key]
+    if (to === undefined || carry) return
+    event.preventDefault()
+    if (to < 0 || to > last || to === index) return
+    place(shown[index]!, to)
+    // The number you hold goes along with the packet.
+    grips.current[to]?.focus()
+  }
+
+  const slot = (index: number) => {
+    const plant = byCode.get(shown[index]!)!
+    const lifted = carry?.code === plant.code
+    return (
+      <Slot
+        key={index}
+        plant={plant}
+        number={index + 1}
+        lifted={lifted}
+        moved={carry !== null}
+        onOpen={() => onOpen(plant.code)}
+        slotRef={(element) => {
+          slots.current[index] = element
+        }}
+        grip={
+          <button
+            ref={(element) => {
+              grips.current[index] = element
             }}
-            onGripDown={(event) => start(event, plant.code, index)}
-            onGripMove={move}
-            onGripUp={(event) => end(event, false)}
-            onGripCancel={(event) => end(event, true)}
-            onGripKey={(event) => key(event, plant.code, index)}
-            onToTop={() => place(plant.code, 0)}
-            onDelete={() => onDelete(plant)}
-          />
-        )
-      })}
-    </Rows>
+            type="button"
+            disabled={codes.length < 2}
+            aria-label={`${nameOf(plant)}, number ${index + 1} of ${codes.length}. Arrow keys move it.`}
+            onPointerDown={down}
+            onPointerMove={(event) => move(event, index)}
+            onPointerUp={(event) => up(event)}
+            onPointerCancel={(event) => up(event, true)}
+            onKeyDown={(event) => key(event, index)}
+            className="grip rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+          >
+            <NamePlate>{String(index + 1)}</NamePlate>
+          </button>
+        }
+      />
+    )
+  }
+
+  const first = byCode.get(shown[0]!)!
+  const carried = carry ? byCode.get(carry.code) : undefined
+
+  return (
+    <div className="rack">
+      <div className="rack-first">
+        <ScreenTitle className="rack-title">Wishlist</ScreenTitle>
+        {slot(0)}
+        <div className="rack-why">
+          <h2 className="font-display text-title md:text-[1.75rem] md:leading-9">Most wanted</h2>
+          {first.wishNote ? <p className="mt-2 text-[1.0625rem] text-pretty">{first.wishNote}</p> : null}
+          <p className="mt-1 text-label text-ink-muted">Since {formatDayLongMonth(first.createdAt)}</p>
+        </div>
+      </div>
+
+      <a href={routes.newWish()} className="rack-add group">
+        <span className="rack-plus">
+          <Icon name="plus" size={20} />
+        </span>
+        <span className="font-semibold underline decoration-line-strong decoration-[1.5px] underline-offset-[5px] group-hover:decoration-ink">
+          Add a wish
+        </span>
+      </a>
+
+      <div className="rack-rest">
+        {codes.length > 1 ? codes.slice(1).map((_, index) => slot(index + 1)) : <div className="bar col-span-full" />}
+      </div>
+
+      {carry && carried
+        ? createPortal(
+            <Packet
+              plant={carried}
+              className="packet-carried"
+              style={{ transform: `translate(${carry.x}px, ${carry.y}px) translate(-50%, -94%) rotate(-4deg)` }}
+            />,
+            document.body,
+          )
+        : null}
+    </div>
   )
 }
 
-/** The slot the dragged row's middle is over: how many of the other rows have
- *  their own middle above it. */
-function dropIndex(drag: Drag): number {
-  const middle = drag.tops[drag.from]! + drag.heights[drag.from]! / 2 + drag.dy
-  let index = 0
-  drag.tops.forEach((top, i) => {
-    if (i !== drag.from && top + drag.heights[i]! / 2 < middle) index += 1
-  })
-  return index
-}
+/** How far above the finger the middle of a carried packet is. */
+const LIFT = 90
 
-/** A wish is only ever the species and a note — no photo, no name, no page of
- *  its own to visit: the one thing to do with it used to be the button, and
- *  now there are three — add it, edit it, drop it — which is what turns the
- *  button into a split one instead of three of them competing for the row's
- *  width. */
-function WishRow({
+/** A place in the rack: a packet, or the gap it left, and its number. */
+function Slot({
   plant,
   number,
-  total,
-  first,
-  dragging,
-  sliding,
-  offset,
-  rowRef,
-  onGripDown,
-  onGripMove,
-  onGripUp,
-  onGripCancel,
-  onGripKey,
-  onToTop,
-  onDelete,
+  lifted,
+  moved,
+  onOpen,
+  slotRef,
+  grip,
 }: {
   plant: Plant
-  /** Its place as it stands on screen, mid-drag included. */
   number: number
-  total: number
-  first: boolean
-  dragging: boolean
-  /** Another row is being dragged, and this one may have to make way. */
-  sliding: boolean
-  offset: number
-  rowRef: (element: HTMLDivElement | null) => void
-  onGripDown: (event: PointerEvent<HTMLButtonElement>) => void
-  onGripMove: (event: PointerEvent<HTMLButtonElement>) => void
-  onGripUp: (event: PointerEvent<HTMLButtonElement>) => void
-  onGripCancel: (event: PointerEvent<HTMLButtonElement>) => void
-  onGripKey: (event: KeyboardEvent<HTMLButtonElement>) => void
-  onToTop: () => void
-  onDelete: () => void
+  /** This one is in the hand, so its place is an outline. */
+  lifted: boolean
+  /** Something is being carried, so a packet that turns up here made way. */
+  moved: boolean
+  onOpen: () => void
+  slotRef: (element: HTMLElement | null) => void
+  grip: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
-  const name = formatSpecies(plant) || plant.name
+  return (
+    <div className="slot">
+      <div ref={slotRef} className="slot-hold">
+        <button
+          key={plant.code}
+          type="button"
+          aria-label={nameOf(plant)}
+          onClick={onOpen}
+          className={cn(
+            'slot-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf',
+            moved && 'slot-moved',
+            lifted && 'slot-lifted',
+          )}
+        >
+          <Packet plant={plant} whole={number === 1} />
+        </button>
+      </div>
+      <div className={cn('bar', number > 1 && 'bar-long')}>{grip}</div>
+    </div>
+  )
+}
+
+// --- one packet -----------------------------------------------------------------
+
+function PacketSheet({
+  plant,
+  wishes,
+  onClose,
+  onEdit,
+  onHave,
+}: {
+  plant: Plant
+  wishes: readonly Plant[]
+  onClose: () => void
+  onEdit: () => void
+  onHave: () => void
+}) {
+  const state = useStore()
+  const at = wishes.findIndex((wish) => wish.code === plant.code)
+  const name = nameOf(plant)
+  const genus = plant.genus.trim().toLowerCase()
+  const same = (other: Plant) => Number(other.species !== '' && other.species === plant.species)
+  // The nearest first: of the same species, then the rest of the genus.
+  const kin = genus
+    ? ownedPlants(state).filter(
+        (other) => other.status !== 'died' && other.status !== 'given-away' && other.genus.trim().toLowerCase() === genus,
+      ).sort((a, b) => same(b) - same(a))
+    : []
+
+  const lead = async () => {
+    onClose()
+    await moveWish(plant.code, 0)
+    showToast(`${name} is number\u00a01`, 'done', () => void moveWish(plant.code, at))
+  }
+  const remove = async () => {
+    onClose()
+    await takeOffWishlist(plant.code)
+    showToast(`${name} is off the list`, 'done', () => void putBackWish(plant))
+  }
 
   return (
-    <div
-      ref={rowRef}
-      style={offset ? { transform: `translateY(${offset}px)` } : undefined}
-      className={cn(
-        'relative flex min-h-touch items-center gap-2 border-b border-line bg-paper py-3 pr-3 pl-1 last:border-b-0',
-        dragging && 'z-20 rounded-md border-transparent bg-surface shadow-xl',
-        sliding && 'transition-transform duration-200 ease-grow motion-reduce:transition-none',
-      )}
+    <Sheet
+      open
+      onClose={onClose}
+      title={name}
+      scene={
+        <SceneWall
+          wall={NEUTRAL_WALL}
+          bar={
+            <>
+              <IconButton
+                icon="chevronLeft"
+                label="Want it more"
+                size={22}
+                disabled={at <= 0}
+                onClick={() => void moveWish(plant.code, at - 1)}
+                className="text-ink hover:bg-wood-edge"
+              />
+              <NamePlate large>{String(at + 1)}</NamePlate>
+              <IconButton
+                icon="chevronRight"
+                label="Want it less"
+                size={22}
+                disabled={at >= wishes.length - 1}
+                onClick={() => void moveWish(plant.code, at + 1)}
+                className="text-ink hover:bg-wood-edge"
+              />
+            </>
+          }
+        >
+          <Packet whole plant={plant} className="packet-turned" />
+        </SceneWall>
+      }
+      foot={
+        <Plank foot onClick={onHave}>
+          I have it now
+        </Plank>
+      }
     >
-      {/* The number is the handle: what you see is where the wish stands, and
-          what you take hold of to move it. A single wish has nowhere to go. */}
-      <button
-        type="button"
-        disabled={total < 2}
-        aria-label={`${name}, number ${number} of ${total}. Arrow keys move it.`}
-        onPointerDown={onGripDown}
-        onPointerMove={onGripMove}
-        onPointerUp={onGripUp}
-        onPointerCancel={onGripCancel}
-        onKeyDown={onGripKey}
-        className={cn(
-          'group flex h-touch w-11 shrink-0 touch-none items-center justify-center gap-1 rounded-md select-none',
-          'focus-visible:outline-2 focus-visible:outline-leaf',
-          total < 2 ? 'cursor-default' : dragging ? 'cursor-grabbing' : 'cursor-grab hover:bg-sunk',
-        )}
-      >
-        <Icon
-          name="grip"
-          size={14}
-          className={cn(
-            'text-ink-faint transition-opacity',
-            total < 2 ? 'hidden' : dragging ? 'opacity-100' : 'opacity-40 group-hover:opacity-100',
-          )}
-        />
-        <span className="min-w-[1ch] font-display text-[1.09375rem] leading-[1.375rem] font-medium text-ink-muted tabular-nums">
-          {number}
-        </span>
-      </button>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-display text-[1.09375rem] leading-[1.375rem] font-medium">
-          {name}
-        </span>
-        {plant.wishNote ? (
-          <span className="truncate text-[0.8125rem] leading-[1.0625rem] text-ink-muted">
-            {plant.wishNote}
-          </span>
-        ) : null}
+      {plant.wishNote ? (
+        <p className="text-[1.125rem] leading-[1.625rem] font-semibold text-pretty md:pr-8">{plant.wishNote}</p>
+      ) : (
+        <TextLink onClick={onEdit}>Write down why you want it</TextLink>
+      )}
+      <p className="mt-1 text-label text-ink-muted">On the list since {formatDayLongMonth(plant.createdAt)}</p>
+      <div className="mt-1 flex gap-6">
+        {at > 0 ? <TextLink onClick={() => void lead()}>Make it number 1</TextLink> : null}
+        <TextLink className="min-w-touch" onClick={onEdit}>
+          Edit
+        </TextLink>
       </div>
 
-      <div className="relative inline-flex h-touch shrink-0">
-        <div className="inline-flex h-touch shrink-0 rounded-md border border-leaf">
-          {/* The one action every wish gets, on every screen — the visible
-              label collapses to just the icon once the row is too narrow to
-              spell it out next to the species and note, but `aria-label`
-              keeps the link's own name from collapsing with it. */}
-          <a
-            href={routes.have(plant.code)}
-            aria-label="Add to collection"
-            className="warm flex items-center gap-1 rounded-l-md px-4 text-[0.875rem] font-semibold text-leaf hover:bg-leaf-tint active:opacity-70"
-          >
-            <Icon name="plus" size={16} />
-            <span className="hidden md:inline" aria-hidden="true">
-              Add to collection
-            </span>
-          </a>
-
-          <span className="w-px shrink-0 bg-leaf/30" aria-hidden />
-
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-label="More for this wish"
-            onClick={() => setOpen((was) => !was)}
-            className="warm flex w-8 items-center justify-center rounded-r-md text-leaf hover:bg-leaf-tint active:opacity-70"
-          >
-            <Icon
-              name="chevronDown"
-              size={16}
-              className={cn('transition-[rotate] duration-200 ease-grow', open ? 'rotate-180' : '')}
-            />
-          </button>
-        </div>
-
-        {open ? (
-          <>
-            <button
-              type="button"
-              aria-label="Close menu"
-              onClick={() => setOpen(false)}
-              className="fixed inset-0 z-40 cursor-default"
-            />
-            <div
-              role="menu"
-              aria-label="More for this wish"
-              className={cn(
-                'absolute top-full right-0 z-50 mt-2 w-44 overflow-hidden',
-                'rounded-xl border border-line bg-surface shadow-xl',
-                'origin-top-right animate-panel-in motion-reduce:animate-none',
-              )}
-            >
-              {first ? null : (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false)
-                    onToTop()
-                  }}
-                  className="warm flex h-11 w-full items-center gap-3 border-b border-line px-4 text-left text-[0.9375rem] font-medium text-ink hover:bg-sunk active:opacity-70"
-                >
-                  <Icon name="toTop" size={17} />
-                  Move to top
-                </button>
-              )}
+      {kin.length > 0 ? (
+        <>
+          <h3 className="mt-3 mb-2 font-display text-[1.25rem] leading-[1.625rem] font-semibold">
+            It would stand beside
+          </h3>
+          <div className="kin-scene bg-wall">
+            {kin.slice(0, 3).map((other) => (
               <a
-                href={routes.edit(plant.code)}
-                role="menuitem"
-                className="warm flex h-11 items-center gap-3 border-b border-line px-4 text-left text-[0.9375rem] font-medium text-ink hover:bg-sunk active:opacity-70"
+                key={other.code}
+                href={routes.plant(other.code)}
+                className="kin min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf"
               >
-                <Icon name="edit" size={17} />
-                Edit
+                <span className="kin-stage">
+                  <PlantArt plant={other} width={84} />
+                </span>
+                <span className="kin-wood">
+                  <NamePlate>{other.name}</NamePlate>
+                </span>
               </a>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false)
-                  onDelete()
-                }}
-                className="warm flex h-11 w-full items-center gap-3 px-4 text-left text-[0.9375rem] font-medium text-ember hover:bg-ember-tint active:opacity-70"
-              >
-                <Icon name="trash" size={17} />
-                Delete
-              </button>
-            </div>
-          </>
-        ) : null}
-      </div>
-    </div>
+            ))}
+            <span className="kin">
+              <span className="kin-stage">
+                <PlantArt plant={plant} width={84} shade />
+              </span>
+              <span className="kin-wood" />
+            </span>
+          </div>
+          {kin.length > 3 ? <p className="mt-2 text-label text-ink-muted">And {kin.length - 3} more.</p> : null}
+        </>
+      ) : plant.genus ? (
+        <p className="mt-4 text-[1.125rem] font-semibold">It would be your first {plant.genus}.</p>
+      ) : null}
+
+      <TextLink className="mt-4 text-ink-muted" onClick={() => void remove()}>
+        Remove this wish
+      </TextLink>
+    </Sheet>
   )
 }

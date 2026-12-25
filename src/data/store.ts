@@ -187,6 +187,7 @@ export type PlantDraft = {
   status: PlantStatus
   photoEventId?: Id | null
   tissueCulture?: boolean
+  drawing?: string
   wish: boolean
   wishNote: string
 }
@@ -315,6 +316,27 @@ async function tombstonePlant(code: string): Promise<void> {
   commit({
     plants: state.plants.map((current) => (current.code === code ? plant : current)),
     events: state.events.map((event) => tombstonedById.get(event.id) ?? event),
+  })
+}
+
+/**
+ * A wish off the list. The same tombstone as any plant, but this one can be
+ * put back for as long as its toast is up: a wish has no history to lose.
+ */
+export function takeOffWishlist(code: string): Promise<void> {
+  return serially(() => tombstonePlant(code))
+}
+
+/** Back where it hung. Written as a new edit, so on every device it wins from
+ *  the removal it takes back. */
+export function putBackWish(wish: Plant): Promise<void> {
+  return serially(async () => {
+    const current = findPlant(wish.code)
+    if (!current?.deleted) return
+    const { deleted: _, ...rest } = current
+    const plant: Plant = { ...rest, updatedAt: nowISO() }
+    await db.putPlant(plant)
+    commit({ plants: state.plants.map((each) => (each.code === plant.code ? plant : each)) })
   })
 }
 
@@ -689,6 +711,29 @@ async function markQuarantinePlace(id: Id | null, weeks: number): Promise<void> 
     const next = item.id === id ? weeks : null
     if ((item.quarantineWeeks ?? null) !== next) await patchVocabItem(item.id, { quarantineWeeks: next })
   }
+}
+
+/** Paint a room. One write to the place, so it follows the place through a
+ *  rename and reaches every plant standing in it. */
+export function paintPlace(id: Id, paint: string): Promise<void> {
+  return serially(() => patchVocabItem(id, { paint }))
+}
+
+/** Take today's watering of these plants back out: the undo on a room's shelf.
+ *  One with a photograph on it is more than a tick and stays, to be removed
+ *  from the plant's own history, where the picture is in view. */
+export async function takeBackWater(plantCodes: readonly string[]): Promise<void> {
+  const codes = new Set(plantCodes)
+  const today = isoToInputValue(nowISO())
+  const waterings = state.events.filter(
+    (event) =>
+      event.type === 'water' &&
+      !event.deleted &&
+      !event.photo &&
+      codes.has(event.plantCode) &&
+      isoToInputValue(event.date) === today,
+  )
+  await Promise.all(waterings.map((event) => removeEvent(event.id)))
 }
 
 const SETTLE_NAMES: Record<SettleKind, string> = {

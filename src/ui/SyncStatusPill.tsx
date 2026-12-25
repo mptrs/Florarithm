@@ -32,34 +32,34 @@ export function SyncStatusPill({
     return (
       <div
         className={cn(
-          'flex flex-col gap-1 rounded-md border border-ember bg-ember-tint px-4 py-3',
+          'flex flex-col gap-1 rounded-md bg-warn-tint px-4 py-3',
           className,
         )}
       >
         <div className="flex items-start gap-2">
           <span className="flex h-5 shrink-0 items-center">
-            <Icon name="alert" size={15} className="text-ember" />
+            <Icon name="alert" size={15} className="text-warn" />
           </span>
           <div className="flex-1">
-            <span className="text-[0.8125rem] leading-5 text-ink">{status.message}</span>
+            <span className="text-[0.9375rem] leading-5 text-ink">{status.message}</span>
             {status.pendingCount > 0 ? (
-              <p className="text-[0.8125rem] leading-5 text-ink-muted">
+              <p className="text-[0.9375rem] leading-5 text-ink-muted">
                 {status.pendingCount} change{status.pendingCount === 1 ? '' : 's'} still waiting to
                 sync — nothing has been lost.
               </p>
             ) : null}
           </div>
         </div>
-        {/* The hover fills rather than tints: this sits on the ember-tinted
+        {/* The hover fills rather than tints: this sits on the warn-tinted
             panel itself, and a tint on a tint is a state nobody can see —
             which is what it had. */}
         {variant === 'compact' ? (
           <a
-            href={routes.settings()}
+            href={routes.settings('sync')}
             className={cn(
               'warm flex h-touch shrink-0 items-center self-end rounded-sm px-4',
-              'text-[0.8125rem] font-semibold text-ember',
-              'active:opacity-70 hover:bg-ember hover:text-on-accent',
+              'text-[0.9375rem] font-semibold text-warn',
+              'active:opacity-70 hover:bg-warn hover:text-on-accent',
             )}
           >
             Fix
@@ -75,7 +75,6 @@ export function SyncStatusPill({
     <div
       className={cn(
         'flex items-center gap-2',
-        variant === 'detailed' && 'h-10 rounded-md border border-line bg-surface px-3',
         className,
       )}
     >
@@ -84,9 +83,9 @@ export function SyncStatusPill({
         size={variant === 'detailed' ? 15 : 14}
         className={cn('shrink-0', icon === 'check' ? 'text-leaf' : 'text-ink-muted', spin && 'animate-spin')}
       />
-      <span className="flex-1 text-[0.8125rem] text-ink-muted">{label}</span>
+      <span className={variant === 'detailed' ? '' : 'text-label text-ink-muted'}>{label}</span>
       {variant === 'detailed' && status.kind === 'idle' ? (
-        <span className="font-mono text-[0.75rem] text-ink-faint">
+        <span className="text-ink-muted">
           {status.eventCount} event{status.eventCount === 1 ? '' : 's'}
         </span>
       ) : null}
@@ -106,14 +105,14 @@ function RailStatus({
   status: Exclude<SyncStatus, { kind: 'unconfigured' }>
   className?: string
 }) {
-  const word = 'flex w-16 flex-col items-center gap-1 text-center text-[0.6875rem] leading-4'
+  const word = 'flex w-16 flex-col items-center gap-1 text-center text-[0.875rem] leading-4'
 
   if (status.kind === 'error') {
     return (
       <a
-        href={routes.settings()}
+        href={routes.settings('sync')}
         title={status.message}
-        className={cn(word, 'warm rounded-md py-2 font-semibold text-ember hover:bg-ember-tint', className)}
+        className={cn(word, 'rounded-md py-2 font-semibold text-sun hover:underline', className)}
       >
         <Icon name="alert" size={18} />
         Fix sync
@@ -125,11 +124,11 @@ function RailStatus({
   const short = { idle: 'Synced', syncing: 'Syncing', 'offline-pending': 'Offline' }[status.kind]
 
   return (
-    <div title={label} className={cn(word, 'text-ink-faint', className)}>
+    <div title={label} className={cn(word, 'text-board-ink', className)}>
       <Icon
         name={icon}
         size={16}
-        className={cn(icon === 'check' ? 'text-leaf' : 'text-ink-muted', spin && 'animate-spin')}
+        className={cn(spin && 'animate-spin')}
       />
       <span aria-hidden>{short}</span>
       <span className="sr-only">{label}</span>

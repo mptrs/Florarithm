@@ -11,8 +11,8 @@ import { cn } from '~/lib/cn'
 import { Icon, type IconName } from './Icon'
 
 const TONES = {
-  warning: { box: 'border-ember bg-ember-tint', icon: 'text-ember' },
-  info: { box: 'border-line bg-surface', icon: 'text-ink-muted' },
+  warning: { box: 'border-transparent bg-warn-tint', icon: 'text-warn' },
+  info: { box: 'border-transparent bg-sunk', icon: 'text-ink-muted' },
 } as const
 
 export function Banner({
@@ -46,7 +46,7 @@ export function Banner({
         <span className="flex h-6 shrink-0 items-center">
           <Icon name={icon} size={16} className={style.icon} />
         </span>
-        <span className="flex-1 text-[0.8125rem] leading-6 text-ink">{children}</span>
+        <span className="flex-1 text-label leading-6 text-ink">{children}</span>
       </span>
       {action}
     </div>
