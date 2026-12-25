@@ -9,6 +9,7 @@ import { wateringToday } from '~/data/selectors'
 import { removeEvent, takeBackWater, useStore, waterPlants } from '~/data/store'
 import type { Plant } from '~/data/types'
 import { navigate, routes } from '~/lib/router'
+import { announce } from './announce'
 import type { Drinking } from './shelf'
 
 /** Seconds between one plant and the next when a shelf is watered at once,
@@ -50,7 +51,7 @@ export function useWatering(): Watering {
       (thirsty) => {
         const gap = Math.min(STAGGER, LONGEST_WAIT / Math.max(1, thirsty.length))
         setPoured((was) => new Map([...was, ...thirsty.map((code, i) => [code, i * gap] as const)]))
-        return waterPlants(thirsty)
+        return announce(() => waterPlants(thirsty))
       },
     )
 

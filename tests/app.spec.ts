@@ -911,6 +911,22 @@ test('a search on the collection is still there after opening a plant', async ({
   )
 })
 
+test('a first is said when it happens, and stands on the milestones page', async ({ page }) => {
+  await addPlant(page, 'Anthurium warocqueanum', 'Fluweel')
+  // The first year: since when, and not yet a rosette.
+  await expect(page.getByText(/^Here since/)).toBeAttached()
+
+  await openLogSheet(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Save new leaf' }).click()
+  await expect(page.getByText('That is the first new leaf in the collection')).toBeVisible()
+  await expect(page.getByText('Written down')).toHaveCount(0)
+  await page.getByRole('link', { name: 'See it' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Milestones', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'First new leaf' })).toBeVisible()
+  await expect(page.getByText('The first plant')).toBeVisible()
+})
+
 test('a plant watered on its own page is watered on Today', async ({ page }) => {
   const code = await addPlant(page, 'Hoya carnosa', 'Nore', 'Living room')
   await addPlant(page, 'Hoya linearis', 'Olga', 'Living room')

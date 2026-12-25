@@ -279,6 +279,8 @@ leaves lift. In a room it goes along the shelf one plant after the other. Under
 | a number on the shelf under it | is its place, and the handle to move it | `.grip` |
 | a painted swatch over wood | is a room, to stand a plant in | `RoomRow` |
 | a paper label on a string | the tag on the pot | `.tag` on the plant page |
+| a rosette beside a plant | says what it won; the plant is what presses | `Rosette` |
+| an enamel marker beside a pot | says since when, in the first year | `PlantMarker` |
 | a dotted leader | a row that opens something | `Fact` |
 | an underlined word | a quiet choice | `TextLink`, `Button` |
 | a thin line icon | looks up, corrects or closes | `IconButton` |
@@ -292,7 +294,8 @@ phone, which has no hover, presses the block.
 
 **Undo over asking.** Watering is one press and `Undo` stands where the can
 stood. A wish taken off the list or sent to number 1 can be undone from the
-toast. Only deleting a plant is confirmed, in a sheet, because its history goes
+toast. The toast is also where a milestone is said, once, with `See it`;
+Today itself shows none. Only deleting a plant is confirmed, in a sheet, because its history goes
 with it.
 
 **Rows drag.** Left removes, right does something ordinary (`SwipeRow`).
@@ -316,6 +319,14 @@ wins; "Follow the name" lets go of it again.
   (`packet` in `draw.ts`). Its paper is the next paint in line and never
   changes, whatever its place. It is a shadow only beside plants you have.
 
+### Rosettes (`src/art/Rosette.tsx`)
+
+The ribbon says which kind of milestone, never how good: plum for plants, years
+and genera, green for growing, terracotta for blooms, ochre for what was logged.
+The figure is what for. Beside a pot on its own page stand its whole years, and
+in the first year a marker with the month it came. In a row the rosette is small
+and has no figure, because the row says it. No goals and nothing left to unlock.
+
 ### Screens
 
 - **Today** counts who needs water, then shows the rooms that owe any, latest
@@ -324,6 +335,10 @@ wins; "Follow the name" lets go of it again.
   Other work, such as cachepots and settling in, is a line under the water. A
   name opens the short sheet (`PeekSheet`) with the way to the plant's page.
 - **Collection** is by genus, with search as the only control.
+- **Milestones** is a flower show: every milestone is the plant that reached it.
+  The newest has the wall of its room, with Records and Coming up under it, and
+  the others stand on a wall per year. From 1088 the newest is a column of its
+  own on the left. Nothing makes way for a later one.
 - **Wishlist** is a rack of packets in the order you want them. Number 1 is the
   large one with the reason beside it; from 1088 it has a wall of its own. The
   places stay put and the packets move along them, by dragging the number, with

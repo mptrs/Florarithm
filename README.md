@@ -49,7 +49,8 @@ database; a private GitHub repository can keep a copy in sync if you want one.
 - **Wishlist and milestones.** Plants you want hang in a rack of seed packets,
   in the order you want them. They sit in the same table as plants
   you have; "I have it now" flips one flag. Milestones are read straight out
-  of the log, with nothing to unlock.
+  of the log, with nothing to unlock: each one is a rosette beside the plant
+  that reached it, with the records and the coming anniversaries next to them.
 - **Sync and backup.** A private GitHub repository, reached with a
   fine-grained token, keeps the data and photographs. A single JSON export goes
   through the share sheet into Files.

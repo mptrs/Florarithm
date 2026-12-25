@@ -27,7 +27,6 @@ import {
   lastEventOf,
   lastRepot,
   lineageOf,
-  milestonesOf,
   photoEventsFor,
   vocabName,
 } from '~/data/selectors'
@@ -44,6 +43,8 @@ import { standing } from '~/data/watering'
 import { wallFor } from '~/art/paint'
 import { PlantArt } from '~/art/PlantArt'
 import { cn } from '~/lib/cn'
+import { type Milestone, milestonesOf, timeHere } from '~/data/milestones'
+import { PlantMarker, Rosette } from '~/art/Rosette'
 import { daysSince, formatDate, formatDayMonth, yearOf } from '~/lib/date'
 import { formatPotSize, formatPrice, formatSpecies, label, plural } from '~/lib/format'
 import { nextInLine } from '~/lib/nameGenerator'
@@ -180,7 +181,9 @@ export function PlantScreen({ code, part }: { code: string; part?: SheetPart }) 
         plant={plant}
         intent={intent}
         onClose={() => setIntent(null)}
-        onLogged={() => showToast('Written down')}
+        onLogged={(milestone) => {
+          if (!milestone) showToast('Written down')
+        }}
       />
     </div>
   )
@@ -258,6 +261,7 @@ function Bench({
               {...watering.drinking(plant, thirsty)}
             />
           )}
+          <TimeHere plant={plant} />
           <span className="bench-plate">
             <NamePlate large>{plant.name}</NamePlate>
           </span>
@@ -267,6 +271,32 @@ function Bench({
     </div>
   )
 }
+
+/**
+ * How long it is here, beside its pot: a rosette with its whole years, and in
+ * the first one a marker with the month it came. The one thing every plant
+ * has, so the one that stands on the shelf; what it did in that time is under
+ * Milestones.
+ */
+function TimeHere({ plant }: { plant: Plant }) {
+  const here = timeHere(plant)
+  if (!here) return null
+  return (
+    <span className="bench-years">
+      {here.years > 0 ? (
+        <Rosette ribbon="plants" figure={`${here.years} yr`} width={76} />
+      ) : (
+        <PlantMarker>{`Since ${monthOf(here.since)}`}</PlantMarker>
+      )}
+      <span className="sr-only">
+        {here.years > 0 ? `${plural(here.years, 'year')} here` : `Here since ${formatDate(here.since)}`}
+      </span>
+    </span>
+  )
+}
+
+const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short' })
+const monthOf = (iso: string) => shortMonth.format(new Date(iso)).slice(0, 3)
 
 /** The photograph that stands for the plant, in a frame that opens all of
  *  them, and beside it from `xl` the two before it. Without one the frame
@@ -498,7 +528,8 @@ function Came({ plant, onEdit }: { plant: Plant; onEdit: () => void }) {
 
 /**
  * The few dates that mattered, oldest first, read out of the log each time.
- * One dated fact is not a chronicle, so there are two or there is nothing.
+ * One that was a milestone for the whole collection has its rosette before the
+ * day, where History has its photograph, and leads to where it stands.
  */
 function Milestones({ plant }: { plant: Plant }) {
   const state = useStore()
@@ -509,32 +540,49 @@ function Milestones({ plant }: { plant: Plant }) {
     leaves > 0 ? plural(leaves, 'leaf', 'leaves') : null,
     blooms > 0 ? plural(blooms, 'bloom') : null,
   ].filter(Boolean)
-  if (dated.length < 2 && grown.length === 0) return null
+  if (dated.length === 0 && grown.length === 0) return null
 
   return (
     <section>
       <PartTitle>Milestones</PartTitle>
       {grown.length > 0 ? <Fact name="This year">{grown.join(', ')}</Fact> : null}
-      {dated.length < 2
-        ? null
-        : dated.map((item) => (
-            <Fact
-              key={`${item.title}:${item.date}`}
-              name={
-                <>
-                  {item.title}
-                  {item.detail ? <span className="block text-label">{item.detail}</span> : null}
-                </>
-              }
-            >
-              <span className="whitespace-nowrap">
-                {yearOf(item.date) === new Date().getFullYear()
-                  ? formatDayMonth(item.date)
-                  : formatDate(item.date)}
-              </span>
-            </Fact>
-          ))}
+      {dated.map((item) => (
+        <MilestoneRow key={`${item.title}:${item.date}`} item={item} />
+      ))}
     </section>
+  )
+}
+
+function MilestoneRow({ item }: { item: Milestone }) {
+  const thisYear = yearOf(item.date) === new Date().getFullYear()
+  const parts = (
+    <>
+      <span className={cn('min-w-0 leading-5', item.ahead ? 'text-ink-muted' : 'font-semibold')}>
+        {item.title}
+        {item.detail ? (
+          <span className="block text-label font-medium text-pretty text-ink-muted">{item.detail}</span>
+        ) : null}
+      </span>
+      {item.ribbon ? <span className="dots" /> : <span className="flex-1" />}
+      {item.ribbon ? <Rosette ribbon={item.ribbon} width={30} /> : null}
+      <span className="min-w-13 shrink-0 text-right whitespace-nowrap text-ink-muted">
+        {thisYear ? formatDayMonth(item.date) : formatDate(item.date)}
+      </span>
+    </>
+  )
+  const row = 'flex min-h-touch w-full items-center gap-2 py-1'
+  return item.ribbon ? (
+    <a
+      href={routes.milestones()}
+      className={cn(
+        row,
+        'rounded-sm active:opacity-60 focus-visible:outline-2 focus-visible:outline-leaf [&:hover_.dots]:border-ink-muted',
+      )}
+    >
+      {parts}
+    </a>
+  ) : (
+    <div className={row}>{parts}</div>
   )
 }
 
