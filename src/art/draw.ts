@@ -1,6 +1,6 @@
 import { KINDS, type Green, type Kind, type KindId, type Pattern, type PotName } from './kinds'
 import { nightGreen, nightPair } from './night'
-import { lerp, makeLeaf, type Leaf, type Pt } from './leaf'
+import { lerp, makeLeaf, type Leaf, type LeafSpec, type Pt } from './leaf'
 
 /**
  * A plant in its pot, as an SVG.
@@ -107,8 +107,10 @@ function growLeaves(kind: Extract<Kind, { form: 'leaves' }>, look: number, dry: 
       const off = 180 - Math.abs(dir)
       if (kind.shape === 'sword' && !kind.cane) bend *= 1 + 3 * dry
       else {
-        dir = side * (180 - (off + 22 * dry))
-        bend = off < 5 ? 0.55 * dry : bend - side * 0.75 * dry * (off > 50 ? 0.4 : 1)
+        // Long blades already lean: as much again and they leave the picture.
+        const give = kind.shape === 'blade' ? 0.35 : 1
+        dir = side * (180 - (off + 22 * dry * give))
+        bend = off < 5 ? 0.55 * dry : bend - side * 0.75 * dry * (off > 50 ? 0.4 : 1) * give
       }
     } else if (dry && !kind.potInFront) {
       const side = Math.sign(x - 200) || 1
@@ -136,49 +138,128 @@ function growLeaves(kind: Extract<Kind, { form: 'leaves' }>, look: number, dry: 
   return { stems, leaves }
 }
 
-/** Where the strings of a hanging plant end, and what they bend round. */
-const STRINGS = [
-  [78, 428, 96, 236],
-  [322, 420, 304, 226],
-  [122, 372, 128, 262],
-  [278, 350, 268, 262],
-  [168, 214, 150, 268],
-  [226, 196, 250, 262],
+/** How much higher the pot of one that hangs stands: on a stool, or its
+ *  strings would lie on the shelf. */
+const STOOL = 150
+
+/** Where the strings of a hanging plant end, and what they bend round: over
+ *  the rim, and straight down. From the back to the front. */
+const FALLS = [
+  [126, 350, 122, 128],
+  [274, 362, 278, 126],
+  [92, 384, 94, 130],
+  [310, 372, 308, 134],
+  [112, 416, 110, 142],
+  [290, 410, 292, 144],
+  [140, 398, 140, 148],
+  [262, 390, 262, 148],
+  [170, 276, 172, 140],
+  [234, 318, 232, 142],
 ] as const
 
-function growTrail(kind: Extract<Kind, { form: 'trail' }>, look: number, dry: number): Plant {
+/** The same for broad leaves, which fill the room with fewer strings and only
+ *  read as leaves with air between them. */
+const BROAD_FALLS = [
+  [84, 366, 88, 126],
+  [318, 404, 316, 128],
+  [122, 428, 118, 138],
+  [274, 336, 276, 138],
+  [166, 262, 166, 136],
+] as const
+
+/** In front of the pot. Only on a packet, which has no pot to hide. */
+const FRONT = [
+  [186, 372, 184, 146],
+  [216, 398, 218, 146],
+  [201, 336, 203, 150],
+] as const
+
+/** Thin leaves down a string, turn by turn and no two at quite the same
+ *  angle: in pairs at even steps they read as arrows. */
+function needles(string: readonly Pt[], n: number, every: number) {
+  const out: ((length: number, width: number, dry: number) => LeafSpec)[] = []
+  let gone = 0
+  let next = 8
+  for (let i = 1; i < string.length; i++) {
+    const [x, y] = string[i]!
+    gone += Math.hypot(x - string[i - 1]![0], y - string[i - 1]![1])
+    if (gone < next && i < string.length - 1) continue
+    next = gone + every
+    const k = out.length
+    const side = (k + n) % 2 ? 1 : -1
+    const last = i === string.length - 1
+    const open = last ? 4 : 24 + ((k * 7 + n * 5) % 5) * 7
+    const along = heading(string, i)
+    out.push((length, width, dry) => ({
+      x,
+      y,
+      dir: along + side * open * (1 - 0.5 * dry),
+      length: length * (0.86 + ((k * 3 + n) % 4) * 0.09),
+      width: [width, width],
+      bend: -0.35 * side,
+      lit: side,
+    }))
+  }
+  return out
+}
+
+/** Broad leaves down a string: two at every joint, a little askew, and one at
+ *  the tip. */
+function pairs(kind: Extract<Kind, { form: 'trail' }>, string: readonly Pt[], n: number, dry: number): Leaf[] {
+  const out: Leaf[] = []
+  let gone = 0
+  let next = kind.every * (0.5 + (n % 3) * 0.2)
+  let joint = 0
+  for (let i = 1; i < string.length; i++) {
+    const [x, y] = string[i]!
+    gone += Math.hypot(x - string[i - 1]![0], y - string[i - 1]![1])
+    const last = i === string.length - 1
+    if (gone < next && !last) continue
+    next = gone + kind.every
+    joint++
+    const along = heading(string, i)
+    // Smaller towards the tip, where the leaves are young.
+    const length = kind.length * (1.04 - (0.3 * i) / string.length)
+    for (const side of last ? ([1] as const) : ([-1, 1] as const)) {
+      const open = last ? 6 : 50 + ((joint * 5 + n * 3 + side) % 4) * 6
+      out.push(
+        makeLeaf(kind, {
+          x,
+          y,
+          dir: along + side * open * (1 - 0.45 * dry),
+          length,
+          width: [kind.width, kind.width * (side > 0 ? 0.85 : 1)],
+          bend: -0.2 * side,
+          lit: side,
+        }),
+      )
+    }
+  }
+  return out
+}
+
+function growTrail(kind: Extract<Kind, { form: 'trail' }>, look: number, dry: number, packet: boolean): Plant {
   const stems: Pt[][] = []
   const leaves: Leaf[] = []
-  STRINGS.forEach(([ex, ey, cx, cy], n) => {
+  const falls = kind.needles ? FALLS : BROAD_FALLS
+  const strings = packet ? [...falls, ...(kind.needles ? FRONT : FRONT.slice(1))] : falls
+  strings.forEach(([ex, ey, cx, cy], n) => {
     // Each next one hangs a little differently: mirrored, and longer or
     // shorter on one side.
     const flip = look % 2 === 0
     const at = (x: number) => (flip ? 400 - x : x)
-    const hang = ey > 300 ? ((n + look) % 3) * -16 * (look > 1 ? 1 : 0) : 0
+    const hang = look > 1 && ey > 300 ? ((n + look) % 3) * -16 : 0
+    // A broad leaf at the tip reaches further down than a needle.
+    const tip = kind.needles ? 0 : 36 - kind.length
     const string = stemCurve(
-      [200, 338],
+      [200, 338 - STOOL],
       [at(cx), cy + dry * 14],
-      [at(lerp(ex, 200 + (ex - 200) * 0.86, dry)), ey + hang + dry * (ey < 300 ? 70 : 12)],
-      28,
+      [at(lerp(ex, 200 + (ex - 200) * 0.86, dry)), ey + hang + tip],
+      60,
     )
     stems.push(string)
-    for (let i = 6; i < string.length; i += kind.every) {
-      const [x, y] = string[i]!
-      const along = heading(string, i)
-      for (const side of [-1, 1] as const) {
-        leaves.push(
-          makeLeaf(kind, {
-            x,
-            y,
-            dir: along + side * (62 - dry * 30),
-            length: kind.length - i * 0.35,
-            width: [kind.width, kind.width * (side > 0 ? 0.8 : 1)],
-            bend: 0.2 * side,
-            lit: side,
-          }),
-        )
-      }
-    }
+    if (kind.needles) needles(string, n, kind.every).forEach((spec) => leaves.push(makeLeaf(kind, spec(kind.length, kind.width, dry))))
+    else leaves.push(...pairs(kind, string, n, dry))
   })
   return { stems, leaves }
 }
@@ -232,12 +313,12 @@ function growFronds(kind: Extract<Kind, { form: 'feather' | 'hand' }>, look: num
   return { stems, leaves }
 }
 
-function grow(kind: Kind, look: number, dry: number): Plant {
+function grow(kind: Kind, look: number, dry: number, packet: boolean): Plant {
   switch (kind.form) {
     case 'leaves':
       return growLeaves(kind, look, dry)
     case 'trail':
-      return growTrail(kind, look, dry)
+      return growTrail(kind, look, dry, packet)
     default:
       return growFronds(kind, look, dry)
   }
@@ -256,6 +337,7 @@ function patches(leaf: Leaf, pattern: Pattern, green: Green, nth: number, rnd: (
     const pair = pattern.colors[Math.floor(rnd() * pattern.colors.length)]!
     return side === leaf.lit ? pair[0] : pair[1]
   }
+  const lowest = () => (leaf.at(0.5, 0.8, 1)[1] > leaf.at(0.5, 0.8, -1)[1] ? 1 : -1)
   const either = () => (rnd() < 0.5 ? -1 : 1)
   const whole = (side: number) => path([...leaf.sides[side < 0 ? 0 : 1].edge, ...[...leaf.midrib].reverse()], true)
   const band = (q0: number, q1: number, p0: number, p1: number, side: number, n = 9) =>
@@ -295,6 +377,56 @@ function patches(leaf: Leaf, pattern: Pattern, green: Green, nth: number, rnd: (
         out.push([fleck(side, 1.35), pick(side)])
       }
       break
+    case 'half': {
+      const side = nth % 4 === 3 ? -lowest() : lowest()
+      const [pale, second = pale] = pattern.colors
+      const shade = (pair: typeof pale, on: number) => pair![on === leaf.lit ? 0 : 1]
+      out.push([whole(side), shade(pale, side)])
+      // Streaks run the length of the leaf, never across it.
+      out.push([band(0.34, 0.9, 0.03, 0.2 + rnd() * 0.12, -side, 20), shade(second, -side)])
+      if (nth % 2) out.push([band(0.42, 0.78, 0.45, 0.56, -side, 20), shade(second, -side)])
+      if (nth % 3 === 0) out.push([band(0.3, 0.5, 0, 0.42, side, 12), side === leaf.lit ? green[0] : green[1]])
+      break
+    }
+    case 'lower': {
+      const side = lowest()
+      out.push([whole(side), pick(side)])
+      // Every other leaf has some green left, in streaks along the veins.
+      if (nth % 2 === 1) {
+        for (const q of [0.5, 0.6, 0.71]) {
+          out.push([band(q, q + 0.006, 0.12, 0.6 + rnd() * 0.3, side), side === leaf.lit ? green[0] : green[1]])
+        }
+      }
+      break
+    }
+    case 'mottle': {
+      // Blotches with a ragged edge, spread over both halves alike.
+      for (let k = 0; k < 14; k++) {
+        const side = k % 2 ? 1 : -1
+        const q = 0.08 + ((k >> 1) / 7) * 0.84 + rnd() * 0.05
+        const p = 0.04 + rnd() * 0.6
+        const w = 0.045 + rnd() * 0.045
+        const h = 0.26 + rnd() * 0.24
+        const ring = Array.from({ length: 11 }, (_, i) => {
+          const t = (i / 11) * Math.PI * 2
+          const r = 0.6 + rnd() * 0.6
+          return leaf.at(q + Math.cos(t) * w * r, Math.min(0.97, Math.max(0, p + h / 2 + (Math.sin(t) * h * r) / 1.6)), side)
+        })
+        out.push([path(ring, true), pick(side)])
+      }
+      for (let k = 0; k < 16; k++) {
+        const side = either()
+        out.push([fleck(side, 0.8), pick(side)])
+      }
+      break
+    }
+    case 'marble': {
+      const pale = lowest()
+      out.push([whole(pale), pick(pale)])
+      for (let k = 0; k < 9; k++) out.push([fleck(-pale), pick(-pale)])
+      for (let k = 0; k < 9; k++) out.push([fleck(pale), pale === leaf.lit ? green[0] : green[1]])
+      break
+    }
     case 'sector': {
       const look = (nth + Math.floor(rnd() * 2)) % 4
       const side = either()
@@ -335,29 +467,36 @@ function patches(leaf: Leaf, pattern: Pattern, green: Green, nth: number, rnd: (
 export const PACKET_RATIO = 0.93
 /** Where it stops: just above the rim of the pot. */
 const GROUND = 334
+const HANGING_GROUND = 452
 
 /** The window on a packet. A small plant is brought closer and a wide one runs
  *  off the edges a little, so fourteen packets look like one series. */
-function packetWindow(leaves: readonly Leaf[]): string {
+function packetWindow(leaves: readonly Leaf[], hangs: boolean): string {
+  // One that hangs has its leaves below the rim, so its picture goes on down.
+  const ground = hangs ? HANGING_GROUND : GROUND
   let half = 0
-  let top = GROUND
+  let top = ground
   for (const leaf of leaves) {
     for (const [x, y] of leaf.sides.flatMap((side) => side.edge)) {
-      if (y > GROUND) continue
+      if (y > ground) continue
       half = Math.max(half, Math.abs(x - 200))
       top = Math.min(top, y)
     }
   }
-  const width = Math.min(390, Math.max(250, half * 2.08, (GROUND - top + 22) / PACKET_RATIO))
+  const width = Math.min(390, Math.max(250, half * 2.08, (ground - top + 22) / PACKET_RATIO))
   const height = width * PACKET_RATIO
-  return [200 - width / 2, GROUND - height, width, height].map(round).join(' ')
+  // It has no soil to stand on either: it hangs in the middle.
+  const foot = hangs ? ground + (height - (ground - top)) / 2 : ground
+  return [200 - width / 2, foot - height, width, height].map(round).join(' ')
 }
 
 /** The whole drawing, as the text of an SVG file. */
 export function draw({ kind: id, patterns, nth, seed, thirsty = false, packet = false, night = false }: Drawing): string {
   const kind = KINDS[id]
+  const hangs = kind.form === 'trail'
+  const fine = kind.form === 'trail' && kind.needles === true
   const look = ((nth - 1) % 4) + 1
-  const plant = grow(kind, look, thirsty ? DROOP : 0)
+  const plant = grow(kind, look, thirsty ? DROOP : 0, packet)
   const rnd = chance(seed)
   const evening = night && !packet
   const worn = kind.own ? [kind.own, ...patterns] : patterns
@@ -385,20 +524,33 @@ export function draw({ kind: id, patterns, nth, seed, thirsty = false, packet = 
     fill('M152 362H248L247 369H153Z', dark)
   }
 
-  line(plant.stems.map((stem) => path(stem)).join(''), thirsty ? DRY_STEM : (kind.stem ?? STEM), 4.4)
-  if (!kind.potInFront && !packet) pot()
+  line(plant.stems.map((stem) => path(stem)).join(''), thirsty ? DRY_STEM : (kind.stem ?? STEM), fine ? 2.6 : hangs ? 3.2 : 4.4)
+  if (!packet && hangs) {
+    fill('M160 306H172L156 446H146Z', '#8a6242')
+    fill('M228 306H240L254 446H244Z', '#75523a')
+    fill('M155 384H245V392H155Z', '#75523a')
+    fill('M146 296H254V308H146Z', '#a67a54')
+    svg += `<g transform="translate(0 ${-STOOL})">`
+    pot()
+    svg += '</g>'
+  } else if (!kind.potInFront && !packet) pot()
+  // Hundreds of needles: each in as few points as it can do with, or one
+  // plant weighs as much as five.
+  const thinned = (points: readonly Pt[]) =>
+    fine ? points.filter((_, k) => k % 6 === 0 || k === points.length - 1) : points
   plant.leaves.forEach((leaf, i) => {
     const green = greens[i % greens.length]!
     const [left, right] = leaf.sides
-    fill(path([...left.edge, ...[...right.edge].reverse()], true) + leaf.holes.map((h) => path(h, true)).join(''), green[0])
+    fill(path([...thinned(left.edge), ...[...thinned(right.edge)].reverse()], true) + leaf.holes.map((h) => path(h, true)).join(''), green[0])
     const shaded = leaf.sides.find((side) => side.side !== leaf.lit)!
     if (leaf.holes.length === 0 && leaf.midrib.length > 0) {
-      fill(path([...shaded.edge, ...[...leaf.midrib].reverse()], true), green[1])
+      fill(path([...thinned(shaded.edge), ...[...thinned(leaf.midrib)].reverse()], true), green[1])
     }
     fill(leaf.sides.flatMap((side) => side.bands.map((b) => path(b, true))).join(''), green[1])
     for (const pattern of all) for (const [d, color] of patches(leaf, pattern, green, i, rnd)) fill(d, color)
     const thin = leaf.small ? 0.6 : 1
-    // Feathered leaves are too narrow for side veins.
+    // Feathered leaves and needles are too narrow for veins.
+    if (fine) return
     if (kind.form !== 'feather' && kind.form !== 'hand') {
       line(leaf.sides.flatMap((side) => side.veins.map((v) => path(v))).join(''), green[2], kind.vein * thin)
     }
@@ -406,6 +558,6 @@ export function draw({ kind: id, patterns, nth, seed, thirsty = false, packet = 
   })
   if (kind.potInFront && !packet) pot()
 
-  const view = packet ? packetWindow(plant.leaves) : `10 -18 ${DRAWING_WIDTH} ${DRAWING_HEIGHT}`
+  const view = packet ? packetWindow(plant.leaves, hangs) : `10 -18 ${DRAWING_WIDTH} ${DRAWING_HEIGHT}`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}">${svg}</svg>`
 }

@@ -14,9 +14,11 @@ export type Green = readonly [light: string, dark: string, vein: string]
 
 /** A pattern over the green: `sector` is halves and wedges between the veins,
  *  `splash` is flecks, `edge` a margin, `core` a pale heart, and `white` a
- *  leaf that is pale all over with the green left in streaks. */
+ *  leaf that is pale all over with the green left in streaks. `half` is one
+ *  clean half and streaks of a second colour on the other, `lower` always the half that hangs lowest, `marble` that
+ *  same half and flecks that run into each other, and `mottle` blotches all over. */
 export type Pattern = {
-  as: 'sector' | 'splash' | 'edge' | 'core' | 'white'
+  as: 'sector' | 'splash' | 'edge' | 'core' | 'white' | 'half' | 'lower' | 'marble' | 'mottle'
   /** Pairs of lit and shaded colour. More than one is a tricolor. */
   colors: ReadonlyArray<readonly [lit: string, shaded: string]>
 }
@@ -51,8 +53,9 @@ type Base = {
 export type Kind = Base &
   (
     | { form: 'leaves'; leaves: readonly LeafAt[] }
-    /** Hanging over the pot in strings. */
-    | { form: 'trail'; length: number; width: number; every: number }
+    /** Hanging over the pot in strings, with a pair of leaves every so many
+     *  units down. `needles` is one with thin leaves, close together. */
+    | { form: 'trail'; length: number; width: number; every: number; needles?: boolean }
     | {
         form: 'feather'
         length: number
@@ -280,6 +283,35 @@ const ALL = {
       [202, 102, 2, 152, 1, 0.95, 0.06],
     ],
   },
+  'alocasia-golden-latte': {
+    label: 'Alocasia cuprea ‘Golden Latte’',
+    form: 'leaves',
+    shape: 'shield',
+    greens: greens('#c2a456 #a98c45 #d3e07a', '#c9a271 #b0895a #cfd879', '#b7a24c #9d893c #cddc72'),
+    vein: 1.7,
+    pot: 'blue',
+    own: { as: 'mottle', colors: [['#35502a', '#263c1e'], ['#455c2c', '#344821']] },
+    leaves: [
+      [112, 176, -30, 116, 0.8, 1.05, 0.15],
+      [290, 160, 32, 122, 1.05, 0.82, -0.15],
+      [202, 102, 2, 162, 1.15, 1.1, 0.05],
+    ],
+  },
+  'alocasia-azlanii': {
+    label: 'Alocasia azlanii',
+    form: 'leaves',
+    shape: 'shield',
+    greens: greens('#4a2f3c #37212c #c98a9c', '#33433a #25322b #b9808f', '#5a3443 #442632 #d596a7'),
+    vein: 2,
+    pot: 'sand',
+    ribbed: true,
+    leaves: [
+      [112, 172, -34, 126, 0.68, 0.84, 0.2],
+      [292, 160, 34, 130, 0.84, 0.68, -0.2],
+      [202, 92, 3, 160, 0.84, 0.78, 0.08],
+      [150, 262, -46, 74, 0.7, 0.84, 0.15],
+    ],
+  },
   'alocasia-lauterbachiana': {
     label: 'Alocasia lauterbachiana',
     form: 'leaves',
@@ -320,6 +352,33 @@ const ALL = {
       [294, 144, 30, 126, 1, 0.78, -0.3],
       [202, 84, 4, 156, 1, 0.92, 0.12],
       [276, 246, 42, 86, 1, 0.7, -0.25],
+    ],
+  },
+  'anthurium-hobgoblin': {
+    label: 'Anthurium ‘Hobgoblin’',
+    form: 'leaves',
+    shape: 'cloak',
+    greens: greens('#263f31 #1b2f24 #8f8468', '#2e4a3a #22382b #998e71', '#20362a #16271d #a08c70'),
+    vein: 1.3,
+    pot: 'terracotta',
+    leaves: [
+      [108, 152, -16, 134, 0.62, 0.8, -0.15],
+      [292, 144, 16, 138, 0.8, 0.6, 0.15],
+      [200, 104, -2, 176, 1, 1, 0.04],
+    ],
+  },
+  'anthurium-pterodactyl': {
+    label: 'Anthurium ‘Pterodactyl’',
+    form: 'leaves',
+    shape: 'plump',
+    greens: greens('#3f7c45 #2f6537 #a5cf86', '#5a9450 #467d41 #b9dc97', '#2f6b3e #235630 #93c277'),
+    vein: 2.4,
+    pot: 'blue',
+    leaves: [
+      [122, 146, -40, 84, 0.62, 0.95, 0.2],
+      [282, 92, 34, 104, 1, 0.72, -0.2],
+      [196, 156, -3, 158, 1, 0.96, 0.05],
+      [296, 246, 48, 62, 0.95, 0.6, -0.2],
     ],
   },
   'anthurium-clarinervium': {
@@ -558,6 +617,24 @@ const ALL = {
       [312, 126, 28, 254, 1.3, 1.3, -0.5],
     ],
   },
+  aspidistra: {
+    label: 'Aspidistra elatior',
+    form: 'leaves',
+    shape: 'blade',
+    greens: greens('#3a7548 #2a5a38 #8fbd8a', '#478553 #356a42 #9dc996', '#30663f #224d30 #82b07f'),
+    vein: 1,
+    pot: 'terracotta',
+    upright: true,
+    potInFront: true,
+    leaves: [
+      [190, 344, -154, 226, 1, 1.1, 0.3],
+      [210, 344, 155, 220, 1.1, 1, -0.3],
+      [194, 344, -164, 288, 1, 1.1, 0.2],
+      [206, 344, 163, 278, 1.1, 1, -0.2],
+      [200, 344, -178, 322, 1.1, 1, 0.05],
+      [204, 344, 170, 206, 1, 1, -0.1],
+    ],
+  },
   calathea: {
     label: 'Calathea',
     form: 'leaves',
@@ -717,7 +794,7 @@ const ALL = {
     pot: 'terracotta',
     length: 50,
     width: 1,
-    every: 5,
+    every: 36,
   },
   'hoya-lisa': {
     label: 'Hoya ‘Lisa’',
@@ -729,7 +806,7 @@ const ALL = {
     own: { as: 'core', colors: [['#e6d873', '#d2c258']] },
     length: 62,
     width: 1.3,
-    every: 8,
+    every: 46,
   },
   'hoya-flamingo-dream': {
     label: 'Hoya ‘Flamingo Dream’',
@@ -741,7 +818,7 @@ const ALL = {
     own: { as: 'sector', colors: [['#f2b9bd', '#e6a2a9'], ['#f6efd8', '#e6ddc0']] },
     length: 56,
     width: 1,
-    every: 7,
+    every: 42,
   },
   'hoya-kerrii': {
     label: 'Hoya kerrii',
@@ -752,18 +829,19 @@ const ALL = {
     pot: 'ochre',
     length: 46,
     width: 1,
-    every: 8,
+    every: 42,
   },
   'hoya-linearis': {
     label: 'Hoya linearis',
     form: 'trail',
     shape: 'leafy',
-    greens: greens('#3f7a52 #2f6243 #a9cfa0', '#4d8a57 #3a6f49 #b9d9a6', '#2f6b4f #235440 #9cc7a0'),
+    greens: greens('#5f8f52 #4a7541 #a9cfa0', '#6f9e5e #57834b #b9d9a6', '#52814a #3f683a #9cc7a0'),
     vein: 0.8,
-    pot: 'sand',
-    length: 42,
-    width: 0.42,
-    every: 3,
+    pot: 'terracotta',
+    length: 36,
+    width: 0.33,
+    every: 10,
+    needles: true,
   },
   'hoya-polyneura': {
     label: 'Hoya polyneura',
@@ -774,7 +852,7 @@ const ALL = {
     pot: 'blue',
     length: 58,
     width: 0.95,
-    every: 7,
+    every: 42,
   },
   'hoya-polyneura-albomarginata': {
     label: 'Hoya polyneura ‘Albomarginata’',
@@ -786,7 +864,7 @@ const ALL = {
     own: { as: 'edge', colors: [['#f6f1dc', '#e4dfc4']] },
     length: 58,
     width: 0.95,
-    every: 7,
+    every: 42,
   },
   'hoya-polyneura-inner': {
     label: 'Hoya polyneura ‘Inner Variegated’',
@@ -798,7 +876,7 @@ const ALL = {
     own: { as: 'core', colors: [['#f3ebae', '#e0d78f']] },
     length: 58,
     width: 0.95,
-    every: 7,
+    every: 42,
   },
   monstera: {
     label: 'Monstera deliciosa',
@@ -1085,6 +1163,77 @@ const ALL = {
       [186, 206, -6, 84, 1, 0.95, 0.05],
     ],
   },
+  'scindapsus-junjung-buih': {
+    label: 'Scindapsus pictus ‘Junjung Buih’',
+    form: 'leaves',
+    shape: 'heart',
+    greens: greens('#4f8a3a #3c7230 #86b066', '#5f9a42 #4a8036 #97bf74', '#437c37 #32642c #78a45d'),
+    vein: 1,
+    pot: 'terracotta',
+    own: { as: 'lower', colors: [['#f7f0bd', '#eee5a8']] },
+    leaves: [
+      [174, 62, -58, 112, 1.18, 0.76, 0.15],
+      [222, 112, 58, 122, 0.78, 1.18, -0.15],
+      [170, 164, -44, 108, 1.18, 0.8, 0.15],
+      [226, 216, 52, 122, 0.78, 1.18, -0.15],
+      [168, 244, -56, 114, 1.18, 0.76, 0.15],
+    ],
+  },
+  'scindapsus-pictus': {
+    label: 'Scindapsus pictus',
+    form: 'leaves',
+    shape: 'heart',
+    greens: greens('#a9bfa2 #8fa88a #4d6f55', '#b8cbae #9db496 #587a5f', '#9bb397 #829c80 #456650'),
+    vein: 1.1,
+    pot: 'terracotta',
+    own: { as: 'mottle', colors: [['#3f6549', '#30523c']] },
+    leaves: [
+      [122, 130, -38, 104, 0.85, 1, 0.25],
+      [284, 160, 38, 108, 1, 0.82, -0.25],
+      [200, 78, 8, 116, 1, 0.9, 0.1],
+      [118, 236, -46, 84, 0.8, 1, 0.2],
+      [270, 256, 48, 74, 1, 0.78, -0.2],
+      [190, 204, -6, 88, 1, 0.95, 0.05],
+    ],
+  },
+  'scindapsus-blue-albo': {
+    label: 'Scindapsus hederaceus ‘Blue Albo’',
+    form: 'leaves',
+    shape: 'slim',
+    greens: greens('#437d4c #336540 #6a9c6c', '#4f8a54 #3e7146 #78a977', '#3a6f4b #2b583c #5f9068'),
+    vein: 0.7,
+    pot: 'ochre',
+    // The pale half, and the silver blue between it and the green.
+    own: { as: 'half', colors: [['#f6f0c0', '#ebe4ac'], ['#a9c8b8', '#94b5a5']] },
+    leaves: [
+      [172, 232, -40, 106, 1.2, 0.95, 0.2],
+      [232, 190, 42, 116, 0.95, 1.2, -0.2],
+      [168, 142, -42, 116, 1.2, 0.95, 0.2],
+      [230, 98, 42, 112, 0.95, 1.2, -0.2],
+      [186, 50, -34, 94, 1.15, 0.95, 0.2],
+    ],
+  },
+  'scindapsus-unicorn': {
+    label: 'Scindapsus ‘Unicorn’',
+    form: 'leaves',
+    shape: 'plump',
+    greens: greens('#3b7549 #2b5b38 #8fb286', '#478253 #356942 #9cbd91', '#306740 #224d30 #83a77b'),
+    vein: 0.8,
+    pot: 'blue',
+    own: { as: 'marble', colors: [['#f1edbb', '#e3dca2'], ['#f5f1d6', '#e6e1c2']] },
+    // A climber: small round leaves, one over the other all the way up. Listed
+    // from the soil, so each hangs over the one below it.
+    leaves: [
+      [176, 262, -30, 78, 1.1, 0.72, 0.1],
+      [226, 238, 32, 80, 0.72, 1.1, -0.1],
+      [172, 194, -32, 80, 1.1, 0.72, 0.1],
+      [228, 164, 30, 78, 0.72, 1.1, -0.1],
+      [174, 124, -30, 76, 1.1, 0.72, 0.1],
+      [226, 94, 32, 72, 0.72, 1.1, -0.1],
+      [178, 58, -34, 66, 1.1, 0.72, 0.1],
+      [214, 28, 26, 54, 0.72, 1.1, -0.1],
+    ],
+  },
   strelitzia: {
     label: 'Strelitzia nicolai',
     form: 'leaves',
@@ -1099,6 +1248,20 @@ const ALL = {
       [164, 194, -162, 206, 0.95, 1.05, 0.096],
       [242, 192, 162, 206, 1.05, 0.95, -0.096],
     ],
+  },
+  'zamioculcas-raven': {
+    label: 'Zamioculcas ‘Raven’',
+    form: 'feather',
+    shape: 'leafy',
+    greens: greens('#2b4435 #1c3025 #5f7b69', '#355040 #243b2e #6c8a76', '#243a2d #17281e #54705f'),
+    vein: 1,
+    pot: 'sand',
+    stem: '#66784f',
+    length: 50,
+    width: 0.95,
+    fronds: [[68, 150], [136, 60], [214, 30], [282, 86], [338, 178]],
+    pairs: 7,
+    spread: 44,
   },
 } satisfies Record<string, Kind>
 
@@ -1127,7 +1290,9 @@ const RULES: ReadonlyArray<readonly [RegExp, KindId]> = [
   [/black velvet|reginula/, 'alocasia-black-velvet'],
   [/sinuata/, 'alocasia-sinuata'],
   [/suhirmaniana/, 'alocasia-suhirmaniana'],
-  [/cuprea|azlanii/, 'alocasia-cuprea'],
+  [/golden latte/, 'alocasia-golden-latte'],
+  [/azlanii/, 'alocasia-azlanii'],
+  [/cuprea/, 'alocasia-cuprea'],
   [/lauterbachiana/, 'alocasia-lauterbachiana'],
   [/sanderiana|polly|amazonica/, 'alocasia-sanderiana'],
   [/alocasia|colocasia|caladium|syngonium/, 'alocasia'],
@@ -1149,6 +1314,8 @@ const RULES: ReadonlyArray<readonly [RegExp, KindId]> = [
   [/metallicum/, 'anthurium-metallicum'],
   [/dressleri/, 'anthurium-dressleri'],
   [/radicans/, 'anthurium-radicans'],
+  [/hobgoblin/, 'anthurium-hobgoblin'],
+  [/pterodactyl/, 'anthurium-pterodactyl'],
   [/anthurium/, 'anthurium-crystallinum'],
 
   [/global green/, 'epipremnum-global-green'],
@@ -1184,12 +1351,18 @@ const RULES: ReadonlyArray<readonly [RegExp, KindId]> = [
   [/decursiva/, 'rhaphidophora-decursiva'],
   [/rhaphidophora/, 'rhaphidophora-tetrasperma'],
   [/ghost|moonlight/, 'scindapsus-moonlight'],
+  [/scindapsus.*blue albo/, 'scindapsus-blue-albo'],
+  [/scindapsus.*unicorn/, 'scindapsus-unicorn'],
+  [/scindapsus.*buih/, 'scindapsus-junjung-buih'],
+  [/scindapsus.*pictus/, 'scindapsus-pictus'],
   [/scindapsus/, 'scindapsus'],
 
   [/aglaonema|dieffenbachia|spathiphyllum/, 'aglaonema'],
   [/calathea|goeppertia|maranta|ctenanthe|stromanthe/, 'calathea'],
-  [/sansevieria|dracaena (trifasciata|masoniana|cylindrica|angolensis)|aspidistra/, 'sansevieria'],
+  [/sansevieria|dracaena (trifasciata|masoniana|cylindrica|angolensis)/, 'sansevieria'],
+  [/aspidistra/, 'aspidistra'],
   [/dracaena|cordyline|yucca|beaucarnea|chlorophytum/, 'dracaena'],
+  [/zamioculcas.*raven/, 'zamioculcas-raven'],
   [/dypsis|chamaedorea|howea|zamioculcas|areca|chrysalidocarpus/, 'dypsis'],
   [/pachira|schefflera/, 'pachira'],
   [/pilea|peperomia/, 'pilea'],

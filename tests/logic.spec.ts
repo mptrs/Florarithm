@@ -6,6 +6,7 @@
  * discover wrong.
  */
 
+import { kindOf } from '../src/art/kinds'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -1625,6 +1626,24 @@ test.describe('type', () => {
       rest: "'Dragon Scale'",
     })
   })
+})
+
+test('a wish with a drawing of its own does not get the one of its genus', () => {
+  const kind = (genus: string, species: string, cultivar = '') =>
+    kindOf({ genus, species, cross: '', cultivar })
+  expect(kind('Scindapsus', 'pictus', 'Junjung Buih')).toBe('scindapsus-junjung-buih')
+  expect(kind('Scindapsus', 'pictus', 'Exotica')).toBe('scindapsus-pictus')
+  expect(kind('Scindapsus', 'hederaceus', 'Blue Albo')).toBe('scindapsus-blue-albo')
+  expect(kind('Scindapsus', '', 'Unicorn')).toBe('scindapsus-unicorn')
+  expect(kind('Scindapsus', 'treubii', 'Dark Form')).toBe('scindapsus')
+  expect(kind('Alocasia', '', 'Green Unicorn')).toBe('alocasia-green-unicorn')
+  expect(kind('Alocasia', 'azlanii')).toBe('alocasia-azlanii')
+  expect(kind('Alocasia', 'cuprea', 'Golden Latte')).toBe('alocasia-golden-latte')
+  expect(kind('Alocasia', 'cuprea')).toBe('alocasia-cuprea')
+  expect(kind('Anthurium', '', 'Hobgoblin')).toBe('anthurium-hobgoblin')
+  expect(kind('Anthurium', '', 'Pterodactyl')).toBe('anthurium-pterodactyl')
+  expect(kind('Zamioculcas', 'zamiifolia', 'Raven')).toBe('zamioculcas-raven')
+  expect(kind('Aspidistra', 'elatior')).toBe('aspidistra')
 })
 
 test.describe('the evening', () => {

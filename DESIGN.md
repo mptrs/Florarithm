@@ -341,6 +341,8 @@ wins; "Follow the name" lets go of it again.
 - **Watered today**: a shadow in lists, so what is left stands out. On its own
   page a plant keeps its colour.
 - **Asleep or gone**: a shadow, and a word that says which.
+- **One that hangs** (`trail` in `kinds.ts`, every Hoya): its pot stands on a
+  stool, so the strings have somewhere to fall.
 - **A wish**: in full colour on the front of a seed packet, without a pot
   (`packet` in `draw.ts`). Its paper is the next paint in line and never
   changes, whatever its place. It is a shadow only beside plants you have.
