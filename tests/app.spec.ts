@@ -70,6 +70,16 @@ async function pick(page: Page, kind: string) {
   await page.getByRole('dialog').getByRole('radio', { name: kind, exact: true }).click()
 }
 
+/**
+ * Save a repot, and wait for the sheet to close: that is when all of it is
+ * written. Going to the address you are already at loads the page again, and
+ * doing that sooner cuts off the plant's new system and its weeks in pon.
+ */
+async function saveRepot(page: Page) {
+  await page.getByRole('button', { name: 'Save repot' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
 /** Attach a picture and file it as an entry of its own. */
 async function addPhoto(page: Page, buffer: Buffer, name = 'plant.png') {
   await openLogSheet(page)
@@ -352,6 +362,8 @@ test('settling in: skipping it and making it longer are both a press back', asyn
   await page.goto(`#edit/${code}/came`)
   await page.getByRole('checkbox', { name: 'From tissue culture' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
+  // Written once the sheet is gone; loading the page before that loses it.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await page.goto(`#p=${code}`)
   const skip = main(page).getByRole('button', { name: 'Already used to the air', exact: true })
@@ -597,7 +609,7 @@ test('off soil into passive hydro, the weeks of water from the top are ticked fo
   const intoPon = page.getByRole('checkbox', { name: 'Settle into pon' })
   await page.getByRole('radio', { name: 'Soil' }).click()
   await expect(intoPon).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('button', { name: 'Save repot' }).click()
+  await saveRepot(page)
 
   // Then off soil into passive hydro: ticked, and unticked again if it goes back.
   await page.goto(`#p=${code}`)
@@ -608,7 +620,7 @@ test('off soil into passive hydro, the weeks of water from the top are ticked fo
   await page.getByRole('radio', { name: 'Soil' }).click()
   await expect(intoPon).toHaveAttribute('aria-checked', 'false')
   await page.getByRole('radio', { name: 'Passive hydro' }).click()
-  await page.getByRole('button', { name: 'Save repot' }).click()
+  await saveRepot(page)
 
   await page.goto(`#p=${code}`)
   await expect(main(page).getByText('Water from the top')).toBeVisible()
