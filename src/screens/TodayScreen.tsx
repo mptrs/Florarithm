@@ -495,7 +495,10 @@ function RoomBody({
   beside?: boolean
 } & Acts) {
   const left = stillDue(room)
-  const [open, setOpen] = useState(room.due.length === 0)
+  const [open, setOpen] = useState(false)
+  // Nothing owed, nothing to fold the rest under. Read as the room is now: the
+  // last plant found still moist leaves while you are standing in it.
+  const restShown = open || room.due.length === 0
   const many = room.due.length > 1
 
   const shelf = (members: readonly Stood[], more?: ReactNode) => (
@@ -557,7 +560,7 @@ function RoomBody({
             </Fold>
           </div>
         ) : null}
-        {open && room.rest.length > 0 ? shelf(room.rest) : null}
+        {restShown && room.rest.length > 0 ? shelf(room.rest) : null}
       </div>
 
       {many && left.length > 0 ? (

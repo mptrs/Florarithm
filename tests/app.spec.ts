@@ -1309,7 +1309,11 @@ test('a late plant still moist is left for later, and taken back from there', as
   await page.reload()
 
   await expect(page.getByRole('heading', { name: '1 plant needs water' })).toBeVisible()
-  await main(page).getByRole('button', { name: 'About Gruyère' }).first().click()
+  // From inside its room, which it is the only one to keep open.
+  await main(page).getByRole('link', { name: /^No place/ }).click()
+  await expect(page).toHaveURL(/#today\/.+/)
+  const about = main(page).getByRole('button', { name: 'About Gruyère' })
+  await about.click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('3 days late')
 
@@ -1320,7 +1324,13 @@ test('a late plant still moist is left for later, and taken back from there', as
   // Not a watering: the days still count on.
   await expect(dialog).toContainText('10 days ago')
 
+  // The room is not left empty: the plant stands there with its next day.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(about).toContainText(`Moist, ${weekday(4)}`)
+
   // Taken back, it is as late as it was.
+  await about.click()
   await dialog.getByRole('button', { name: 'Undo' }).click()
   await expect(dialog).toContainText('3 days late')
 })
