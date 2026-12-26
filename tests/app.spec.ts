@@ -467,6 +467,8 @@ test('beside the list a room that is done closes, and the next thirsty one opens
   test.skip(isPhone(page), 'a phone folds its rooms in place')
   await addPlant(page, 'Monstera deliciosa', 'Kaas', 'Living room')
   await addPlant(page, 'Hoya carnosa', 'Nore', 'Bedroom')
+  // The waits are skipped over, not sat out: together they are half a minute.
+  await page.clock.install()
   await page.goto('#today')
   await main(page).getByRole('link', { name: /^Living room/ }).click()
 
@@ -476,14 +478,15 @@ test('beside the list a room that is done closes, and the next thirsty one opens
   await expect(onShelf(page, 'Kaas')).toHaveAttribute('aria-pressed', 'true')
 
   // Not while the mouse is moving.
-  for (let i = 0; i < 7; i++) {
-    await page.waitForTimeout(1000)
+  for (let i = 0; i < 3; i++) {
+    await page.clock.fastForward(2500)
     await page.mouse.move(600 + i * 5, 500)
   }
   await expect(room('Living room')).toBeVisible()
 
   // Then the round goes on by itself.
-  await expect(room('Bedroom')).toBeVisible({ timeout: 8000 })
+  await page.clock.fastForward(5000)
+  await expect(room('Bedroom')).toBeVisible()
   await expect(page).not.toHaveURL(/#today$/)
   await expect(undoLiving).toBeVisible()
 
@@ -492,7 +495,7 @@ test('beside the list a room that is done closes, and the next thirsty one opens
   // It has had its water, and does not drink a second time.
   await expect(onShelf(page, 'Kaas')).toBeVisible()
   await expect(page.locator('[data-pouring]')).toHaveCount(0)
-  await page.waitForTimeout(6000)
+  await page.clock.fastForward(6000)
   await expect(room('Living room')).toBeVisible()
   await page.reload()
   await expect(room('Bedroom')).toBeVisible()
@@ -505,7 +508,9 @@ test('beside the list a room that is done closes, and the next thirsty one opens
   // With nobody left, who is next.
   await main(page).getByRole('button', { name: 'Water Kaas' }).click()
   await onShelf(page, 'Nore').click()
-  await expect(page.getByRole('heading', { name: 'Next in line' })).toBeVisible({ timeout: 9000 })
+  await expect(page.getByRole('heading', { name: 'All watered' })).toBeVisible()
+  await page.clock.fastForward(5000)
+  await expect(page.getByRole('heading', { name: 'Next in line' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Bedroom.*Watered/ })).toBeVisible()
 })
 
