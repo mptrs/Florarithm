@@ -12,7 +12,8 @@
  * your place in the round.
  *
  * On a phone a room that is done folds to one line, once no can is left
- * standing: until then nothing moves under your thumb.
+ * standing: until then nothing moves under your thumb. From `md` it folds a
+ * few seconds after its last plant drank, and the next thirsty room opens.
  *
  * What is not due is out of the way: folded under each room, and the rooms
  * with nothing owed folded under the lot. Everything else that is owed today —
@@ -23,7 +24,7 @@
  * fills the rest.
  */
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { livePlants } from '~/data/selectors'
 import { useStore } from '~/data/store'
 import type { Plant } from '~/data/types'
@@ -44,7 +45,7 @@ import { daysSince } from '~/lib/date'
 import { plural } from '~/lib/format'
 import { useWide } from '~/lib/media'
 import { useHeld } from '~/lib/remembered'
-import { navigate, NO_ROOM, redirect, routes } from '~/lib/router'
+import { canGoBack, navigate, NO_ROOM, redirect, routes } from '~/lib/router'
 import { useToday } from '~/lib/today'
 import { useTodayAfter } from '~/lib/todayAfter'
 import { Banner } from '~/ui/Banner'
@@ -585,9 +586,71 @@ function RoomBody({
 
 // --- from md: the rooms beside the room --------------------------------------
 
+/** How long a room that is done stays open, counted from the last thing you did. */
+const CLOSE_AFTER_MS = 5000
+
+/** Anything that says somebody is still busy here. */
+const BUSY = ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const
+
+/**
+ * The rooms beside the list that are done and closed.
+ *
+ * Closing moves the rows under it and changes the room at the right, so it
+ * waits until the mouse has been still for a while and no sheet is open. Then
+ * the round goes on by itself: the room you were in makes way for the next one
+ * that wants water. One you open again afterwards stays open.
+ */
+function useClosed(rooms: readonly Room[], open: Room | undefined): ReadonlySet<string> {
+  const done = rooms.filter(isDone).map(roomKey)
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(done))
+  const openKey = open ? roomKey(open) : null
+  const thirsty = rooms.find((room) => stillDue(room).length > 0)
+  const next = thirsty ? routes.room(thirsty.id) : routes.today()
+  const key = JSON.stringify(done)
+
+  // The address still names the room you were in when the page was reloaded.
+  // Coming back to it from a plant is a choice, and that one is kept.
+  useEffect(() => {
+    if (!canGoBack() && openKey !== null && done.includes(openKey)) redirect(next)
+    // Only as the page loads.
+  }, [])
+
+  useEffect(() => {
+    const now = JSON.parse(key) as string[]
+    // Water taken back opens the room again.
+    if ([...closed].some((each) => !now.includes(each))) {
+      setClosed(new Set(now.filter((each) => closed.has(each))))
+      return
+    }
+    if (now.every((each) => closed.has(each))) return
+
+    let timer: ReturnType<typeof setTimeout>
+    const wait = () => {
+      clearTimeout(timer)
+      timer = setTimeout(close, CLOSE_AFTER_MS)
+    }
+    const close = () => {
+      if (document.querySelector('[role="dialog"], dialog[open]')) return wait()
+      setClosed(new Set(now))
+      if (openKey !== null && now.includes(openKey) && !closed.has(openKey)) redirect(next)
+    }
+    wait()
+    for (const each of BUSY) window.addEventListener(each, wait, { passive: true })
+    return () => {
+      clearTimeout(timer)
+      for (const each of BUSY) window.removeEventListener(each, wait)
+    }
+  }, [key, closed, openKey, next])
+
+  // Read against the rooms as they are now, not as the effect left them.
+  return new Set(done.filter((each) => closed.has(each)))
+}
+
 function WideToday({ rooms, open, ...acts }: { rooms: readonly Room[]; open: Room | undefined } & Acts) {
   const state = useStore()
-  const owed = rooms.filter((room) => room.due.length > 0)
+  const closed = useClosed(rooms, open)
+  const owed = rooms.filter((room) => room.due.length > 0 && !closed.has(roomKey(room)))
+  const done = rooms.filter((room) => closed.has(roomKey(room)))
   const quiet = rooms.filter((room) => room.due.length === 0)
   const room = open ?? owed[0]
 
@@ -603,6 +666,9 @@ function WideToday({ rooms, open, ...acts }: { rooms: readonly Room[]; open: Roo
         <ul className="mt-3 flex flex-col px-2 lg:px-4">
           {owed.map((each) => (
             <RoomRow key={roomKey(each)} room={each} selected={each === room} watering={acts.watering} />
+          ))}
+          {done.map((each) => (
+            <ClosedRow key={roomKey(each)} room={each} selected={each === room} watering={acts.watering} />
           ))}
         </ul>
         <div className="mt-6 flex flex-col gap-4 px-4 lg:px-6">
@@ -625,6 +691,39 @@ function WideToday({ rooms, open, ...acts }: { rooms: readonly Room[]; open: Roo
   )
 }
 
+/** Looking into another room is not a step to go back through. */
+const lookInto = (room: Room) => (event: MouseEvent) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return
+  event.preventDefault()
+  redirect(routes.room(room.id))
+}
+
+/** A room that is done, in one line under the ones that are not. */
+function ClosedRow({ room, selected, watering }: { room: Room; selected: boolean; watering: Watering }) {
+  const wall = wallFor(useStore(), room.id)
+  return (
+    <li
+      className="flex min-h-touch items-center gap-2 rounded-md pr-2 animate-veil-in motion-reduce:animate-none"
+      style={{ background: selected ? wall : undefined }}
+    >
+      <a
+        href={routes.room(room.id)}
+        aria-current={selected ? 'true' : undefined}
+        onClick={lookInto(room)}
+        className={cn(
+          'flex min-h-touch min-w-0 flex-1 items-center gap-2 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-leaf',
+          !selected && 'hover:bg-sunk',
+        )}
+      >
+        <span className="truncate text-body">{room.name}</span>
+        <span className="shrink-0 text-label text-ink-muted">{roomWord(room)}</span>
+      </a>
+      {/* The open room has its own at the right. */}
+      {selected ? null : <UndoRoom room={room} watering={watering} />}
+    </li>
+  )
+}
+
 function RoomRow({ room, selected, watering }: { room: Room; selected: boolean; watering: Watering }) {
   const state = useStore()
   const wall = wallFor(state, room.id)
@@ -637,12 +736,7 @@ function RoomRow({ room, selected, watering }: { room: Room; selected: boolean; 
       <a
         href={routes.room(room.id)}
         aria-current={selected ? 'true' : undefined}
-        // Looking into another room is not a step to go back through.
-        onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey) return
-          event.preventDefault()
-          redirect(routes.room(room.id))
-        }}
+        onClick={lookInto(room)}
         className={cn(
           'flex min-w-0 flex-1 items-center gap-3 rounded-md p-2 focus-visible:outline-2 focus-visible:outline-leaf',
           !selected && 'hover:bg-sunk',

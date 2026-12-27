@@ -377,6 +377,9 @@ live with it and are not tokens.
   press; the can takes the room; a room with many has a plank, "Water 14".
   On a phone a room that is done folds to one line with its `Undo`, but only
   once no can is left standing, so that nothing moves under a thumb.
+  From 768 it closes to one line under the thirsty rooms, 5 seconds after the
+  last press or movement of the mouse, and the next thirsty room opens at the
+  right; with none left, "Next in line". After a reload it is closed at once.
   Other work, such as cachepots and settling in, is a line under the water. A
   name opens the short sheet (`PeekSheet`) with the way to the plant's page.
 - **Collection** is by genus, with search as the only control.

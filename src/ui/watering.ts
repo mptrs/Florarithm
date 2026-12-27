@@ -17,6 +17,10 @@ import type { Drinking } from './shelf'
 const STAGGER = 0.12
 const LONGEST_WAIT = 1.8
 
+/** By now the last plant has drunk and stepped back. A room opened again after
+ *  that shows it watered, not drinking a second time. */
+const DRUNK_AFTER_MS = 5000
+
 export type Watering = {
   water: (codes: readonly string[]) => void
   takeBack: (codes: readonly string[]) => void
@@ -29,7 +33,7 @@ export function useWatering(): Watering {
   const state = useStore()
   // What was watered by a press on this screen, and how long each waits its
   // turn. Every other watering of today is simply there as the screen opens.
-  const [poured, setPoured] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const [poured, setPoured] = useState<ReadonlyMap<string, { wait: number }>>(() => new Map())
   const writing = useRef(new Set<string>())
 
   /** One write at a time for a plant: the entry shows a moment after the
@@ -50,7 +54,13 @@ export function useWatering(): Watering {
       codes.filter((code) => wateringToday(state, code) === null),
       (thirsty) => {
         const gap = Math.min(STAGGER, LONGEST_WAIT / Math.max(1, thirsty.length))
-        setPoured((was) => new Map([...was, ...thirsty.map((code, i) => [code, i * gap] as const)]))
+        const now = new Map(thirsty.map((code, i) => [code, { wait: i * gap }] as const))
+        setPoured((was) => new Map([...was, ...now]))
+        // Only this pour: one taken back and given again has a turn of its own.
+        setTimeout(
+          () => setPoured((was) => new Map([...was].filter(([code, turn]) => now.get(code) !== turn))),
+          DRUNK_AFTER_MS,
+        )
         return announce(() => waterPlants(thirsty))
       },
     )
@@ -84,7 +94,7 @@ export function useWatering(): Watering {
         thirsty: due,
         watered,
         pouring: poured.has(plant.code),
-        wait: poured.get(plant.code) ?? 0,
+        wait: poured.get(plant.code)?.wait ?? 0,
       }
     },
   }
